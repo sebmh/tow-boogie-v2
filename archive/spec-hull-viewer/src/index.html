@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tow Boogie V2 – hull visualiser</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>Tow Boogie V2 hull</h1>
+    <div class="sub">mm · X 0 transom → bow · Z 0 aft planing bottom</div>
+    <section><h2>Layers</h2><div id="layers"></div></section>
+    <section><h2>Hull data</h2><div id="readout" class="kv"></div></section>
+    <section><h2>Warnings</h2><ul id="warnings"></ul></section>
+    <details><summary>Assumptions / inferred values</summary><ul id="notes"></ul></details>
+    <section><h2>Export</h2><div id="exports" class="btns"></div><input type="file" id="import-file" accept=".json,application/json" hidden></section>
+    <div id="build-ms"></div>
+  </aside>
+
+  <main id="main">
+    <div id="view3d"></div>
+    <div class="toolbar"><div id="views" class="seg"></div><div id="displays" class="seg"></div></div>
+    <button id="drawer-toggle"></button>
+    <div id="legend"></div>
+    <div class="hint">Drag: rotate · Right-drag: pan · Scroll: zoom · Keys 1–7: views</div>
+  </main>
+
+  <aside id="drawer">
+    <div class="tabs"><button data-tab="tech">Technical views</button><button data-tab="data">Edit dimensions</button><button id="drawer-close" title="Hide panel">✕</button></div>
+    <div id="tech">
+      <section>
+        <h2>Cross-section</h2>
+        <div class="row"><div id="stn-btns" class="seg"></div><label>X <input type="number" id="sec-xn" step="5"></label></div>
+        <input type="range" id="sec-x" step="1">
+        <div class="row"><label><input type="checkbox" id="sec-overlay">Overlay all stations</label><label><input type="checkbox" id="sec-3d">Highlight section in 3D</label></div>
+        <div id="sec-svg" class="svgbox"></div>
+        <div id="sec-table" class="kv"></div>
+      </section>
+      <section><h2>Side profile <span id="ex-btns" class="seg"></span></h2><div id="prof-svg" class="svgbox"></div></section>
+      <section><h2>Plan view (top + bottom outline)</h2><div id="plan-svg" class="svgbox"></div></section>
+    </div>
+    <div id="data" hidden>
+      <div class="row"><span id="mod-count"></span><button id="reset-spec">Reset to spec</button></div>
+      <div class="legend-inline"><span class="l-inf">Inferred (not in spec)</span><span class="l-mod">Changed from spec</span></div>
+      <section><h3>Stations</h3><div id="data-stations"></div></section>
+      <section><h3>Keel rocker (X → Z)</h3><div id="data-rocker"></div></section>
+      <section id="data-groups"></section>
+    </div>
+  </aside>
+</div>
+<script>/*__JS__*/</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "tow-boogie-v2",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hull concept viewer, physics and parts list for a DIY electric tow boogie",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "shot": "node tools/shot.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.17.0"
+  }
+}

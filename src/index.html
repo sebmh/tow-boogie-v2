@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tow Boogie V2 – hull concept</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>Tow Boogie V2 · hull concept</h1>
+    <div class="sub">Foam hull from stacked 50 mm XPS, with a battery channel open to the transom. Every value is a starting point for hand shaping. Drag a slider or type a number. Changes are saved in this browser.</div>
+    <div class="btns" style="margin-top:10px">
+      <button id="reset">Reset all</button>
+      <button id="share" title="Copy the parameters as JSON">Copy params</button>
+    </div>
+    <div id="params"></div>
+  </aside>
+
+  <main id="main">
+    <div class="tabs main-tabs">
+      <button data-tab="3d" class="on">3D</button>
+      <button data-tab="draw">Drawings</button>
+      <button data-tab="off">Offsets</button>
+      <button data-tab="parts">Parts &amp; build list</button>
+    </div>
+    <div id="pane-3d" class="pane on">
+      <div id="view3d"></div>
+      <div class="toolbar">
+        <div class="seg" id="views"></div>
+        <div class="seg" id="states" title="Waterline, trim and rope shown in 3D"></div>
+        <div class="seg" id="displays">
+          <button data-display="solid" class="on">Solid</button>
+          <button data-display="xray">X-ray</button>
+        </div>
+      </div>
+      <div id="legend"></div>
+      <div class="hint">Tow view shows the whole rope · drag to orbit · right-drag to pan · scroll to zoom</div>
+    </div>
+    <div id="pane-draw" class="pane"><div id="drawings"></div></div>
+    <div id="pane-off" class="pane"><div id="offsets"></div></div>
+    <div id="pane-parts" class="pane"><div id="parts"></div></div>
+  </main>
+
+  <aside id="info">
+    <section><h2>Hull</h2><div class="kv" id="kv-hull"></div></section>
+    <section><h2>Weight &amp; float (calm water, at rest)</h2><div class="kv" id="kv-float"></div><table class="mass" id="mass"></table></section>
+    <section><h2>Channel &amp; Storm iM2300</h2><div class="kv" id="kv-box"></div></section>
+    <section><h2>Towing &amp; wake (calm sea, rough)</h2><table class="tow" id="tow"></table><div class="tow-note" id="tow-note"></div></section>
+    <section><h2>Drive &amp; rudder</h2><div class="kv" id="kv-rudder"></div></section>
+    <section><h2>Motor mast</h2><div class="kv" id="kv-mast"></div></section>
+    <section><h2>Checks</h2><ul id="warnings"></ul></section>
+    <div id="build-ms"></div>
+  </aside>
+</div>
+<script>/*__JS__*/</script>
+</body>
+</html>

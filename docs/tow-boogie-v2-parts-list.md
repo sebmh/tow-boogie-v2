@@ -15,7 +15,7 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | Hull hole for the socket | 85 × 36 (X 456–541) |
 | Top ply recess | 220 × 160 × 12 deep, X 398–618 |
 | Fairing | chord 182, 40 thick, X 385–566, 15 clear of the prop |
-| Rudder stock | Ø14 at X 150, blade 110 × 120 |
+| Rudder stock | Ø15 at X 150, blade 110 × 120 |
 | Battery case | NANUK 925 475 × 376 × 178, X 515–990, on 5 mm brackets |
 | VESC box | 180 × 115 × 75, X 150–330, Y 68 to 183, 185 mm to the case |
 | T-tracks | 2 × 600 at ±100, X 395–995 |
@@ -58,12 +58,13 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | 1 | 18T metal servo horn | Spare / stronger arm | 30–80 | Buy | [AliExpress](https://www.aliexpress.com/item/1005009558512309.html) |
 | [ ] | 2 | TESCUBAL CFX5-M5 rod ends | Stainless, M5 female | 100–200 | Buy | [Kullagergrossisten](https://kullagergrossisten.se/sv/products/tescubal-cfx5-m5-ledhuvuden) |
 | [ ] | 1 | M5 A4 threaded rod + lock nuts | Push rod servo → tiller | 30–60 | Buy | [Rostfriskruv](https://rostfriskruv.se/maskinskruv/g%C3%A4ngst%C3%A5ng-mhgs-a4/m5) |
-| [ ] | 1 | Rudder stock Ø14 (Ti or 17-4PH) | ≈360 mm: blade 120 + hull + tiller | 100–300 | Buy |  |
-| [ ] | 2 | Flanged plastic bushings, 14 mm bore | Top and bottom of the trunk (iglidur G or similar) | 60–150 | Buy | [igus](https://www.igus.eu) |
-| [ ] | 1 | FKM radial shaft seal, 14 mm shaft | No 14 mm seal confirmed in stock (10, 15, 16, 20 are): check, or use a 15 mm stock | 60–100 | Buy | [Kullagret](https://www.kullagret.com/category/fpm-radialtatningar) |
-| [ ] | 1 | Tiller arm, 8 mm 6082 aluminium | Clamp bore Ø14 | 50–150 | Make |  |
+| [ ] | 1 | Rudder stock Ø15, 316 stainless (A4) | ≈360 mm (blade 120 + hull + tiller), cut from a 1 m drawn h9 bar, EN 1.4404 | 300–550 | Buy | [Materialexperten](https://materialexperten.se/produkt/rostfri-rundstang-15-mm/) |
+| [ ] | 2 | Flanged plastic bushings, 15 mm bore | iglidur G GFM-1517-17 (Ø17 outside, 23 flange, 17 long). In the bottom plate and at the top of the trunk | 60–150 | Buy | [igus](https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m?artnr=GFM-1517-17) |
+| [ ] | 1 | FKM radial shaft seal, 15 mm shaft | 15×28×7 in stock. On top of the trunk inside the servo box, lip facing down, packed with silicone grease | 60–100 | Buy | [Kullagret](https://www.kullagret.com/category/fpm-radialtatningar) |
+| [ ] | 1 | Tiller arm, 8 mm 6082 aluminium | Clamp bore Ø15 | 50–150 | Make |  |
+| [ ] | 1 | Sealed servo box, ≈160 × 120 × 110 | IP67 ABS/PC enclosure (or printed ASA, epoxy-coated inside) at X 80–240. Holds servo, push rod, tiller and hard stops. Gasketed screw-down lid; floor sealed round the trunk top; IP68 gland for the servo lead. The servo is only IP66, so this keeps it dry if the boogie flips or submarines | 150–400 | Buy |  |
 | [ ] | 1 | Welded blade fork on the stock | Local welder / metal shop | 200–600 | Make |  |
-| [ ] | 1 | Rudder trunk (printed) + G10 doubler | Through both plates at X 150, bedded in epoxy | 50–150 | Print |  |
+| [ ] | 1 | Rudder trunk (printed) + G10 doubler | Through the bottom plate and channel floor at X 150, rising ≈70 mm into the servo box. Bedded in epoxy | 50–150 | Print |  |
 | [ ] | 2–3 | Test blades + Ø8 carbon rods + M6 A4 | 110 × 120 mm, 20% balance. Print 2–3 to test. | 150–400 | Print |  |
 
 ## Battery module (removable case)
@@ -104,4 +105,4 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | ~20 | M6 A4 inserts / T-nuts + bolts | Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill. | 150–350 | Buy |  |
 | [ ] | 1 | Sikaflex 291i or 3M 4200 | Bedding the strap, glands, servo box and fittings | 150–250 | Buy |  |
 
-**Still to get:** ≈ 17,260–33,860 SEK (45 items). Total excluding what you have: ≈ 17,260–33,860 SEK.
+**Still to get:** ≈ 17,610–34,510 SEK (46 items). Total excluding what you have: ≈ 17,610–34,510 SEK.

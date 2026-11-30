@@ -30,7 +30,7 @@ export const DEFAULTS = {
   // Prop jet modelled as a cone from the prop disk (half-angle of the wash edge)
   jetSpread: 5,
   // Rudder
-  rudderX: 150, rudderDepth: 120, rudderChord: 110, rudderBalance: 20, stockD: 14,
+  rudderX: 150, rudderDepth: 120, rudderChord: 110, rudderBalance: 20, stockD: 15,
   // Tow strap: stainless flat bar bolted on top of the bottom plate, out through the transom to the eye
   towBar: 180, towMount: 110, towW: 40, towT: 8,
   // Carry handles: bow handle across the deck, mid handle along X on the channel floor

@@ -37,7 +37,7 @@ Coordinates: **X 0 = transom → X 1300 = bow tip**, Y = across, **Z 0 = flat bo
 | Bottom plate | 300 × 700 × 10 plywood | |
 | Prop / pod | Ø150 prop, shaft 180 below the hull, 2° thrust tilt | From the earlier pod design |
 | Motor mast | 3060, 60 side fore-aft, at **60 % along the pod** (X 508). NACA 0022 fairing (2 wall + 0.5 gap), 10 mm printed pod adapter, Ø16 cable duct. Top ply 220 × 160 × 12. Design load 40 kgf thrust | The fairing chord (182) must clear the prop; at the old 45 % it would hit it |
-| Rudder blade | 120 deep, 110 chord, 14 mm stock | |
+| Rudder blade | 120 deep, 110 chord, Ø15 316 stainless stock | No titanium |
 | Prop wash | Cone from the Ø150 prop disk, **5° half-angle** (slider 0–12°) | Typical spread of a small prop's wash a few diameters back. The real jet necks in slightly just behind the prop, then spreads |
 | Tow strap | 40 × 8 stainless (A4) flat bar on top of the plate, from X 110 to 180 aft of the transom. 3 × M8 through the plate | Keeps the bolts 40 mm clear of the rudder stock bushing at X 150 |
 | Handles | Ø20 bar on two foot pads, 45 finger clearance. Bow handle at X 1180 on the deck. Mid handle centred at X 330 on the channel floor. 0.15 kg each | The bow deck is 464 wide at X 1180, so the 168 mm footprint fits with margin |
@@ -75,7 +75,7 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 | Case slide room on the tracks | 5 mm forward, **91 mm aft** (the mid handle is the aft stop). Fully aft moves the CG to X 552, draft 39, 0.4° bow down |
 | VESC box | X 150–330. Phase leads ≈ 450 mm from the pod + slack. 185 mm from the box to the case's DC plugs |
 | Rudder vs prop wash | Blade bottom Z −123. At the stock the 5° wash cone has spread to r ≈ 92, top edge ≈ Z −94, so the **lower 29 mm (24 %) of the blade is in the wash**. Spread 3° → 21 mm, 8° → 39 mm, 0° (laser) → 11 mm |
-| Rudder stock bending | ~21 Nm at the hull → 77 MPa in 14 mm stock. Safety factor 316: 3.9, 17-4PH: 13, Ti Gr5: 10.8 |
+| Rudder stock bending | ~21 Nm at the hull → 63 MPa in the Ø15 316 stock. Safety factor 4.8 |
 
 ## 4. 200 vs 150 thick, 50 vs 100 floor
 
@@ -126,9 +126,10 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 
 **Rudder**
 - With the wash modelled as a cone, a 120 blade **does reach the wash**: about 29 mm (24 % of the blade). That part sits in the outer edge, where the flow is weaker than the core, so idle steering works but is soft.
-- That's fine for slow return and follow-me. The blade is printed, so a **150 deep** test blade is cheap: 59 mm (39 %) in the wash, bending 32 Nm → 119 MPa in 14 mm (17-4PH or Ti fine; 316 drops to ~2.5×).
-- Only go to ~170–185 deep if you want hard steering at idle. Then use **16 mm 316** or **14 mm 17-4PH**.
-- Make the stock's printed bearing tower stand about **120 mm above the channel floor**. The two bushings are then far apart, rather than only 60 mm (floor + plate).
+- That's fine for slow return and follow-me. The blade is printed, so a **150 deep** test blade is cheap: 59 mm (39 %) in the wash, bending 32 Nm → 97 MPa in the Ø15 316 stock (safety factor 3.1, still fine).
+- Only go to ~170–185 deep if you want hard steering at idle. Then use a **Ø16 316** stock (safety factor 2.6 at 180 deep; a 16×24×4 seal is also in stock).
+- The printed trunk rises about **70 mm above the channel floor**, into the servo box. One bushing sits in the bottom plate, the other at the top of the trunk, so they are ≈100 mm apart rather than only 60 mm (floor + plate).
+- The servo box is **sealed**: the DS51150 is only IP66 (splash), and the boogie can flip or submarine. Servo, push rod, tiller and hard stops all sit inside it. The only moving seal is an FKM 15×28×7 lip seal on the stock at the top of the trunk. The servo lead leaves through an IP68 gland to the VESC box.
 - The servo box spans about X 80–240. The VESC box sits beside it to starboard (X 150–330), so the case keeps 91 mm of slide.
 
 **Prop at 350**

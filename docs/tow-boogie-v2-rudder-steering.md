@@ -1,6 +1,8 @@
 # Tow Boogie V2: single 65161 + rudder (secondary concept)
 
-This concept reuses the current 65161, the 75200 VESC and the battery box, and adds a servo-driven spade rudder. The key idea is to put the rudder **in the prop's slipstream, just behind the prop**. That is the one thing the failed attempts on foil.zone didn't do.
+This concept reuses the current 65161 and the 75200 VESC (now in its own VESC box beside the NANUK battery module), and adds a servo-driven spade rudder. The servo sits in a **sealed servo box** (section 3a, item 5). The key idea is to put the rudder **in the prop's slipstream, just behind the prop**. That is the one thing the failed attempts on foil.zone didn't do.
+
+> **Current design (viewer defaults):** Ø15 **316 (A4) stainless** stock at X 150 (no titanium), blade 110 chord × 120 deep, prop at X 350. Servo, push rod and tiller sit in a sealed box at X 80–240 on the channel floor. Sections 1–3 are the original study (stock at X ≈ 265, 220-deep blade). Where they differ, the viewer and the [hull concept note](tow-boogie-v2-hull-concept.md) win.
 
 ## 1. What others found on foil.zone
 
@@ -35,7 +37,7 @@ Side force: `L = ½ · ρ · V² · A · CL`.
 ```
 SIDE VIEW (stern on the left; X measured from the transom; Z below the hull bottom)
 
-                 servo + servo saver
+                 sealed servo box
   tow bar          [S]═rod═╗ tiller arm
    o──┐           ┌────────╫────────────────────────────── deck  Z=+200
       │ transom   │        ║ stock in trunk (2 bushings)
@@ -72,10 +74,10 @@ SIDE VIEW (stern on the left; X measured from the transom; Z below the hull bott
 - Hard stops at about ±38° on the tiller, not in the servo.
 
 **Stock and trunk** (build details in section 3a)
-- **20 mm** solid 316 stainless, or 6082-T6 aluminium.
-- Load check: ~600 N side force × ~120 mm lever gives ~70 Nm bending at the hull bottom. 20 mm is ~90 MPa; 16 mm is ~180 MPa, too close to yield with shocks.
-- Use a **3D-printed trunk** through the foam, with seats for two flanged polymer bushings, one in the bottom plate and one in the deck plate (~200 mm apart).
-- Load at the bottom bushing is about 900 N; at the top, about 300 N.
+- **Ø15 solid 316 (A4) stainless**: drawn h9 bar, so it runs true in the bushings and the lip seal. No titanium.
+- Load check for the current 120-deep blade: ~21 Nm at the hull bottom → ~63 MPa in Ø15, safety factor ~4.8. A 150-deep blade gives ~97 MPa (×3.1). A 180-deep blade needs Ø16. The original 220-deep blade (~70 Nm) would need Ø20.
+- Use a **3D-printed trunk** through the bottom plate and channel floor, with seats for two flanged polymer bushings: one in the bottom plate, one at the top of the trunk inside the servo box (~100 mm apart).
+- With the 120-deep blade the bottom bushing takes about 550 N and the top about 210 N (estimate).
 
 **Blade mount**
 - The printed blade is **bolted solid into a fork** on the bottom of the stock with 2× M6 A4 bolts, so swapping blades takes a minute.
@@ -87,20 +89,20 @@ SIDE VIEW (stern on the left; X measured from the transom; Z below the hull bott
 ```
 SECTION THROUGH THE STOCK (side view, bow to the LEFT)
 
-        M6 cross-bolt (drive)   M6 pinch bolt (no play)
+        M5 cross-bolt (drive)   M6 pinch bolt (no play)
               ┌──┴─────────┴──┐
               │  tiller hub    │═══════ arm 42 mm → M5 rod end → servo
               └──────┬────────┘ ═══ tail → rubber hard stops ±38°
    PTFE washer  ═════╪═════
-deck 12 mm  ▓▓▓▓▓┌───┤ ├───┐▓▓▓▓▓  top bushing + O-ring/lip seal in the printed trunk
+box floor   ▓▓▓▓▓┌───┤ ├───┐▓▓▓▓▓  top bushing + FKM lip seal at the trunk top, inside the sealed servo box
                  │   │ │   │
    XPS foam      │   │ │   │  PRINTED TRUNK (PETG/ASA), bedded in thickened epoxy
-                 │   │ │   │  20 mm stock with ~1 mm clearance in the bore
-bottom 12 mm ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bushing + G10/plywood doubler, glassed over
+                 │   │ │   │  Ø15 stock with ~1 mm clearance in the bore
+bottom plate ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bushing + G10/plywood doubler, glassed over
 ═════════════════════│ │═══════════════════  hull bottom
             3 mm gap │ │
-          ┌──────────┤ ├─────────────────┐  FORK: 2× 4 mm 316 plates welded to flats
-          │ blade    │ │  ○ M6      ○ M6  │  on the stock end; 16 mm gap,
+          ┌──────────┤ ├─────────────────┐  FORK: 2× 4 mm 316 plates welded either
+          │ blade    │ │  ○ M6      ○ M6  │  side of the stock end; 16 mm gap,
           │ nose     └┬┘                  │  ~45 mm tall, ~80 mm long
           │           ┆                   │
           │           ┆  printed blade:   │  nose ahead of the stock sets the
@@ -110,28 +112,28 @@ bottom 12 mm ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bus
           LE    stock axis               TE
 ```
 
-**1. Printed trunk** (one part, ~200 mm long, prints upright)
+**1. Printed trunk** (one part, ~120 mm tall: 10 mm bottom plate + 50 mm channel floor + ~70 mm up into the servo box; prints upright)
 - **Why print it:** both bushing seats come out of one print on the same axis, so they are lined up from the start. Print it upright so the bore is round.
-- **Load path:** each bushing seat must sit **inside a plywood plate**, so the plate and doubler carry the ~900 N, not the foam or the printed wall alone. At the bottom bushing that is only ~3 MPa on the plastic, which PETG/ASA handles easily.
+- **Load path:** the bottom bushing seat sits **inside the bottom plate and doubler**, which carry most of the load (~550 N), not the foam. The top bushing takes about a third of that: give the trunk a wide flange (~100 mm) bonded to the channel floor, and bolt the servo box down over it so both brace the top. That is only a few MPa on the plastic, which PETG/ASA handles easily.
 - **Too tall for the printer?** Split it in two with a 15–20 mm spigot joint. The stock lines the halves up while the epoxy cures.
-- **Print only the trunk.** The stock itself must stay metal (~90 MPa bending, about twice what a printed part can take).
+- **Print only the trunk.** The stock itself must stay metal (~60–100 MPa bending, more than a printed part can take).
 - **Material:** PETG or ASA. Not PLA: it creeps, and the deck gets hot in the sun.
 - **Strength settings:** 4–6 walls, 100 % infill around the bushing seats.
-- **Bore:** about 22 mm (clearance). Bushing seats at both ends, 0.1–0.2 mm oversize, glued in with epoxy. Bushing: igus iglidur G **GFM-2023-21** (20 mm bore, 23 mm outside, 30 mm flange, 21.5 mm long, 1.5 mm flange), so print the seats ~23.1–23.2 mm.
-- **Top:** a pocket above the top bushing for a 20 mm O-ring or lip seal. It is mostly a splash seal, since the tight bottom bushing already stops air being drawn down.
+- **Bore:** about 17 mm (clearance). Bushing seats at both ends, 0.1–0.2 mm oversize, glued in with epoxy. Bushing: igus iglidur G **GFM-1517-17** (15 mm bore, 17 mm outside, 23 mm flange, 17 mm long, 1 mm flange), so print the seats ~17.1–17.2 mm.
+- **Top:** a pocket above the top bushing for the **FKM 15×28×7 lip seal** (28 mm seat), lip facing down toward the water. The trunk floods to the waterline, and deeper when the boogie submarines or flips, so this seal is what keeps the servo box dry. It is the **only moving seal** into the box. Make the pocket 14 mm deep so a second seal can go above the first if it ever weeps. Pack with silicone grease, polish the stock where the lip runs (fine wet-and-dry), and chamfer the stock end so it doesn't cut the lip on assembly.
 - **Outside:** thin flanges or ribs where it passes the plywood plates, so it can't slide or twist, and the epoxy has something to grip.
 - **Bonding:** sand the outside and bed it in thickened epoxy (cabosil or microballoons) in an oversize hole. With the stock in, set it **square to the hull bottom** before the epoxy cures.
 - **Sealing:** brush thin epoxy inside the bore (keep it off the bushing seats) to seal layer gaps, so water can't wick into the foam.
 - **Bottom plate:** bond a G10 or plywood doubler (~100 × 100 mm) around the trunk, then glass over the bottom.
 
-**2. Stock (20 mm 316, ~300 mm long)**
+**2. Stock (Ø15 316 / A4, ~360 mm long)**
 - **Vertical location:** the tiller hub sits on the top bushing (with a PTFE washer) so the stock can't drop. The fork sits under the bottom bushing so it can't rise. No shaft collars needed; set the 3 mm blade gap with the washer thickness.
-- **Fork:** get a local welder or metal shop to mill two flats on the stock end (16 mm across) and TIG the plates on. It's a small job. A **16 mm gap** fits stiff printed blades; a 10 mm G10 blade needs 3 mm cheeks bonded on.
+- **Fork:** get a local welder or metal shop to TIG two 4 mm 316 plates either side of the stock end, set 16 mm apart with a spacer (the Ø15 stock sits in the gap with 0.5 mm each side). It's a small job. A **16 mm gap** fits stiff printed blades; a 10 mm G10 blade needs 3 mm cheeks bonded on.
 - **No welder?** A quick test option is Etienne's exact rudder, the **Nelo anti-weed surfski rudder**: 175 × 150 mm carbon blade, 8 mm shaft. It has no kick-up and a much thinner shaft, so print the trunk for 8 mm.
 
 **3. Tiller (connecting to the stock)**
-- **Hub:** 8 mm 6082 aluminium flat bar, 40 mm wide, with a 20 mm bore.
-- **Positive drive:** an **M6 A4 bolt through a 6.2 mm cross-hole in the stock** (drill press plus V-block). The torque can't slip.
+- **Hub:** 8 mm 6082 aluminium flat bar, 40 mm wide, with a 15 mm bore.
+- **Positive drive:** an **M5 A4 bolt through a 5.2 mm cross-hole in the stock** (drill press plus V-block). The torque can't slip. M5 rather than M6 so the hole doesn't take too much out of the Ø15 stock.
 - **No play:** slit the hub and add an **M6 pinch bolt**.
 - **Holes:** rod-end hole at 42 mm. The tail on the opposite side hits rubber hard stops at ±38°.
 - The cross-hole is at the top of the stock, where bending is low, so it doesn't weaken anything important.
@@ -139,21 +141,21 @@ bottom 12 mm ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bus
 **4. Linkage (servo to stock)**
 
 ```
-TOP VIEW of the deck at the stock (bow UP, rudder centred)
+TOP VIEW inside the servo box (bow UP, rudder centred)
 
                   ┌────────────────┐
-                  │     SERVO      │  bracket through-bolted to the deck plate
+                  │     SERVO      │  bracket bolted through the box floor into the channel floor
                   │          ◎━━━━━●  ◎ servo shaft → 25 mm horn → ● M5 rod end
                   └────────────────┘│
                                     │  M5 push rod, ~100–150 mm
                                     │  (lock nuts at both ends: unhook one end and turn it to trim centre)
                ▯ rubber stop        │
-      tail ━━━━━━━━━━◉━━━━━━━━━━━━━━●  ◉ 20 mm stock → 42 mm tiller arm → ● M5 rod end
+      tail ━━━━━━━━━━◉━━━━━━━━━━━━━━●  ◉ Ø15 stock → 42 mm tiller arm → ● M5 rod end
                ▯ rubber stop
 ```
 
 - At centre, **both arms point the same way (sideways) and the rod runs straight fore-aft**, at 90° to both arms. That puts the servo shaft ~17 mm further outboard than the stock.
-- The servo can sit ahead of or behind the stock, wherever the deck is clear.
+- The servo can sit ahead of or behind the stock, wherever the box has room.
 - The servo turns ±70°, and the longer tiller arm turns that into ±35° of rudder with ~1.7× the torque.
 - **Rod:** M5 A4 threaded rod with **M5 stainless rod ends (heim joints)**.
 - **Use one rod, not two.** Two parallel rods only work with equal-length arms, which gives no torque gain. With 25 and 42 mm arms, two rods would fight each other and bind.
@@ -161,29 +163,34 @@ TOP VIEW of the deck at the stock (bow UP, rudder centred)
 - **Load:** worst case is ~1.3 kN in the rod (servo at stall near full lock). The rod ends are rated well above that. An M4 rod with plastic ball links is too weak.
 - **Servo horn:** the DS51150 has a large **18-tooth** spline, so use an 18T aluminium clamp horn (one comes with the servo). Bolt the rod end close to the horn face (short bolt, no overhang).
 
-**5. Servo bracket**
-- Aluminium angle, or a chunky printed ASA/PETG bracket, through-bolted to the deck.
+**5. Servo bracket and sealed servo box**
+- Aluminium angle, or a chunky printed ASA/PETG bracket, bolted through the servo box floor into potted inserts in the channel floor (bonded seal washers). The hull takes the rod load, not the box.
 - Servo shaft parallel to the stock, with the horn and tiller arm at the same height.
 - Arms perpendicular to the rod at centre.
-- **Leave it in the open, not in a sealed box.** A sealed box would need a rotating seal on the servo shaft, which leaks, adds friction, and hides problems. The servo is splash-proof (IP66), so the open deck is fine.
-- Test with everything exposed so you can watch it work. Later, add a **low printed hood that lifts off** (2 thumb screws), open at the sides so the linkage stays visible. Its main job is keeping the slack tow rope, the rider's feet and green water off the horn and rod ends.
-- Run the servo cable through a gland into the box. Put silicone grease on the case seams, and rinse after salt water.
+- **Put it in a sealed box.** The DS51150 is only IP66 (splash-proof, not submersible), and the boogie can flip or submarine. The box (≈160 × 120 × 110, X 80–240 on the channel floor) holds the servo, horn, push rod, tiller and hard stops.
+- **One moving seal only:** the lip seal on the stock at the top of the trunk (item 1). The stock turns slowly (±35°), so the seal lasts. The servo shaft stays inside the box and needs no seal.
+- **Static seals:** a gasketed screw-down lid (removable for trimming the push rod), the box floor bedded in Sikaflex round the trunk top, and an IP68 gland for the servo lead, which runs to the BEC in the VESC box.
+- **Box:** an IP67 ABS/PC enclosure of about that size, or a printed ASA box epoxy-coated inside (printed walls weep otherwise). Keep it within Y ±60 so the VESC box fits beside it.
+- Test with the lid off so you can watch it work. After a capsize, open the lid and check for water. If the seal weeps, fit the second seal.
 
 **Build order**
 1. Get the stock and welded fork made first, so the real stock can be used for alignment.
 2. Print the trunk and test-fit both bushings and the stock. It should turn freely with no wobble.
-3. Cut an oversize hole through the hull at X ≈ 265 (hole saw from both sides).
+3. Cut an oversize hole through the channel floor and bottom plate at X 150 (hole saw from both sides).
 4. Wax the stock, fit the bushings and stock in the trunk, and bed the trunk in thickened epoxy. Hold it square to the hull bottom with a square or a jig while it cures.
 5. Bond the bottom doubler and glass over the bottom, then trim the bushing flange flush.
-6. Fit the tiller (drill the cross-hole once the stock height is set), then the hard stops, servo bracket, rod, and cover.
+6. Bed the servo box over the trunk top, fit the lip seal, then the tiller (drill the cross-hole once the stock height is set), hard stops, servo bracket and rod.
+7. Close the lid and bath-test: hold the stern under water for a few minutes while moving the rudder, then open the box and check it is dry.
 
 **Parts and links (what each piece looks like)**
 - **The whole idea in miniature:** RC boat rudder with blade, stock and tiller arm: [AliExpress](https://www.aliexpress.com/item/1005006141424758.html). Ours is the same layout, scaled up.
-- **Tiller:** same shape as this RC clamp tiller arm, [AliExpress](https://www.aliexpress.com/item/1005012256466756.html), but cut from 8 mm aluminium with a 20 mm bore. Full-size boats use the same part to connect an autopilot to the rudder: [Edson tiller arms](https://edsonmarine.com/shop/sailboat-steering/autopilot-tiller-arms/).
+- **Tiller:** same shape as this RC clamp tiller arm, [AliExpress](https://www.aliexpress.com/item/1005012256466756.html), but cut from 8 mm aluminium with a 15 mm bore. Full-size boats use the same part to connect an autopilot to the rudder: [Edson tiller arms](https://edsonmarine.com/shop/sailboat-steering/autopilot-tiller-arms/).
 - **Rod ends:** 2× TESCUBAL CFX5-M5, stainless, M5 female thread: [Kullagergrossisten](https://kullagergrossisten.se/sv/products/tescubal-cfx5-m5-ledhuvuden).
 - **Push rod:** M5 A4 threaded rod: [Rostfriskruv](https://rostfriskruv.se/maskinskruv/g%C3%A4ngst%C3%A5ng-mhgs-a4/m5), plus A4 lock nuts.
 - **Servo horn:** the DS51150 comes with an 18T arm. Spare 18T metal horn: [AliExpress](https://www.aliexpress.com/item/1005009558512309.html).
-- **Bushings:** 2× igus iglidur G GFM-2023-21 (20 mm bore, 23 mm outside, 30 mm flange): [igus](https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m?artnr=GFM-2023-21).
+- **Stock:** Ø15 316L (EN 1.4404) drawn h9 bar, 1 m: [Materialexperten](https://materialexperten.se/produkt/rostfri-rundstang-15-mm/).
+- **Bushings:** 2× igus iglidur G GFM-1517-17 (15 mm bore, 17 mm outside, 23 mm flange): [igus](https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m?artnr=GFM-1517-17).
+- **Lip seal:** FKM 15×28×7 radial shaft seal: [Kullagret](https://www.kullagret.com/category/fpm-radialtatningar).
 
 ## 3b. Printed test blades: balance and printing
 
@@ -242,7 +249,7 @@ OVERBALANCED   ═════════════════●═══P�
 | Servo | **DSServo DS51150 (12 V, 180° version)**: 150 kg·cm, about 14 Nm at 12 V, IP66, metal gears, 7.4–8.3 A stall. About 300–450 SEK on AliExpress, so **buy two** and keep one spare. | Premium alternative: **Savox SW-2290SG**: 6.9 Nm at 8.4 V, IP67, brushless, ~130° max travel, ~1,600–1,800 SEK in Sweden. It is marginal with this linkage, and its ±65° travel gives about ±34° of rudder (see section 4a). For reference, Etienne used a 70 kg servo and MaseSaturo a 120 kg one. |
 | Linkage | **Servo saver** or an 18T aluminium horn on the servo → **M5 stainless rod with M5 rod ends** (section 3a) → **servo arm 25 mm, tiller arm 42 mm** (≈1.7:1 at centre). Both arms are perpendicular to the rod at centre. | Push-rods aren't linear: leverage rises toward full lock (1.7:1 at centre, 2.5:1 at 32°, 3.2:1 at 35.5°). Set the servo end points to **±70° → ±35.5° rudder**. Put the tiller hard stops at ~±38°, and **never let the servo arm reach 90°** (dead-centre). That gives the DS51150 ~24 Nm at the stock at centre and ~45 Nm (stall) at full lock. Note a 25 → 50 mm (2:1) linkage only reaches ~±30°. The stock bushings take all bending loads. |
 | Servo power | **Matek BEC12S-PRO** set to **12 V** (9–55 V in, 5 A continuous, 9 A peak; 12 V output needs ≥ 14 V in) | It runs straight off 12S (50.4 V full). The VESC's 5 V can't run a big servo; Grbndd hit this. **Common ground** with the receiver. Set the servo end points so it never stalls against the hard stops. If using the Savox, set the BEC to 8 V instead. |
-| Mounting | Servo on deck next to the stock, exposed or under a lift-off hood; cable through a gland into the battery or VESC box | No moving seals through any box wall. The DS51150 is only IP66 (splash-proof): fine on deck, but add silicone grease on the case seams and rinse after salt water. |
+| Mounting | Servo in a **sealed box** on the channel floor (X 80–240) with the push rod and tiller; lead through an IP68 gland to the VESC box | The DS51150 is only IP66 (splash-proof), and a flip or submarine would put it under water. The only moving seal is the FKM lip seal on the rudder stock (section 3a). |
 | Remote | **BREmote V2** with servo steering (Aux output) and steering trim | It needs a 2nd channel. Etienne runs this setup. Servo pulses stop on signal loss, so the servo goes limp and the underbalanced rudder trails to centre while the throttle cuts. |
 
 ## 4a. Loads while the rider steers by rope (rough estimates)
@@ -301,18 +308,19 @@ Expect it whatever you do; Etienne needs ~10° of trim. Fixes, cheapest first:
 | Servo: 2× DS51150 12 V (~600–900), or 1× Savox SW-2290SG (~1,600–1,800) | 600–1,800 |
 | Aluminium horn or servo saver, M5 A4 rod + 2 stainless rod ends + lock nuts, 6082 flat bar for the tiller | 200–400 |
 | Matek BEC12S-PRO + gland + wiring | 250–400 |
-| 20 mm 316 stock, 2 flanged iglidur bushings, seal, PTFE washer, filament for the printed trunk, G10 doubler | 250–500 |
+| Ø15 316 stock (1 m bar), 2 flanged iglidur bushings, FKM lip seal, PTFE washer, filament for the printed trunk, G10 doubler | 550–900 |
+| Sealed servo box (IP67 enclosure or printed), lid gasket, IP68 gland | 150–400 |
 | Welded fork on the stock (local welder or metal shop, estimate) | 200–600 |
 | Printed test blades (PETG/ASA), 2–4 Ø8 mm pultruded carbon rods, M6 A4 bolts | 150–400 |
 | Side fin boxes ×2 (optional) | 200–400 |
-| **Subtotal** | **~1,850–4,500** |
+| **Subtotal** | **~2,300–5,300** |
 | BREmote V2 build, if the current remote has no 2nd channel | ~1,000–2,000 (estimate) |
 
 Compare: pivoting pod ~3,500–6,000 SEK extra; twin motors ~5,000–8,000 SEK for a 2nd motor + VESC.
 
 ## 9. Build so the V2 hull keeps all three options open
 
-- **Rudder trunk:** at X ≈ 265 on the centreline. Printed trunk bedded in epoxy through both plates, with a doubler on the bottom (section 3a).
+- **Rudder trunk:** at X 150 on the centreline. Printed trunk bedded in epoxy through the bottom plate and channel floor, with a doubler on the bottom, rising into the sealed servo box (section 3a).
 - **Centre pod mount:** a hard point at X ≈ 400–500 with a shimmable cant (±3°).
 - **Twin pod pads:** reinforced plywood areas for later twin pods (cheap to add while building).
 - **Fin boxes:** at X ≈ 650–750 (optional).
@@ -322,6 +330,7 @@ Compare: pivoting pod ~3,500–6,000 SEK extra; twin motors ~5,000–8,000 SEK f
 1. Bench test:
    - Check the servo end points and the hard stops.
    - Check that switching off the transmitter makes the failsafe drive the rudder to centre.
+   - Dunk the stern for a few minutes, then open the servo box and check it is dry.
 2. Low throttle: try kick-ahead turns from standstill, then measure the turning circle at idle, ¼ and ½ throttle.
 3. Under tow: note the constant trim needed and bend the tab to suit. Check for ventilation at full lock.
 4. Swap to the next smaller printed blade if the boogie lists or yaws heavily at take-off (Etienne's symptom). Then tune the balance (section 3b).

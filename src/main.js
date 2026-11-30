@@ -264,7 +264,7 @@ function readouts() {
     ['Blade in jet (cone edge)', rd.overlap > 0 ? `${n0(rd.overlap)} mm (${n0(rd.overlapFrac * 100)}% of blade)` : 'misses jet', rd.overlap >= 20 ? 'good' : 'warn'],
     ['Depth to reach jet centre', `${n0(-rd.jetZ - 3)} mm`],
     ['Stock bending at hull', `~${n0(rd.M)} Nm → ${n0(rd.sigma)} MPa`],
-    ['Safety factor 316 / 17-4PH / Ti5', `${n1(sf(300))} / ${n1(sf(1000))} / ${n1(sf(830))}`, sf(300) < 2 ? 'warn' : 'good'],
+    ['Safety factor, 316 stainless', n1(sf(300)), sf(300) < 2 ? 'warn' : 'good'],
   ]);
   mastReadout();
   towReadout();

@@ -19,6 +19,8 @@ const PROFILE_URL = {
   3060: 'https://www.myaluprofil.de/Aluminium-profile-30x60-groove-8-B-type.html?language=en',
 };
 
+// FKM radial shaft seals confirmed in stock at Kullagret, by shaft diameter.
+const SEALS = { 10: '10×22×7', 15: '15×28×7', 16: '16×24×4' };
 const r5 = (v) => Math.ceil(v / 5) * 5;
 const r10 = (v) => Math.ceil(v / 10) * 10;
 const plyName = (d) => (d < 900 ? 'plywood (WBP / marine)' : d < 2200 ? 'G10 / FR4' : 'aluminium');
@@ -70,12 +72,13 @@ export function partsList(p, m) {
       { id: 'horn', item: '18T metal servo horn', spec: 'Spare / stronger arm', qty: '1', sek: [30, 80], status: 'buy', where: 'AliExpress', url: 'https://www.aliexpress.com/item/1005009558512309.html' },
       { id: 'rod-ends', item: 'TESCUBAL CFX5-M5 rod ends', spec: 'Stainless, M5 female', qty: '2', sek: [100, 200], status: 'buy', where: 'Kullagergrossisten', url: 'https://kullagergrossisten.se/sv/products/tescubal-cfx5-m5-ledhuvuden' },
       { id: 'pushrod', item: 'M5 A4 threaded rod + lock nuts', spec: 'Push rod servo → tiller', qty: '1', sek: [30, 60], status: 'buy', where: 'Rostfriskruv', url: 'https://rostfriskruv.se/maskinskruv/g%C3%A4ngst%C3%A5ng-mhgs-a4/m5' },
-      { id: 'stock', item: `Rudder stock Ø${p.stockD} (Ti or 17-4PH)`, spec: `≈${stockLen} mm: blade ${p.rudderDepth} + hull + tiller`, qty: '1', sek: [100, 300], status: 'buy' },
-      { id: 'bushings', item: `Flanged plastic bushings, ${p.stockD} mm bore`, spec: 'Top and bottom of the trunk (iglidur G or similar)', qty: '2', sek: [60, 150], status: 'buy', where: 'igus', url: 'https://www.igus.eu' },
-      { id: 'seal', item: `FKM radial shaft seal, ${p.stockD} mm shaft`, spec: p.stockD === 15 || p.stockD === 16 || p.stockD === 10 ? 'In stock sizes: 10×22×7, 15×28×7, 16×24×4' : `No ${p.stockD} mm seal confirmed in stock (10, 15, 16, 20 are): check, or use a 15 mm stock`, qty: '1', sek: [60, 100], status: 'buy', where: 'Kullagret', url: 'https://www.kullagret.com/category/fpm-radialtatningar' },
+      { id: 'stock', item: `Rudder stock Ø${p.stockD}, 316 stainless (A4)`, spec: `≈${stockLen} mm (blade ${p.rudderDepth} + hull + tiller), cut from a 1 m drawn h9 bar, EN 1.4404`, qty: '1', sek: [300, 550], status: 'buy', where: 'Materialexperten', url: p.stockD === 15 ? 'https://materialexperten.se/produkt/rostfri-rundstang-15-mm/' : 'https://materialexperten.se/produkt-kategori/material/rundstang/rostfri-rundstang/' },
+      { id: 'bushings', item: `Flanged plastic bushings, ${p.stockD} mm bore`, spec: p.stockD === 15 ? 'iglidur G GFM-1517-17 (Ø17 outside, 23 flange, 17 long). In the bottom plate and at the top of the trunk' : 'iglidur G or similar. In the bottom plate and at the top of the trunk', qty: '2', sek: [60, 150], status: 'buy', where: 'igus', url: p.stockD === 15 ? 'https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m?artnr=GFM-1517-17' : 'https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m' },
+      { id: 'seal', item: `FKM radial shaft seal, ${p.stockD} mm shaft`, spec: `${SEALS[p.stockD] ? `${SEALS[p.stockD]} in stock` : `No ${p.stockD} mm seal confirmed in stock (10, 15, 16, 20 are): check, or use a 15 mm stock`}. On top of the trunk inside the servo box, lip facing down, packed with silicone grease`, qty: '1', sek: [60, 100], status: 'buy', where: 'Kullagret', url: 'https://www.kullagret.com/category/fpm-radialtatningar' },
       { id: 'tiller', item: 'Tiller arm, 8 mm 6082 aluminium', spec: `Clamp bore Ø${p.stockD}`, qty: '1', sek: [50, 150], status: 'make' },
+      { id: 'servo-box', item: 'Sealed servo box, ≈160 × 120 × 110', spec: `IP67 ABS/PC enclosure (or printed ASA, epoxy-coated inside) at X ${p.rudderX - 70}–${p.rudderX + 90}. Holds servo, push rod, tiller and hard stops. Gasketed screw-down lid; floor sealed round the trunk top; IP68 gland for the servo lead. The servo is only IP66, so this keeps it dry if the boogie flips or submarines`, qty: '1', sek: [150, 400], status: 'buy' },
       { id: 'fork', item: 'Welded blade fork on the stock', spec: 'Local welder / metal shop', qty: '1', sek: [200, 600], status: 'make' },
-      { id: 'trunk', item: 'Rudder trunk (printed) + G10 doubler', spec: `Through both plates at X ${p.rudderX}, bedded in epoxy`, qty: '1', sek: [50, 150], status: 'print' },
+      { id: 'trunk', item: 'Rudder trunk (printed) + G10 doubler', spec: `Through the bottom plate and channel floor at X ${p.rudderX}, rising ≈70 mm into the servo box. Bedded in epoxy`, qty: '1', sek: [50, 150], status: 'print' },
       { id: 'blades', item: 'Test blades + Ø8 carbon rods + M6 A4', spec: `${p.rudderChord} × ${p.rudderDepth} mm, ${p.rudderBalance}% balance. Print 2–3 to test.`, qty: '2–3', sek: [150, 400], status: 'print' },
     ] },
     { title: 'Battery module (removable case)', rows: [

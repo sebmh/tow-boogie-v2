@@ -1,0 +1,76 @@
+# Tow Boogie V2 – build summary
+
+The short version of what to build. Dimensions are the [viewer](https://sebmh.github.io/tow-boogie-v2/) defaults (2026-11). Change them there, then re-export the parts list.
+
+- Shape and reasoning: [Hull concept note](tow-boogie-v2-hull-concept.md)
+- Everything to buy, make and print: [Parts list](tow-boogie-v2-parts-list.md)
+- Battery, VESC box, connectors, fuse, pre-charge: [Electrical note](tow-boogie-v2-electrical.md)
+- Rudder details: [Rudder steering](tow-boogie-v2-rudder-steering.md)
+
+## The craft
+
+A hand-shaped XPS hull, glassed, with a single Flipsky 65161 pod on an aluminium-extrusion mast and a servo rudder. The battery is a removable NANUK module; the VESC sits in its own sealed box.
+
+**≈24.7 kg ready to ride = hull ≈12.2 kg + battery module ≈12.5 kg** (estimates). The target of 25–30 kg is fine.
+
+## Modules
+
+| Module | What | Main dimensions (mm, X from the transom) |
+| --- | --- | --- |
+| Hull | 4 × 50 mm XPS, 2 layers of 200 g glass. 10 mm ply bottom plate, 12 mm ply top plate for the mast | 1300 × 580 × 200 (175 at the stern). Channel 1000 × 386, open aft, floor 50 |
+| Drive | 65161 pod on a 3060 extrusion in a printed socket, NACA 0022 printed fairing | Prop X 350, shaft 180 below. Mast X 508, cut 166 |
+| Steering | DS51150 servo and tiller over a Ø14 stock in a printed trunk, printed blade | Stock X 150, blade 110 × 120. Servo box X 80–240 |
+| Battery module | NANUK 925: pack, BMS, main fuse, 2 DC sockets, charge port. Lifts out | 475 × 376 × 178 (**measure**), X 515–990, slides 91 aft |
+| VESC box | IP67 aluminium: 75200 Pro V2, BREmote RX, 12 V BEC | ≈180 × 115 × 75, X 150–330, starboard of the servo |
+| Fittings | 2 T-tracks + case brackets, tow strap + eye, 2 handles, potted inserts | Tracks X 395–995 at ±100. Eye 180 aft. Handles: bow across at X 1180, mid lengthwise at X 330 |
+
+Along the hull:
+
+| X | What |
+| --- | --- |
+| −180 | Tow eye, on a strap bolted to the bottom plate (X 20–110) |
+| 0–700 | Bottom plate, flush under the hull |
+| 80–240 | Servo box and tiller; rudder stock at X 150 |
+| 150–330 | VESC box, starboard (Y 67–182) |
+| 246–414 | Mid handle, lengthwise on the channel floor |
+| 350 | Prop (pod X 370–600) |
+| 508 | Mast; top ply X 398–618 |
+| 515–990 | NANUK case on the T-tracks (X 395–995) |
+| 1000 | Widest point, 580; rocker starts |
+| 1180 | Bow handle, across the deck |
+
+## Decision status
+
+| Firm | Strong direction | Open |
+| --- | --- | --- |
+| Single motor + single VESC | NANUK 925 battery case | Thickness 200 vs 150 (200 recommended) |
+| Flipsky 65161 pod, 75200 Pro V2 | ≈150 A+ design margin | Wall at the front of the channel (32 mm): move "bottom = deck" to X 750, or shorten the channel |
+| 12S ≈50 Ah pro-built battery | 200 A-class single-pole connectors (Energy Pole or SurLok) | Cells, pack size, BMS, fuse, cable size |
+| Removable battery module | Dedicated charge connector | Connector family; bulkhead vs pigtail |
+| Battery and VESC in separate boxes | Passive cooling through the aluminium box | Pre-charge method |
+| Main fuse in the battery module | Rudder steering with a DS51150 servo | Battery retention (≥100 kgf) |
+| External VESC/RX box | 3060 mast in a printed socket; prop 350 from the stern, 180 deep | VESC enclosure model; charge connector |
+
+## Things the viewer flagged
+
+- The NANUK is 23 mm wider than the Storm, so the channel is 386 wide and the wall near X 1000 is only **32 mm**. Measure the case first.
+- The VESC box must sit **beside the servo**, not right behind the case. Its DC plugs need about 90 mm there, which would leave the case only 5 mm of slide.
+- Submerged, the case pulls up with ≈14.5 kgf. Use a quick release rated **≥100 kgf** for slamming and capsizes.
+- The NANUK handle is hidden by the channel wall. Add a **lift strap** on the lid.
+- **Pre-charge is needed**: the battery is reconnected every session and the 75200's switch has no spark protection.
+
+## Build order
+
+1. **Buy the long-lead and size-setting parts first**: NANUK 925, VESC enclosure, connectors (check Energy Pole stock), T-tracks. Talk to the battery builder about the pack size, fuse, cable and pre-charge.
+2. **Measure them** and enter the real sizes in the viewer (case, VESC box). Re-check the channel wall, slide room and warnings.
+3. **Foam**: cut 4 blanks; cut the channel through sheets 2–4 and the plate pocket under sheet 1 before gluing. Glue the stack, shape to the offsets table.
+4. **Plates**: bond in the bottom plate, the mast socket and the top ply. Pot inserts for the T-tracks, handles, VESC box and servo.
+5. **Glass** the hull (2 × 200 g), fair it, then re-drill the inserts and the rudder trunk.
+6. **Fit**: T-tracks, case brackets, tow strap + eye, handles, rudder trunk, stock and servo, mast and pod.
+7. **Electrics**: VESC box (thermal pad, glands, RX antenna out), phase leads up the mast duct, DC leads and plugs. Battery module from the builder.
+8. **Test**: leak-test the VESC box and the module (submerge them), bench-run the motor, check the float and trim at rest against the viewer, then slide the case to tune.
+
+## Setup and pack-up
+
+Setup: hull and battery carried separately → module onto the tracks → lock → plug in (with pre-charge) → power on.
+Pack-up: power down → unplug → release → lift out → charge the module on its own. Neither box is opened for normal use.

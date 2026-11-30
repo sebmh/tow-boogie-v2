@@ -13,14 +13,15 @@ Coordinates: **X 0 = transom → X 1300 = bow tip**, Y = across, **Z 0 = flat bo
 | Bottom outline | Pointed at the bow, widens to match the deck outline around halfway |
 | Rocker | Starts **300 from the bow**, rises progressively to **150** at the tip |
 | Thickness | **200** (or 150), made of 50 mm XPS sheets. Deck cut on a slope: thickest at the bow |
-| Battery channel | About 500 wide (set to 365 so the box fits), **1000 long, open at the transom**. Floor **50 or 100** above the bottom |
-| Battery box | Pelican **Storm iM2300**: 462 × 353 × 170 outside (incl. latches), mounted on brackets in **2 T-tracks** so it can slide to tune the CG. Drawn with rounded corners (R30 plan, R12 edges), lid rim, 2 latches + handle + hasps on one side, hinges on the other |
+| Battery channel | About 500 wide (set to 386 so the NANUK case fits), **1000 long, open at the transom**. Floor **50 or 100** above the bottom |
+| Battery module | **NANUK 925** (IP67), removable: 475 × 376 × 178 outside (incl. latches; measure yours, sheets say 356–376 wide). Holds the pack, BMS, main fuse, DC sockets and charge port. Lifts out of the hull. Sits on brackets in **2 T-tracks** so it can slide to tune the CG. The old Storm iM2300 is a preset in the viewer |
+| VESC box | Separate sealed aluminium box (≈180 × 115 × 75) for the 75200 Pro V2, receiver and BEC. On the channel floor, starboard of the servo box. See the [electrical note](tow-boogie-v2-electrical.md) |
 | Prop | 350 from the stern |
 | Motor mast | **30×60 (or 30×30) aluminium extrusion** in a 3D-printed fairing. It slides into a printed "key" socket glued into a hole through the hull, and is held by M8 bolts from above through a **recessed plywood top plate** in the channel floor |
 | Rudder stock | 150 from the stern. Blade 100–120 below the hull, reaching into the upper edge of the prop wash (the wash spreads like a cone, not a laser) |
 | Bottom plate | Routed in flush from the stern forward. 300 wide × 600–800 long × ~10 thick. Ties the motor pod to the tow point |
 | Tow eye | **Connected to the bottom plate**: a stainless strap bolted through the plate, exiting the transom to the eye |
-| Carry handles | **120 wide** grip. **Bow handle** across the deck (perpendicular to travel). **Mid handle** lengthwise in the channel, between the servo box and the battery box |
+| Carry handles | **120 wide** grip. **Bow handle** across the deck (perpendicular to travel). **Mid handle** lengthwise in the channel, between the servo box and the battery case |
 | Tow rope | **6 m** (adjustable), rider **70 kg**, 180 cm tall, board 70 thick, mast 80 cm, hands at hip height with straight arms |
 
 ### Assumptions I added (all adjustable in the viewer)
@@ -29,8 +30,9 @@ Coordinates: **X 0 = transom → X 1300 = bow tip**, Y = across, **Z 0 = flat bo
 | --- | --- | --- |
 | Deck drop at the stern | 25 (200 at bow → 175 at stern) | "Thickest at the front, tapers back slightly" |
 | Bottom meets deck outline at | X 650 (halfway) | Sides are vertical aft of this, flared forward of it |
-| Channel width | 365 | 353 box + ~6 clearance per side. 500 would leave walls only ~40 thick |
-| Box position | Front at X 990 (front of the channel), on a 5 mm bracket | Puts the 12 kg box near the widest point |
+| Channel width | 386 | 376 case + 5 clearance per side. The walls get thin near the front of the channel, where the bottom narrows |
+| Case position | Front at X 990 (front of the channel), on a 5 mm bracket | Puts the 12.5 kg module near the widest point |
+| VESC box | X 150–330, Y 67–182, on the channel floor. DC plugs need 90 behind the case | Far enough aft that the case can still slide 91 mm aft |
 | T-tracks | 2 tracks, 200 apart, 600 long, front end at X 995 | |
 | Bottom plate | 300 × 700 × 10 plywood | |
 | Prop / pod | Ø150 prop, shaft 180 below the hull, 2° thrust tilt | From the earlier pod design |
@@ -40,16 +42,17 @@ Coordinates: **X 0 = transom → X 1300 = bow tip**, Y = across, **Z 0 = flat bo
 | Tow strap | 40 × 8 stainless (A4) flat bar on top of the plate, from X 110 to 180 aft of the transom. 3 × M8 through the plate | Keeps the bolts 40 mm clear of the rudder stock bushing at X 150 |
 | Handles | Ø20 bar on two foot pads, 45 finger clearance. Bow handle at X 1180 on the deck. Mid handle centred at X 330 on the channel floor. 0.15 kg each | The bow deck is 464 wide at X 1180, so the 168 mm footprint fits with margin |
 | Rider & rope | Gear (board + foil + wetsuit) 8 kg. Takeoff: 12 km/h, pull = 35 % of rider + gear weight, hands 100 above water. Foiling: 18 km/h, pull = weight ÷ foil L/D 10 + air drag, wing 200 below the surface, so hands ≈ 600 + 70 + 0.5 × 1800 = **1570 above water** | Typical numbers for a small foil board behind a tow. All sliders |
-| Masses | Box with battery 12 kg, pod 2.5 kg, electronics 1.5 kg, rudder and servo 1 kg, tow strap + eye 0.5 kg, XPS 33 kg/m³, glass skin 0.8 kg/m² | |
+| Masses | Battery module (NANUK + pack) 12.5 kg, VESC box + DC leads 1.8 kg, pod 2.5 kg, rudder and servo 1 kg, tow strap + eye 0.5 kg, XPS 33 kg/m³, glass skin 0.8 kg/m² | |
 
 ## 2. Layout along the hull
 
 ```
-X:   0        150    240  350   508  528                    990 1000         1300
-     |transom  |rudder |   |prop |mast|---- Storm iM2300 -----|  |widest 580    |bow
-     |<-------- channel 1000, open aft, floor 50 above bottom --->|
-     |<- plate 300 × 700 (under) ->|                              |<- rocker 150 ->|
+X:   0        150         330 350    508 515                   990 1000         1300
+     |transom  |rudder      |   |prop  |mast|---- NANUK 925 -------|  |widest 580    |bow
+     |<-------- channel 1000, open aft, floor 50 above bottom ------->|
+     |<- plate 300 × 700 (under) ->|                                 |<- rocker 150 ->|
 tow eye 180 aft of transom, on a strap bolted to the plate from X 20–110
+VESC box X 150–330 on the floor, starboard of the servo box (Y 67–182) · DC plugs on the case's aft wall
 mast: socket hole X 456–541 through sheet 1 + bottom plate · top ply X 398–618 recessed in the floor · fairing X 385–566
 handles: mid 246–414 lengthwise on the channel floor · bow across the deck at X 1180
 ```
@@ -58,34 +61,37 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 
 | | |
 | --- | --- |
-| Volume, gross / with channel removed | 116.7 L / **67.5 L** |
-| Total mass | **24.0 kg**: foam 2.1, skin 1.7, plate 1.4, box 12, pod 2.5, **mast 0.9** (extrusion 0.26, printed fairing + socket 0.36, top ply 0.29), electronics 1.5, rudder 1.0, tow strap 0.5, handles 0.3 |
-| CG | X 606 (47 % of length from the stern), **Z 74** above the bottom |
-| Carrying by both handles | **7.8 kg on the bow handle, 16.2 kg on the mid handle** |
-| Draft at rest | **26 mm at the transom**, 55 at the rocker start, 1.7° bow down |
-| Channel floor | 24 mm above the waterline at rest: **dry** |
-| Reserve buoyancy | 43 L. Floats 2.8× its own weight, even with the open channel flooded |
-| Box | Sticks up **31 mm** above the deck at its front. The **lid seam is 22 mm below the deck** |
-| Thinnest channel wall | **42 mm at X 1000** (46 next to the box) |
-| Box slide room on the tracks | 5 mm forward, **104 mm aft** (the mid handle is now the aft stop; it was 133 to the servo box). Fully aft moves the CG to X 556, draft 36, trim level |
+| Volume, gross / with channel removed | 116.7 L / **64.6 L** |
+| Total mass | **24.7 kg**: foam 2.1, skin 1.7, plate 1.4, **battery module 12.5**, pod 2.5, **mast 0.9** (extrusion 0.26, printed fairing + socket 0.36, top ply 0.29), **VESC box 1.8**, rudder 1.0, tow strap 0.5, handles 0.3 |
+| Hull without the battery module | **12.2 kg**, CG X 440 |
+| CG | X 598 (46 % of length from the stern), **Z 77** above the bottom |
+| Carrying by both handles | **7.8 kg on the bow handle, 16.9 kg on the mid handle**. Battery out: 1.6 / 10.6 |
+| Draft at rest | **29 mm at the transom**, 55 at the rocker start, 1.5° bow down |
+| Channel floor | 21 mm above the waterline at rest: **dry** |
+| Reserve buoyancy | 40 L. Floats 2.6× its own weight, even with the open channel flooded |
+| Case | Sticks up **39 mm** above the deck at its front. The **lid seam is 16 mm below the deck** |
+| Case lift when submerged | 27 L case − 12.5 kg = **14.5 kgf up**. The retention must hold this, plus slamming and capsize loads |
+| Thinnest channel wall | **32 mm at X 1000** (35 next to the case). The NANUK is 23 mm wider than the Storm |
+| Case slide room on the tracks | 5 mm forward, **91 mm aft** (the mid handle is the aft stop). Fully aft moves the CG to X 552, draft 39, 0.4° bow down |
+| VESC box | X 150–330. Phase leads ≈ 450 mm from the pod + slack. 185 mm from the box to the case's DC plugs |
 | Rudder vs prop wash | Blade bottom Z −123. At the stock the 5° wash cone has spread to r ≈ 92, top edge ≈ Z −94, so the **lower 29 mm (24 %) of the blade is in the wash**. Spread 3° → 21 mm, 8° → 39 mm, 0° (laser) → 11 mm |
 | Rudder stock bending | ~21 Nm at the hull → 77 MPa in 14 mm stock. Safety factor 316: 3.9, 17-4PH: 13, Ti Gr5: 10.8 |
 
 ## 4. 200 vs 150 thick, 50 vs 100 floor
 
-| Thickness / floor | XPS sheets | Net vol. | Mass | Reserve (× weight) | Floor above WL | Box above deck | Lid seam vs deck | Thinnest wall |
+| Thickness / floor | XPS sheets | Net vol. | Mass | Reserve (× weight) | Floor above WL | Case above deck | Lid seam vs deck | Thinnest wall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **200 / 50** | 4 | 67.5 L | 24.0 kg | 1.8× | 24 | +31 | 22 below | 42 |
-| 200 / 100 | 4 | 85.8 L | 24.7 kg | 2.5× | 72 | +81 | 28 above | 65 |
-| 150 / 50 | 3 | 53.8 L | 23.4 kg | 1.3× | 24 | +81 | 28 above | 50 |
-| 150 / 100 | 3 | 72.1 L | 24.0 kg | 2.0× | 72 | +131 | 78 above | 68 |
+| **200 / 50** | 4 | 64.6 L | 24.7 kg | 1.6× | 21 | +39 | 16 below | 32 |
+| 200 / 100 | 4 | 84.0 L | 25.4 kg | 2.3× | 69 | +89 | 34 above | 55 |
+| 150 / 50 | 3 | 52.0 L | 24.1 kg | 1.2× | 21 | +89 | 34 above | 40 |
+| 150 / 100 | 3 | 71.4 L | 24.8 kg | 1.9× | 69 | +139 | 84 above | 57 |
 
 **Recommendation: 200 thick with a 50 mm floor.**
-- Keeps the box low: CG lower and less windage. The box sits 80 % inside the hull, so it is protected when the craft flips.
-- It also has the most buoyancy around the box.
+- Keeps the case low: CG lower and less windage. The case sits about 80 % inside the hull, so it is protected when the craft flips.
+- It also has the most buoyancy around the case.
 - The channel is simply sheets 2–4 cut straight through, and sheet 1 is the floor. That makes the stack easy to glue.
 
-150 / 50 also works. It is lighter on foam, but the box sticks up 81 mm and reserve buoyancy drops to 1.4×. 100 mm floors raise the box for no real gain, because the 50 mm floor already sits dry at rest.
+150 / 50 also works. It is lighter on foam, but the case sticks up 89 mm and reserve buoyancy drops to 1.2×. 100 mm floors raise the case for no real gain, because the 50 mm floor already sits dry at rest.
 
 ## 5. Recommendations
 
@@ -109,20 +115,21 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 
 **Thin wall at X 1000**
 - The narrowing bottom squeezes the wall at floor level near the front of the channel.
-- Moving the "bottom = deck" point from X 650 to **X 750** gives a 62 mm wall. X 850 gives 86 mm next to the box. Either way you also gain 2–4 L forward.
-- Alternatively, end the channel at X 960 (56 mm wall).
+- With the 386 channel for the NANUK it is **32 mm at X 1000**: too thin for foam alone.
+- Moving the "bottom = deck" point from X 650 to **X 750** gives 51 mm. X 850 gives 76 mm next to the case (57 at the transom). Either way you also gain 2–4 L forward.
+- Alternatively, end the channel at X 960 (45 mm wall; the case moves 40 mm aft).
 
-**Box fit**
-- With the lid seam 22 mm below the deck, the channel walls block the latches, and the hinge side can't swing open.
-- Fix: make the track brackets about **30 mm tall**. The seam then sits level with the deck and the box stands 56 mm proud.
-- Otherwise, cut finger notches at the latches and chamfer the wall on the hinge side.
+**Case fit**
+- The case is a removable module: lift it out before opening it. Nothing needs to open in the hull.
+- With the lid seam 16 mm below the deck, the channel walls hide the NANUK's side handle. Add a **lift strap** (webbing loop on the lid) or a finger pocket in the wall.
+- Or make the track brackets about **21 mm tall**. The seam then sits level with the deck and the case stands 55 mm proud.
 
 **Rudder**
 - With the wash modelled as a cone, a 120 blade **does reach the wash**: about 29 mm (24 % of the blade). That part sits in the outer edge, where the flow is weaker than the core, so idle steering works but is soft.
 - That's fine for slow return and follow-me. The blade is printed, so a **150 deep** test blade is cheap: 59 mm (39 %) in the wash, bending 32 Nm → 119 MPa in 14 mm (17-4PH or Ti fine; 316 drops to ~2.5×).
 - Only go to ~170–185 deep if you want hard steering at idle. Then use **16 mm 316** or **14 mm 17-4PH**.
 - Make the stock's printed bearing tower stand about **120 mm above the channel floor**. The two bushings are then far apart, rather than only 60 mm (floor + plate).
-- The servo box spans about X 80–240. That leaves the box's full slide range free.
+- The servo box spans about X 80–240. The VESC box sits beside it to starboard (X 150–330), so the case keeps 91 mm of slide.
 
 **Prop at 350**
 - Matches the foil.zone boats (340–400 from the transom).
@@ -142,16 +149,18 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 - The 3D view (layer "Motor mast…") and the **Motor mast detail** drawing show all of this, and the left panel has a "Motor mast" slider group.
 
 **CG and trim**
-- At rest the CG is X 610. Sliding the box 104 mm aft (to the mid handle) moves it to X 556 and levels the trim. The draft at the transom then becomes 36 mm, leaving the floor 14 mm above the waterline.
-- Start with the box forward. Slide it aft if the bow ploughs or steers on the rocker.
+- At rest the CG is X 598. Sliding the case 91 mm aft (to the mid handle) moves it to X 552, trim 0.4° bow down. The draft at the transom then becomes 39 mm, leaving the floor 11 mm above the waterline.
+- Start with the case forward. Slide it aft if the bow ploughs or steers on the rocker.
 
 **Handles**
-- The bow handle sits across the deck at X 1180, so you can lift the bow square to the hull. The mid handle runs lengthwise on the channel floor at X 330, between the servo box (ends at X 240) and the battery box (rear at X 528).
-- Lifted by both, the mid handle carries two thirds of the weight because the CG (X 610) is much closer to it.
+- The bow handle sits across the deck at X 1180, so you can lift the bow square to the hull. The mid handle runs lengthwise on the channel floor at X 330, between the servo box (ends at X 240) and the battery case (rear at X 515). The VESC box is beside it to starboard, with 50+ mm finger room.
+- Lifted by both, the mid handle carries two thirds of the weight because the CG (X 598) is much closer to it. With the battery out the hull is 12.2 kg: 1.6 on the bow handle, 10.6 on the mid.
 - Bolt both through the deck/floor into a glued-in plywood pad (or into the bottom plate for the mid handle). Don't trust foam alone.
-- The mid handle sets how far aft the box can slide (104 mm). If you need more, move the handle aft against the servo box.
+- The mid handle sets how far aft the case can slide (91 mm). If you need more, move the handle aft (watch the finger room by the VESC box).
 
 ## 6. Towing simulation (calm sea, rough)
+
+> The tables in 6–6.2 were computed with the Storm iM2300 (24.0 kg). With the NANUK module and the VESC box at the defaults (24.7 kg, CG X 598), the running trim is about 0.2° higher: **4.8° at takeoff, 2.6° foiling**, with wetted lengths 855 / 982. The trends are the same, and the viewer always shows the current values.
 
 The viewer now has a **Takeoff / Foiling** switch above the 3D view, a **Tow** view showing the whole rope and rider to scale, and two new drawings (towing geometry and forces on the craft). The craft is drawn at its running trim with the water level.
 
@@ -301,9 +310,10 @@ Before: 220 → 650 only moved takeoff trim from 5.2° to 4.9°. Now 200 → 550
 - **Left panel**: every dimension is a slider plus a number box.
   - Quick buttons switch thickness between 150 and 200 and the floor between 50 and 100.
   - Changes are saved in the browser. **Copy params** copies them as JSON.
+  - **Case** buttons load the NANUK 925 or the old Storm iM2300 dimensions. The **VESC box** group sets its size and position.
 - **3D tab**: views (perspective, bow, under, **wake**, side, **tow**, top, bottom, front, rear), **At rest / Takeoff / Foiling**, solid or X-ray, and toggles for each part.
 - **Drawings tab**: side profile, the **motor mast detail** (side section, fairing section A–A, top ply from above), plan view and body plan with dimensions, waterline at rest, CG and the 50 mm layer joints. Plus the **towing geometry** (rope and rider to scale), **forces on the craft** at takeoff and foiling, and the **running water surface** behind the craft (heights exaggerated).
 - **Offsets tab**: the cutting table above.
-- **Parts & build list tab**: key build dimensions, then every part grouped as hull, drive & mast, rudder, electronics and fittings. Each row shows size, quantity, rough SEK, status (buy / make / print / have / check) and a shop link where verified. Tick what you've got (saved in the browser); the total shows what's left to buy. **Copy Markdown / CSV** exports it.
-- **Right panel**: volume, weight breakdown, float at rest, box fit, walls, the **towing & wake table** and rudder check. Warnings show in orange.
+- **Parts & build list tab**: key build dimensions, then every part grouped as hull, drive & mast, rudder, battery module, VESC box & wiring, and fittings. Each row shows size, quantity, rough SEK, status (buy / make / print / have / check / decide / quote) and a shop link where verified. Tick what you've got (saved in the browser); the total shows what's left to buy. **Copy Markdown / CSV** exports it.
+- **Right panel**: volume, weight breakdown (also without the battery), float at rest, case fit and lift, VESC box, walls, the **towing & wake table** and rudder check. Warnings show in orange.
 - **Tow rope & rider** sliders (left): rope length, rider mass and height, board, mast, speeds, takeoff pull and foil L/D.

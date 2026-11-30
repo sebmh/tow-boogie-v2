@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { section, sampleXs, bottomZ, deckZ, topHalf, bottomHalf, notched, jetAt, stormCase, towBolts, riderPose } from './geom.js';
+import { section, sampleXs, bottomZ, deckZ, topHalf, bottomHalf, notched, jetAt, batteryCase, towBolts, riderPose, clamp } from './geom.js';
 
 export const LAYERS = [
   { key: 'edges', label: 'Hull edges & 50 mm layers', color: '#c9d4e0', on: true },
   { key: 'plate', label: 'Bottom plate', color: '#d6a35c', on: true },
   { key: 'tracks', label: 'T-tracks', color: '#b8c2cc', on: true },
-  { key: 'box', label: 'Storm iM2300', color: '#8f86ff', on: true },
+  { key: 'box', label: 'Battery case (removable)', color: '#8f86ff', on: true },
+  { key: 'vesc', label: 'VESC box, DC plugs & leads', color: '#2dd4bf', on: true },
   { key: 'pod', label: 'Motor pod + prop', color: '#ffd60a', on: true },
   { key: 'mast', label: 'Motor mast, fairing & top ply', color: '#7ec8ff', on: true },
   { key: 'jet', label: 'Prop jet (cone, approx.)', color: '#4fd1ff', on: true },
@@ -35,7 +36,7 @@ export const VIEWS = {
   rear: { label: 'Rear', ortho: true, pos: [-4000, 0, 0], up: [0, 1, 0] },
 };
 
-const LABELLED = ['box', 'pod', 'mast', 'rudder', 'tow', 'handles', 'water', 'rope'];
+const LABELLED = ['box', 'vesc', 'pod', 'mast', 'rudder', 'tow', 'handles', 'water', 'rope'];
 const Z_OFF = -80;
 const HULL_TO_WORLD = (L) => new THREE.Matrix4().set(1, 0, 0, -L / 2 + 80, 0, 0, 1, Z_OFF, 0, 1, 0, 0, 0, 0, 0, 1);
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...o });
@@ -353,8 +354,8 @@ export class Viewer {
         this.box(G.tracks, [p.trackFront - p.trackLen, p.trackFront], [s * p.trackSpacing / 2 - 9.5, s * p.trackSpacing / 2 + 9.5], [fz - 9.5, fz + 0.6], alu);
       }
     }
-    // ---- Storm iM2300: rounded shell, lid rim at the seam, latches/handle/hasps on +Y, hinges on −Y ----
-    const sc = stormCase(p), bx0 = sc.x0, bz0 = sc.z0;
+    // ---- battery case: rounded shell, lid rim at the seam, latches/handle/hasps on +Y, hinges on −Y ----
+    const sc = batteryCase(p), bx0 = sc.x0, bz0 = sc.z0, mt0 = model.mast;
     const baseMat = mat('#5f58d6', { roughness: 0.55 }), lidMat = mat('#8f86ff', { roughness: 0.5 });
     const hw = mat('#2b2840', { roughness: 0.6 });
     // Base and lid overlap by the edge radius so the shell is continuous; the rim covers the seam.
@@ -369,7 +370,19 @@ export class Viewer {
     for (const [a, b] of sc.hinges) this.cylX(G.box, a, b, 6, sc.yA, sc.seam + 2, hw);
     // brackets: two rails on the T-tracks under the box
     if (p.bracket > 0.5) for (const s of [1, -1]) this.box(G.box, [bx0 + 25, sc.x1 - 25], [s * p.trackSpacing / 2 - 15, s * p.trackSpacing / 2 + 15], [fz + 0.6, bz0 + 1], alu);
-    G.box.add(label('Storm iM2300', '#b9b3ff', [sc.mid, 0, sc.top + 30]));
+    G.box.add(label(`${sc.name} battery (lifts out)`, '#b9b3ff', [sc.mid, 0, sc.top + 30]));
+
+    // ---- VESC box, DC plugs in the case's aft wall, phase leads up from the mast duct ----
+    const vb = model.vesc, teal = mat('#5f7f86', { metalness: 0.55, roughness: 0.4 });
+    this.rbox(G.vesc, [vb.x0, vb.x1], [vb.y0, vb.y1], [vb.z0, vb.z1], 6, 3, teal);
+    for (let x = vb.x0 + 20; x < vb.x1 - 15; x += 18) this.box(G.vesc, [x, x + 6], [vb.y0 + 10, vb.y1 - 10], [vb.z1, vb.z1 + 8], teal);
+    const lead = mat('#1f2329', { roughness: 0.7 }), plugLen = Math.min(70, p.plugClear - 15);
+    for (const pl of sc.plugs) {
+      this.cylX(G.vesc, sc.x0 - plugLen, sc.x0 + 2, 13, pl.y, pl.z, mat(pl.pos ? '#ff7a1a' : '#202020', { roughness: 0.5 }));
+      this.seg(G.vesc, [sc.x0 - plugLen, pl.y, pl.z], [vb.x1, clamp(pl.y, vb.y0 + 20, vb.y1 - 20), vb.z0 + p.vescH * 0.45], 6, lead);
+    }
+    if (p.cableD > 0) this.seg(G.vesc, [mt0.ductX, 0, mt0.top + 14], [clamp(mt0.ductX, vb.x0 + 20, vb.x1 - 20), vb.y0 > 0 ? vb.y0 + 15 : vb.y1 - 15, vb.z0 + p.vescH * 0.6], 7, lead);
+    G.vesc.add(label('VESC box', '#5eead4', [(vb.x0 + vb.x1) / 2, vb.y1 + 30, vb.z1 + 20]));
 
     // ---- motor pod, strut, prop ----
     const th = (p.thrustDeg * Math.PI) / 180;

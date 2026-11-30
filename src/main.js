@@ -1,4 +1,4 @@
-import { DEFAULTS, buildModel, topHalf, bottomHalf, bottomZ, deckZ, section, notched, fairingDrag } from './geom.js';
+import { DEFAULTS, CASES, caseName, buildModel, topHalf, bottomHalf, bottomZ, deckZ, section, notched, fairingDrag } from './geom.js';
 import { Viewer, LAYERS, VIEWS, STATES } from './viewer.js';
 import { sideView, planView, bodyPlan, towView, forceView, wakeView, mastView, sideAt } from './drawings.js';
 import { partsList, partsTotals, partsMarkdown, partsCsv, buildDims, STATUS } from './parts.js';
@@ -27,18 +27,26 @@ const GROUPS = [
     ['thickness', 'Thickness at bow', 100, 250, 5, 'mm', '50 mm per XPS sheet'],
     ['deckDrop', 'Deck lower at stern by', 0, 75, 5, 'mm'],
   ] },
-  { title: 'Channel & battery box', open: true, quick: [['floor', [50, 100]]], items: [
+  { title: 'Channel & battery case', open: true, quick: [['floor', [50, 100]]], presets: ['Case', CASES], items: [
     ['channelLen', 'Channel length from stern', 0, 1200, 10, 'mm'],
     ['channelW', 'Channel width', 300, 460, 5, 'mm'],
     ['floor', 'Floor above bottom', 30, 120, 5, 'mm'],
-    ['boxFront', 'Box front at X', 300, 1200, 5, 'mm'],
+    ['boxFront', 'Case front at X', 300, 1200, 5, 'mm'],
     ['bracket', 'Bracket height', 0, 30, 1, 'mm'],
-    ['boxL', 'Box length', 300, 600, 1, 'mm'],
-    ['boxW', 'Box width', 250, 450, 1, 'mm'],
-    ['boxH', 'Box height', 100, 250, 1, 'mm'],
-    ['boxBase', 'Box base (to lid seam)', 60, 200, 1, 'mm'],
-    ['boxR', 'Box corner radius (plan)', 0, 80, 1, 'mm'],
-    ['boxEdgeR', 'Box edge radius', 0, 30, 1, 'mm'],
+    ['boxL', 'Case length', 300, 600, 1, 'mm', 'outside, incl. latches'],
+    ['boxW', 'Case width', 250, 450, 1, 'mm', 'NANUK 925: measure, sheets say 356–376'],
+    ['boxH', 'Case height', 100, 250, 1, 'mm'],
+    ['boxBase', 'Case base (to lid seam)', 60, 200, 1, 'mm'],
+    ['boxR', 'Case corner radius (plan)', 0, 80, 1, 'mm'],
+    ['boxEdgeR', 'Case edge radius', 0, 30, 1, 'mm'],
+  ] },
+  { title: 'VESC box', items: [
+    ['vescX', 'Centre at X', 100, 1100, 5, 'mm', 'close to the motor leads'],
+    ['vescY', 'Centre off centreline', -200, 200, 5, 'mm', '+ = starboard, beside the servo box'],
+    ['vescL', 'Length', 120, 300, 5, 'mm', '75200 Pro V2 is 130 × 68 × 41'],
+    ['vescW', 'Width', 80, 200, 5, 'mm'],
+    ['vescH', 'Height', 50, 150, 5, 'mm'],
+    ['plugClear', 'DC plug room behind the case', 40, 200, 5, 'mm', 'plug + cable bend'],
   ] },
   { title: 'Bottom plate, tow strap & T-tracks', items: [
     ['plateW', 'Plate width', 150, 450, 10, 'mm'],
@@ -99,10 +107,9 @@ const GROUPS = [
     ['foilLD', 'Foil lift / drag', 5, 20, 0.5, '', 'whole rig incl. mast'],
   ] },
   { title: 'Masses (rough)', items: [
-    ['mBattery', 'Battery box (full)', 4, 25, 0.5, 'kg'],
+    ['mBattery', 'Battery module (case + pack)', 4, 25, 0.5, 'kg'],
     ['mPod', 'Motor pod + prop (no mast)', 1, 5, 0.1, 'kg'],
-    ['mElec', 'VESC / receiver / misc', 0, 5, 0.1, 'kg'],
-    ['xElec', '… at X', 0, 1200, 10, 'mm'],
+    ['mVesc', 'VESC box (VESC, RX, BEC, DC leads)', 0, 5, 0.1, 'kg'],
     ['mRudder', 'Rudder + servo box', 0, 3, 0.1, 'kg'],
     ['mTow', 'Tow strap + eye', 0, 2, 0.1, 'kg'],
     ['mHandle', 'Each carry handle', 0, 1, 0.05, 'kg'],
@@ -112,9 +119,15 @@ const GROUPS = [
   ] },
 ];
 
+// Saved values that equal an older default follow the new default (only changes are saved now).
+const OLD_DEFAULTS = { channelW: [365], boxL: [462], boxW: [353], boxH: [170], boxBase: [113], mBattery: [12] };
 let p = { ...DEFAULTS };
-try { Object.assign(p, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* ignore */ }
-for (const k of Object.keys(p)) if (!(k in DEFAULTS) || !Number.isFinite(+p[k])) p[k] = DEFAULTS[k];
+try {
+  for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY) || '{}'))) {
+    if (k in DEFAULTS && Number.isFinite(+v) && !OLD_DEFAULTS[k]?.includes(+v)) p[k] = +v;
+  }
+} catch { /* ignore */ }
+const saveParams = () => localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== DEFAULTS[k]))));
 
 const viewer = new Viewer($('#view3d'));
 let model, tab = '3d';
@@ -133,6 +146,12 @@ function renderParams() {
       const q = document.createElement('div');
       q.className = 'quick';
       q.innerHTML = (lab ? `<span class="ql">${lab}</span>` : '') + vals.map((v) => `<button data-q="${key}" data-v="${v}">${v}${unit}</button>`).join('');
+      d.appendChild(q);
+    }
+    if (g.presets) {
+      const [lab, list] = g.presets, q = document.createElement('div');
+      q.className = 'quick';
+      q.innerHTML = `<span class="ql">${lab}</span>` + list.map((c, i) => `<button data-preset="${g.title}|${i}">${c.name}</button>`).join('');
       d.appendChild(q);
     }
     for (const [key, lab, min, max, step, unit, hint] of g.items) {
@@ -161,6 +180,12 @@ function renderParams() {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-q]');
     if (b) inputs[b.dataset.q].set(b.dataset.v);
+    const pb = e.target.closest('button[data-preset]');
+    if (pb) {
+      const [t, i] = pb.dataset.preset.split('|');
+      const { name, ...vals } = GROUPS.find((g) => g.title === t).presets[1][+i];
+      for (const [k, v] of Object.entries(vals)) inputs[k].set(v);
+    }
   });
   syncInputs();
 }
@@ -170,7 +195,11 @@ function syncInputs() {
     rng.value = p[k];
     row.classList.toggle('mod', p[k] !== DEFAULTS[k]);
   }
+  syncQuick();
+}
+function syncQuick() {
   for (const b of document.querySelectorAll('button[data-q]')) b.classList.toggle('on', +b.dataset.v === p[b.dataset.q]);
+  for (const b of document.querySelectorAll('button[data-preset]')) b.classList.toggle('on', b.textContent === caseName(p));
 }
 
 let queued = false;
@@ -200,7 +229,8 @@ function readouts() {
   $('#kv-float').innerHTML = fl.sinks ? kv([['Status', 'Sinks!', 'warn']]) : kv([
     ['Total mass', `<b>${n1(m.mass)}</b> kg`],
     ['CG from stern / bottom', `X ${n0(m.lcg)} · Z ${n0(m.zcg)} mm`],
-    ['Carry: bow / mid handle', carry()],
+    ['Carry: bow / mid handle', carry(m.mass, m.lcg)],
+    ['Hull only (battery out)', `${n1(m.hullOnly.mass)} kg, CG X ${n0(m.hullOnly.lcg)} · ${carry(m.hullOnly.mass, m.hullOnly.lcg)}`],
     ['Draft at transom', `<b>${n0(fl.h)}</b> mm`],
     ['Draft at rocker start', `${n0(fl.h + fl.m * (p.L - p.rockerFromBow))} mm`],
     ['Static trim', `${Math.abs(fl.trimDeg).toFixed(1)}° ${fl.trimDeg > 0.05 ? 'bow down' : fl.trimDeg < -0.05 ? 'bow up' : 'level'}`],
@@ -209,16 +239,22 @@ function readouts() {
   ]);
   $('#mass').innerHTML = '<tr><td></td><td></td><td><small>X / Z mm</small></td></tr>' + m.items.map((i) => `<tr><td>${i.name}</td><td>${i.kg.toFixed(2)} kg</td><td>${n0(i.x)} / ${n0(i.z ?? 0)}</td></tr>`).join('') +
     `<tr class="tot"><td>Total</td><td>${n1(m.mass)} kg</td><td>${n0(m.lcg)} / ${n0(m.zcg)}</td></tr>`;
-  const b = m.box;
+  const b = m.box, vb = m.vesc;
+  $('#h-box').textContent = `Channel, ${caseName(p)} & VESC box`;
   $('#kv-box').innerHTML = p.channelLen > 0 ? kv([
     ['Channel', `${p.channelLen} × ${n0(2 * section(p, 300, true).c)} mm`],
     ['Channel depth (mid)', `${n0(deckZ(p, 500) - p.floor)} mm`],
-    ['Box span', `X ${n0(b.rear)} → ${p.boxFront}`],
-    ['Box top vs deck (front)', `${b.proudFront > 0 ? '+' : ''}${n0(b.proudFront)} mm`, b.proudFront > 60 ? 'warn' : ''],
+    ['Case', `${caseName(p)} · ${p.boxL} × ${p.boxW} × ${p.boxH} mm`],
+    ['Case span', `X ${n0(b.rear)} → ${p.boxFront}`],
+    ['Case lift when submerged', `${n1(b.liftKg)} kgf up (${n0(b.volL)} L − ${p.mBattery} kg): retention must hold it`],
+    ['Case top vs deck (front)', `${b.proudFront > 0 ? '+' : ''}${n0(b.proudFront)} mm`, b.proudFront > 60 ? 'warn' : ''],
     ['Lid seam vs deck', b.seamBelowDeck > 0 ? `${n0(b.seamBelowDeck)} mm below` : `${n0(-b.seamBelowDeck)} mm above`],
     ['Thinnest wall by box', `${n0(m.wallBox.min)} mm at X ${n0(m.wallBox.at)}`, m.wallBox.min < 60 ? 'warn' : ''],
     ['Thinnest wall overall', `${n0(m.wallAll.min)} mm at X ${n0(m.wallAll.at)}`, m.wallAll.min < 60 ? 'warn' : ''],
-    ['Box slide room (fwd/aft)', `${n0(Math.min(p.channelLen, p.trackFront) - p.boxFront)} / ${n0(b.rear - aftStop())} mm`],
+    ['Case slide room (fwd/aft)', `${n0(Math.min(p.channelLen, p.trackFront) - p.boxFront)} / ${n0(b.rear - aftStop())} mm`],
+    ['VESC box', `X ${n0(vb.x0)}–${n0(vb.x1)}, Y ${n0(vb.y0)}–${n0(vb.y1)}`],
+    ['Phase leads pod → VESC', `≈ ${n0(vb.phaseRun)} mm + slack`],
+    ['DC plug gap (case → VESC box)', `${n0(vb.dcGap)} mm`, vb.dcGap < p.plugClear ? 'warn' : ''],
   ]) : kv([['Channel', 'none']]);
   const sf = (y) => y / rd.sigma;
   $('#kv-rudder').innerHTML = kv([
@@ -256,18 +292,19 @@ function mastReadout() {
   ]);
 }
 
-// What the box can slide back to: servo box, end of the tracks, or the mid handle if it sits behind the box.
+// What the case can slide back to: servo box, end of the tracks, the mid handle, or the VESC box + DC plug room.
 function aftStop() {
-  const hd = model.handles, stops = [p.rudderX + 100, p.trackFront - p.trackLen];
+  const hd = model.handles, vb = model.vesc, stops = [p.rudderX + 100, p.trackFront - p.trackLen];
   if (hd.mid.onFloor && hd.mid.xc < model.box.rear) stops.push(hd.mid.x[1] + 10);
+  if (vb.x1 <= model.box.rear && vb.y1 > -p.boxW / 2 && vb.y0 < p.boxW / 2) stops.push(vb.x1 + p.plugClear);
   return Math.max(...stops);
 }
 
-// Share of the craft weight on each handle when lifted by both (moments about the CG).
-function carry() {
-  const m = model, xb = p.bowHandleX, xm = p.midHandleX;
+// Share of the weight on each handle (bow / mid) when lifted by both (moments about the CG).
+function carry(mass, lcg) {
+  const xb = p.bowHandleX, xm = p.midHandleX;
   if (Math.abs(xb - xm) < 1) return '–';
-  const fb = (m.mass * (m.lcg - xm)) / (xb - xm), fm = m.mass - fb;
+  const fb = (mass * (lcg - xm)) / (xb - xm), fm = mass - fb;
   const cls = fb < 0 || fm < 0 ? ' class="warn"' : '';
   return `<span${cls}>${n1(fb)} / ${n1(fm)} kg</span>`;
 }
@@ -396,10 +433,11 @@ function update() {
   model = buildModel(p);
   const ms3d = viewer.build(p, model);
   readouts();
+  syncQuick();
   if (tab === 'draw') renderDrawings();
   if (tab === 'off') renderOffsets();
   if (tab === 'parts') renderParts();
-  localStorage.setItem(KEY, JSON.stringify(p));
+  saveParams();
   $('#build-ms').textContent = `rebuilt in ${(performance.now() - t0).toFixed(0)} ms (3D ${ms3d.toFixed(0)} ms)`;
 }
 

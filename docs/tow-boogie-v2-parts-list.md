@@ -8,7 +8,7 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 |---|---|
 | Hull | 1300 long, 580 wide at 300 from the bow, stern 500, 200 thick at the bow, 175 at the stern |
 | Rocker | starts 300 from the bow, 150 high at the tip |
-| Channel | 1000 long × 365 wide from the transom, floor 50 above the bottom |
+| Channel | 1000 long × 386 wide from the transom, floor 50 above the bottom |
 | Bottom plate | 700 × 300 × 10, flush from the transom |
 | Prop / pod | prop at X 350, pod X 370–600, shaft 180 below, tilted 2° |
 | Mast | 3060 at X 508 (60% along the pod), cut 166, socket 38 deep |
@@ -16,6 +16,8 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | Top ply recess | 220 × 160 × 12 deep, X 398–618 |
 | Fairing | chord 182, 40 thick, X 385–566, 15 clear of the prop |
 | Rudder stock | Ø14 at X 150, blade 110 × 120 |
+| Battery case | NANUK 925 475 × 376 × 178, X 515–990, on 5 mm brackets |
+| VESC box | 180 × 115 × 75, X 150–330, Y 68 to 183, 185 mm to the case |
 | T-tracks | 2 × 600 at ±100, X 395–995 |
 | Tow strap | 40 × 8, to X 110, eye 180 behind the transom |
 | Handles | bow at X 1180 (across), mid at X 330 (lengthwise) |
@@ -42,7 +44,7 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | 4 | Bonded seal washers M8 (Dowty) | Under the top bolt heads: keeps air out of the socket (ventilation) | 30–80 | Buy |  |
 | [ ] | 1 | Tef-Gel or Duralac | On every A4 bolt into aluminium (galvanic corrosion in salt water) | 150–250 | Buy |  |
 | [ ] | 1 | IP68 cable gland, multi-hole insert | Motor leads up through the top ply (duct Ø16 in the fairing) | 40–100 | Buy |  |
-| [ ] | 3 | Motor lead reach | Needs ≈700 mm from the pod to the VESC at X 300. Extend with soldered silicone wire + adhesive heat-shrink if short. | 0–300 | Check |  |
+| [ ] | 3 | Motor lead reach | Needs ≈750 mm from the pod, up the mast duct, to the VESC box at X 150–330. Extend with soldered silicone wire + adhesive heat-shrink if short. | 0–300 | Check |  |
 | [ ] | 1 | Mast fairing (PETG / ASA) | NACA 0022, chord 182, 40 thick, span 137, LE at X 566. Slides up to the hull. ≈280 g | – | Print |  |
 | [ ] | 1 | Mast socket / key (PETG) | 85 × 36 × 38 deep, wall 3, cable channel aft. Glued into the hull and top ply. ≈41 g | – | Print |  |
 | [ ] | 1 | Pod adapter (PETG / ASA) | 10 mm saddle from the extrusion to the 65161 clamp. ≈41 g | – | Print |  |
@@ -53,7 +55,6 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
 |---|---|---|---|---|---|---|
 | [ ] | 2 | DS51150 servo, 12 V, 180° | 150 kg·cm, IP66. One spare. | 600–900 | Buy | AliExpress |
-| [ ] | 1 | Matek BEC12S-PRO + gland + wiring | 12 V for the servo from the main pack | 250–400 | Buy |  |
 | [ ] | 1 | 18T metal servo horn | Spare / stronger arm | 30–80 | Buy | [AliExpress](https://www.aliexpress.com/item/1005009558512309.html) |
 | [ ] | 2 | TESCUBAL CFX5-M5 rod ends | Stainless, M5 female | 100–200 | Buy | [Kullagergrossisten](https://kullagergrossisten.se/sv/products/tescubal-cfx5-m5-ledhuvuden) |
 | [ ] | 1 | M5 A4 threaded rod + lock nuts | Push rod servo → tiller | 30–60 | Buy | [Rostfriskruv](https://rostfriskruv.se/maskinskruv/g%C3%A4ngst%C3%A5ng-mhgs-a4/m5) |
@@ -65,28 +66,42 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | 1 | Rudder trunk (printed) + G10 doubler | Through both plates at X 150, bedded in epoxy | 50–150 | Print |  |
 | [ ] | 2–3 | Test blades + Ø8 carbon rods + M6 A4 | 110 × 120 mm, 20% balance. Print 2–3 to test. | 150–400 | Print |  |
 
-## Electronics & battery box
+## Battery module (removable case)
 
 | ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
 |---|---|---|---|---|---|---|
-| [x] | 1 | Flipsky 75200 Pro V2 |  | – | Have |  |
-| [x] | 1 | BREmote V2 remote + receiver | Servo channel for the rudder | – | Have |  |
-| [x] | 1 | Pelican Storm iM2300 | 462 × 353 × 170 mm, front at X 990 | – | Have |  |
-| [ ] | 1 | Battery pack | 12 kg modelled (full box). Reuse V1, or build new. | – | Check |  |
-| [ ] | 1 | Maxi fuse + holder | Check the voltage rating: standard Maxi fuses are 32 V DC, below a 12S pack (50.4 V) | 0–150 | Check |  |
-| [ ] | 3–5 | IP68 cable glands for the Storm | Main power out, servo/BEC lead, antenna | 200–400 | Buy |  |
+| [ ] | 1 | NANUK 925 case (empty, no foam) | 475 × 376 × 178 mm outside, front at X 990. IP67. Measure it: NANUK sheets give 356–376 wide. Inside 432 × 300 × 163. Fallback: your Storm iM2300 (preset). | 2000–3200 | Buy | [stegar.se](https://stegar.se/products/nanuk-925) |
+| [ ] | 1 | Battery pack 12S ≈50 Ah, pro-built | ≈2.2 kWh, 50.4 V max, BMS ≥150 A continuous (V1 draws 100–110 A), temperature sensing. Must fit inside the case with the fuse and wiring (e.g. 12S15P 3.5 Ah 18650 ≈ 290 × 235 × 75). 12.5 kg modelled for case + pack. Price is a rough guess: get quotes. | 10000–18000 | Quote |  |
+| [ ] | 1 | Main fuse, DC-rated above 50.4 V, bolt-down | In the case, close to battery +. 58 V or 80 V DC MEGA type, not a 32 V Maxi/ANL. Builder sets the rating and checks interrupt capacity. | 150–400 | Quote |  |
+| [ ] | 2 + 2 | Amphenol Energy Pole 200 A, socket + plug, + and − | Sockets in the case aft wall: 10176857-002LF (+ orange), 10176857-001LF (− black). Plugs on the VESC leads: AU10178271-1A000LF (+), AU10178270-1A000LF (−). IP67 mated. Check stock/MOQ (new part), unmated IP, caps, crimp and cable size. Alternative: SurLok Plus Gen 2.5, 10.3 mm. | 600–1200 | Check | [Mouser](https://www.mouser.se/ProductDetail/649-10176857-001LF) |
+| [ ] | 1 | Charge connector (dedicated, small) | Separate from the 200 A plugs, IP67 with its cap on. Match the charger. | 150–400 | Decide |  |
+| [ ] | 1 | Pre-charge / anti-spark | Needed: the 75200 Pro V2 key switch has no spark protection. Simple: pre-charge resistor + button. Flipsky Antispark Switch Pro is 100 A continuous (marginal). | 100–800 | Decide | [Flipsky antispark](https://flipsky.net/products/flipsky-antispark-switch-pro-with-aluminum-pcb-case-200a-for-electric-skateboard-ebike-scooter-robots) |
+| [ ] | 1 set | Battery retention, quick release | Holds the case down against ≈15 kgf buoyancy when submerged (27 L case), plus slamming and capsize. Rate it ≥100 kgf. Cam straps or latches to the track brackets. | 150–500 | Decide |  |
+| [ ] | 1 | Lift strap / finger pocket | The case handle is on a long side, against the channel wall. Add a webbing loop on the lid or a pocket in the wall. | 50–150 | Make |  |
+
+## VESC box & wiring
+
+| ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
+|---|---|---|---|---|---|---|
+| [x] | 1 | Flipsky 75200 Pro V2 | 130 × 68 × 41 mm, 8 AWG leads | – | Have |  |
+| [x] | 1 | BREmote V2 remote + receiver | Receiver in the VESC box: antenna out through a gland (aluminium blocks the radio) | – | Have |  |
+| [ ] | 1 | IP67 die-cast aluminium enclosure | ≈180 × 115 × 75 outside, inside ≥ 145 × 80 × 50 for the 75200 + RX + BEC. CamdenBoss / Bopla candidates. At X 150–330, on the channel floor. | 300–900 | Decide |  |
+| [ ] | 1 | Matek BEC12S-PRO | 12 V for the servo, inside the VESC box | 250–400 | Buy |  |
+| [ ] | 1 | Thermal pad, 1–2 mm, ≥6 W/mK | VESC heat plate to the box wall. Passive first, log the VESC temperature; water cold plate only if needed. | 100–250 | Buy |  |
+| [ ] | 4–5 | IP68 cable glands for the VESC box | DC in ×2 (8 AWG), phase leads (multi-hole insert), servo lead, RX antenna | 200–400 | Buy |  |
+| [ ] | 2 | Silicone wire 8 AWG, red + black | ≈440 mm each, VESC box to the case plugs. Battery builder confirms the gauge for 150 A. | 100–250 | Buy |  |
 
 ## Fittings & hardware
 
 | ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
 |---|---|---|---|---|---|---|
 | [ ] | 2 | Aluminium T-track (M6 / M8 slot) | 600 mm each, 200 c-c, X 395–995 in the channel floor | 200–400 | Buy |  |
-| [ ] | 4 | Storm brackets to the T-tracks | 5 mm under the box, slide fore-aft for trim | 50–150 | Print |  |
+| [ ] | 4 | Case brackets to the T-tracks | 5 mm under the case, slide fore-aft for trim | 50–150 | Print |  |
 | [ ] | 1 | Tow strap, A4 flat bar 40 × 8 | ≈350 mm: 110 on the plate + 180 behind the transom + eye | 100–250 | Buy |  |
 | [ ] | 3 | M8 A4 bolts + nyloc + large washers | Strap through the bottom plate at X 20, 58, 95 | 40–80 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
 | [ ] | 1 | A4 shackle / tow ring | Rope end to the strap eye | 80–200 | Buy |  |
 | [ ] | 2 | Carry handles, Ø20 bar | ≈300 mm per handle (grip 120, clearance 45), feet 168 apart. Bow at X 1180 across, mid at X 330 lengthwise. | 100–250 | Make |  |
-| [ ] | ~20 | M6 A4 inserts / T-nuts + bolts | Handles, brackets, servo box. Over-drill, fill with epoxy, re-drill. | 150–350 | Buy |  |
+| [ ] | ~20 | M6 A4 inserts / T-nuts + bolts | Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill. | 150–350 | Buy |  |
 | [ ] | 1 | Sikaflex 291i or 3M 4200 | Bedding the strap, glands, servo box and fittings | 150–250 | Buy |  |
 
-**Still to get:** ≈ 3,560–7,960 SEK (36 items). Total excluding what you have: ≈ 3,560–7,960 SEK.
+**Still to get:** ≈ 17,260–33,860 SEK (45 items). Total excluding what you have: ≈ 17,260–33,860 SEK.

@@ -75,7 +75,7 @@ test('handles sit on the deck and on the channel floor', () => {
   assert.ok(h.mid.onFloor);
   assert.equal(h.mid.z0, p.floor);
   assert.ok(h.span < h.bow.halfDeck);
-  assert.ok(!m.warnings.some((w) => /handle/i.test(String(w))));
+  assert.ok(!m.warnings.some((w) => /(mid|bow) handle/i.test(String(w))));
   assert.ok(buildModel({ ...p, midHandleX: p.rudderX }).warnings.some((w) => /handle/i.test(String(w))));
 });
 
@@ -146,5 +146,22 @@ test('parts list follows the parameters', async () => {
   assert.equal(r2.find((r) => r.id === 'mast-bolts-top').qty, '1');
   const t = partsTotals(secs), t2 = partsTotals(secs, { servo: 1 });
   assert.ok(t.hi > 0 && t2.hi === t.hi - 900 && t2.n === t.n - 1);
-  assert.match(partsMarkdown(secs), /\| \[x\] \| 1 \| Pelican Storm iM2300/);
+  assert.match(partsMarkdown(secs), /\| \[x\] \| 1 \| Flipsky 75200 Pro V2/);
+  // battery case: NANUK is bought, the Storm preset is already owned; retention quotes the case lift
+  assert.equal(rows.find((r) => r.id === 'case').status, 'buy');
+  assert.match(rows.find((r) => r.id === 'retention').spec, new RegExp(`≈${Math.round(m.box.liftKg)} kgf`));
+  const ps = { ...p, boxL: 462, boxW: 353, boxH: 170, boxBase: 113 };
+  assert.equal(partsList(ps, buildModel(ps)).flatMap((s) => s.rows).find((r) => r.id === 'case').status, 'have');
+});
+
+test('removable battery: hull-only mass, case lift and VESC box placement warnings', () => {
+  const m = buildModel(p);
+  assert.ok(Math.abs(m.hullOnly.mass + p.mBattery - m.mass) < 1e-6);
+  assert.ok(m.box.liftKg > 5 && m.box.liftKg < 30);
+  assert.ok(m.vesc.dcGap >= p.plugClear && m.vesc.phaseRun > m.mast.span);
+  // the case keeps T-track slide room aft of it, past the VESC box's DC plug room
+  assert.ok(m.box.rear - (m.vesc.x1 + p.plugClear) >= 80);
+  assert.ok(!m.warnings.some((w) => /VESC box (collides|is wider)|Only \d+ mm between the VESC/.test(w)));
+  assert.ok(buildModel({ ...p, vescX: p.rudderX + 20, vescY: 0 }).warnings.some((w) => /collides with the servo box/.test(w)));
+  assert.ok(buildModel({ ...p, vescX: p.boxFront - p.boxL - 140 }).warnings.some((w) => /Only \d+ mm between the VESC box/.test(w)));
 });

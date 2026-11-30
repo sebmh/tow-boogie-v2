@@ -10,9 +10,13 @@ export const DEFAULTS = {
   // Thickness (deck line is straight: thickest at the bow, lower at the stern)
   thickness: 200, deckDrop: 25,
   // Channel for the battery box, open to the transom
-  channelLen: 1000, channelW: 365, floor: 50,
-  // Pelican Storm iM2300 exterior (462 × 353 × 170 incl. latches; bottom ≈ 113, lid ≈ 57), rounded shell
-  boxL: 462, boxW: 353, boxH: 170, boxBase: 113, boxFront: 990, bracket: 5, boxR: 30, boxEdgeR: 12,
+  channelLen: 1000, channelW: 386, floor: 50,
+  // Removable battery module: NANUK 925 exterior incl. latches (see CASES), rounded shell
+  boxL: 475, boxW: 376, boxH: 178, boxBase: 118, boxFront: 990, bracket: 5, boxR: 30, boxEdgeR: 12,
+  // Sealed aluminium VESC box (75200 Pro V2 + receiver + BEC) on the channel floor beside the servo box,
+  // far enough aft that the case keeps its slide room behind it (DC plugs need plugClear).
+  // Centre X / Y; plugClear = room behind the battery case for the DC plugs and cable bend.
+  vescX: 240, vescY: 125, vescL: 180, vescW: 115, vescH: 75, plugClear: 90,
   // Bottom reinforcement plate, flush in the bottom from the transom forward
   plateW: 300, plateLen: 700, plateT: 10, plateDensity: 680,
   // T-tracks in the channel floor
@@ -32,7 +36,7 @@ export const DEFAULTS = {
   // Carry handles: bow handle across the deck, mid handle along X on the channel floor
   bowHandleX: 1180, midHandleX: 330, handleGrip: 120, handleClear: 45,
   // Masses (kg) for the static float check
-  mBattery: 12, mPod: 2.5, mElec: 1.5, xElec: 300, mRudder: 1.0, mTow: 0.5, mHandle: 0.15,
+  mBattery: 12.5, mPod: 2.5, mVesc: 1.8, mRudder: 1.0, mTow: 0.5, mHandle: 0.15,
   foamDensity: 33, skin: 0.8, water: 1000,
   // Tow rope + rider (towing simulation, calm water)
   ropeLen: 6000, riderMass: 70, gearMass: 8, riderH: 1800, handFrac: 0.5, boardT: 70, mastLen: 800, foilDepth: 200,
@@ -40,6 +44,14 @@ export const DEFAULTS = {
 };
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Battery case presets: exterior incl. latches + depth of the base to the lid seam (mm).
+// NANUK 925: inch spec 18.7 × 14.8 × 7.0 in; some NANUK sheets print 457 × 356. Measure yours.
+export const CASES = [
+  { name: 'NANUK 925', boxL: 475, boxW: 376, boxH: 178, boxBase: 118 },
+  { name: 'Storm iM2300', boxL: 462, boxW: 353, boxH: 170, boxBase: 113 },
+];
+export const caseName = (p) => CASES.find((c) => c.boxL === p.boxL && c.boxW === p.boxW && c.boxH === p.boxH)?.name ?? 'Battery case';
 
 const xWidest = (p) => clamp(p.L - p.widestFromBow, 1, p.L - 1);
 const xRocker = (p) => clamp(p.L - p.rockerFromBow, 0, p.L - 1);
@@ -243,8 +255,9 @@ export function rudderInfo(p) {
   return { le, te: le - p.rudderChord, zTop, zBot, jetR: jr, jetZ: jz, jetTop, overlap, overlapFrac: overlap / p.rudderDepth, areaCm2, F, M, sigma };
 }
 
-// Storm iM2300 layout: shell inside the envelope, latches + handle + hasps on +Y, hinges on −Y.
-export function stormCase(p) {
+// Battery case layout: shell inside the envelope, latches + handle + hasps on +Y, hinges on −Y,
+// two single-pole DC sockets (+ / −) in the aft wall on the VESC box side.
+export function batteryCase(p) {
   const latchOut = 14, hingeOut = 6;
   const x0 = p.boxFront - p.boxL, x1 = p.boxFront, mid = (x0 + x1) / 2;
   const z0 = p.floor + p.bracket, seam = z0 + p.boxBase, top = z0 + p.boxH;
@@ -257,7 +270,23 @@ export function stormCase(p) {
     handle: span(mid, 140), handleZ: [seam - 30, seam - 10],
     hasps: [x0 + 0.07 * p.boxL, x1 - 0.07 * p.boxL].map((c) => span(c, 14)), haspZ: [seam - 14, seam + 14],
     hinges: [-0.3, 0, 0.3].map((f) => span(mid + f * p.boxL, 0.2 * p.boxL)),
+    plugs: plugYs(p).map((y, i) => ({ y, z: z0 + 0.45 * p.boxBase, pos: i === 0 })),
+    name: caseName(p),
   };
+}
+
+function plugYs(p) {
+  const s = Math.sign(p.vescY) || 1, lim = p.boxW / 2 - 14 - p.boxR - 20; // flat part of the aft wall
+  const c = s * clamp(Math.abs(p.vescY), 25, Math.max(25, lim - 25));
+  return [c - s * 25, c + s * 25];
+}
+
+// VESC box footprint (sits on the channel floor, or on the deck ahead of the channel).
+export function vescBox(p) {
+  const x0 = p.vescX - p.vescL / 2, x1 = p.vescX + p.vescL / 2, y0 = p.vescY - p.vescW / 2, y1 = p.vescY + p.vescW / 2;
+  const onFloor = notched(p, x0) && notched(p, x1);
+  const z0 = onFloor ? p.floor : Math.max(deckZ(p, x0), deckZ(p, x1));
+  return { x0, x1, y0, y1, z0, z1: z0 + p.vescH, onFloor };
 }
 
 // Bolt positions (X) through the tow strap and bottom plate, kept clear of the rudder stock.
@@ -291,12 +320,12 @@ export function massItems(p, m) {
     { name: 'Foam (XPS)', kg: ((m.foamVol * p.foamDensity) / 1e9), x: m.foamX, z: foamZ },
     { name: 'Skin (glass + epoxy)', kg: (m.area / 1e6) * p.skin, x: m.areaX, z: 0.45 * p.thickness },
     { name: 'Bottom plate', kg: (plateVol * p.plateDensity) / 1e9, x: p.plateLen / 2, z: p.plateT / 2 },
-    { name: 'Battery box', kg: p.mBattery, x: p.boxFront - p.boxL / 2, z: p.floor + p.bracket + 0.45 * p.boxH },
+    { name: 'Battery module (case + pack)', kg: p.mBattery, x: p.boxFront - p.boxL / 2, z: p.floor + p.bracket + 0.45 * p.boxH, battery: true },
     { name: 'Motor pod + prop', kg: p.mPod, x: p.propX + 20 + p.podLen / 2, z: -0.85 * p.shaftDepth },
     { name: 'Mast extrusion', kg: mt.extKg, x: mt.x, z: (mt.top - p.topPlateT + mt.extBot) / 2 },
     { name: 'Printed fairing + socket', kg: (mt.fairing.grams + mt.socketGrams + mt.adapterGrams) / 1000, x: mt.fairing.mid, z: mt.bot - mt.span / 2 },
     { name: 'Top ply plate', kg: mt.topKg, x: mt.x, z: mt.top - p.topPlateT / 2 },
-    { name: 'Electronics / other', kg: p.mElec, x: p.xElec, z: p.floor + 40 },
+    { name: 'VESC box + DC leads', kg: p.mVesc, x: p.vescX, z: vescBox(p).z0 + p.vescH / 2 },
     { name: 'Rudder + servo', kg: p.mRudder, x: p.rudderX, z: p.floor + 20 },
     { name: 'Tow strap + eye', kg: p.mTow, x: (p.towMount - p.towBar) / 2, z: p.plateT + p.towT / 2 },
     { name: 'Bow handle', kg: p.mHandle, x: p.bowHandleX, z: hd.bow.zb },
@@ -441,6 +470,7 @@ export function mastInfo(p) {
   const topVol = p.topPlateW * p.topPlateL * p.topPlateT;
   return {
     pr, x, top, bot, depth, socket, below, cut, extBot, span, podTop, shaftZ,
+    ductX: p.cableD > 0 ? x + pr.a / 2 + 2 * sw - sockA + p.cableD / 2 : x,
     extKg: (cut / 1000) * pr.kgm, topVol, topKg: (topVol * p.plateDensity) / 1e9,
     fairing, sockA, sockB, socketGrams, adapterGrams,
     F, M, sigma, sigmaSide, sf: ALU.yield / sigma, sfSide: ALU.yield / sigmaSide, defl, deflSide,
@@ -748,6 +778,8 @@ export function buildModel(p) {
   model.mass = model.items.reduce((s, i) => s + i.kg, 0);
   model.lcg = model.items.reduce((s, i) => s + i.kg * i.x, 0) / model.mass;
   model.zcg = model.items.reduce((s, i) => s + i.kg * i.z, 0) / model.mass;
+  const hull = model.items.filter((i) => !i.battery), hm = hull.reduce((s, i) => s + i.kg, 0);
+  model.hullOnly = { mass: hm, lcg: hull.reduce((s, i) => s + i.kg * i.x, 0) / hm };
   model.float = floatAt(p, model.mass, model.lcg, sampleXs(p, 10));
   model.rudder = rudderInfo(p);
   model.handles = handles(p);
@@ -768,11 +800,17 @@ export function buildModel(p) {
   model.wallAll = walls(0, p.channelLen);
   const boxRear = p.boxFront - p.boxL;
   const boxZ0 = p.floor + p.bracket;
+  // Case displacement (rounded shell ≈ 85% of its envelope): net lift when the craft is under water.
+  const caseL = (p.boxL * p.boxW * p.boxH * 0.85) / 1e6;
   model.box = {
     rear: boxRear, z0: boxZ0, top: boxZ0 + p.boxH, seam: boxZ0 + p.boxBase,
     proudFront: boxZ0 + p.boxH - deckZ(p, p.boxFront), proudRear: boxZ0 + p.boxH - deckZ(p, boxRear),
     seamBelowDeck: deckZ(p, boxRear + p.boxL / 2) - (boxZ0 + p.boxBase),
+    volL: caseL, liftKg: caseL - p.mBattery,
   };
+  // VESC box, phase leads (pod → top ply duct → box) and DC leads (box → case sockets)
+  const vb = vescBox(p), dx = mast.ductX < vb.x0 ? vb.x0 - mast.ductX : mast.ductX > vb.x1 ? mast.ductX - vb.x1 : 0;
+  model.vesc = { ...vb, phaseRun: mast.span + mast.depth + dx + Math.abs(p.vescY), dcGap: boxRear - vb.x1 };
   model.layers = Math.ceil((p.thickness - 1e-6) / 50);
   model.warnings = warnings(p, model);
   return model;
@@ -789,11 +827,24 @@ function warnings(p, m) {
     if (p.trackFront > p.channelLen || p.trackFront - p.trackLen < 0) w.push('T-tracks run outside the channel.');
     if (p.trackSpacing / 2 + 10 > p.channelW / 2) w.push('T-tracks are wider than the channel.');
     const sv = [p.rudderX - 70, p.rudderX + 90];
-    if (sv[1] > m.box.rear && sv[0] < p.boxFront) w.push('Servo box / rudder stock collides with the battery box. Slide the box forward or move the rudder.');
+    if (sv[1] > m.box.rear && sv[0] < p.boxFront) w.push('Servo box / rudder stock collides with the battery case. Slide the case forward or move the rudder.');
     if (p.rudderX + 90 > p.channelLen) w.push('Rudder stock top is outside the channel.');
   }
+  // VESC box: collisions, channel walls, plug room behind the battery case, finger room by the mid handle
+  const vb = m.vesc, over = (a0, a1, b0, b1) => a1 > b0 && a0 < b1;
+  if (over(vb.x0, vb.x1, p.rudderX - 70, p.rudderX + 90) && over(vb.y0, vb.y1, -60, 60)) w.push('VESC box collides with the servo box.');
+  if (over(vb.x0, vb.x1, m.box.rear, p.boxFront) && over(vb.y0, vb.y1, -p.boxW / 2, p.boxW / 2)) w.push('VESC box collides with the battery case.');
+  else if (vb.x1 < m.box.rear && over(vb.y0, vb.y1, -p.boxW / 2, p.boxW / 2) && vb.dcGap < p.plugClear) w.push(`Only ${vb.dcGap.toFixed(0)} mm between the VESC box and the battery case: the DC plugs and cable bend need ${p.plugClear}.`);
+  if (p.channelLen > 0 && vb.onFloor) {
+    const c = Math.min(section(p, vb.x0, true).c, section(p, vb.x1, true).c);
+    if (Math.max(Math.abs(vb.y0), Math.abs(vb.y1)) > c - 5) w.push('VESC box is wider than the channel floor allows at its position.');
+  } else if (!vb.onFloor) w.push('VESC box is not fully in the channel: it sits on the deck (info).');
+  const hdv = m.handles.mid, finger = Math.min(Math.abs(vb.y0), Math.abs(vb.y1)) - 10;
+  if (over(vb.x0, vb.x1, hdv.x[0], hdv.x[1]) && (vb.y0 > 0 || vb.y1 < 0) && finger < 35) w.push(`Only ${finger.toFixed(0)} mm finger room between the mid handle and the VESC box.`);
+  else if (over(vb.x0, vb.x1, hdv.x[0], hdv.x[1]) && vb.y0 <= 0 && vb.y1 >= 0) w.push('VESC box collides with the mid handle.');
+  if (p.channelLen > 0 && m.box.seamBelowDeck > -10) w.push(`The ${caseName(p)} handle sits on its long side, below the deck and against the channel wall: plan a lift strap under the case or a finger pocket in the wall (info).`);
   if (m.box.proudFront > 0) w.push(`Box sticks ${m.box.proudFront.toFixed(0)} mm above the deck at its front (info).`);
-  if (m.box.seamBelowDeck > 0) w.push(`Lid seam is ${m.box.seamBelowDeck.toFixed(0)} mm below the deck. Leave room for the hinge swing and latches (info).`);
+  if (m.box.seamBelowDeck > 0) w.push(`Lid seam is ${m.box.seamBelowDeck.toFixed(0)} mm below the deck: lift the case out before opening it (info).`);
   const tip = p.shaftDepth - p.propD / 2;
   if (tip < 70) w.push(`Prop tip only ${tip.toFixed(0)} mm below the hull: ventilation risk.`);
   if (m.rudder.overlap <= 0) w.push(`Rudder misses the prop jet: blade bottom Z ${m.rudder.zBot.toFixed(0)}, jet top ≈ ${m.rudder.jetTop.toFixed(0)}. It only steers from boat speed.`);
@@ -826,7 +877,7 @@ function warnings(p, m) {
   // handles
   const hd = m.handles, [h0, h1] = hd.mid.x;
   if (h1 > p.rudderX - 70 && h0 < p.rudderX + 90) w.push(`Mid handle (X ${h0.toFixed(0)}–${h1.toFixed(0)}) overlaps the servo box (X ${p.rudderX - 70}–${p.rudderX + 90}).`);
-  if (h1 > m.box.rear && h0 < p.boxFront) w.push(`Mid handle (X ${h0.toFixed(0)}–${h1.toFixed(0)}) is under the battery box (rear at X ${m.box.rear.toFixed(0)}).`);
+  if (h1 > m.box.rear && h0 < p.boxFront) w.push(`Mid handle (X ${h0.toFixed(0)}–${h1.toFixed(0)}) is under the battery case (rear at X ${m.box.rear.toFixed(0)}).`);
   if (!hd.mid.onFloor) w.push('Mid handle is ahead of the channel, so it sits on the deck (info).');
   else if (hd.mid.top > deckZ(p, p.midHandleX)) w.push(`Mid handle sticks ${(hd.mid.top - deckZ(p, p.midHandleX)).toFixed(0)} mm above the deck (info).`);
   if (hd.bow.halfDeck < hd.span + 15) w.push(`Bow handle feet (±${hd.span.toFixed(0)}) don't fit on the deck at X ${p.bowHandleX} (half-width ${hd.bow.halfDeck.toFixed(0)}).`);

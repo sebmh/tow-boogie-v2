@@ -1,6 +1,6 @@
 // Parts list (BOM) for buying and building, computed from the parameters and the built model.
 // Prices are rough SEK estimates incl. VAT, excl. shipping unless noted (1 EUR ≈ 11 SEK).
-import { towBolts, deckZ, bottomZ, notched } from './geom.js';
+import { towBolts, deckZ, bottomZ, notched, caseName } from './geom.js';
 
 export const STATUS = {
   buy: 'Buy',
@@ -8,7 +8,11 @@ export const STATUS = {
   print: 'Print',
   have: 'Have',
   check: 'Check',
+  decide: 'Decide',
+  quote: 'Quote',
 };
+
+const ANTISPARK_URL = 'https://flipsky.net/products/flipsky-antispark-switch-pro-with-aluminum-pcb-case-200a-for-electric-skateboard-ebike-scooter-robots';
 
 const PROFILE_URL = {
   3030: 'https://www.myaluprofil.de/Aluminium-profile-30x30-groove-8-B-type.html?language=en',
@@ -20,7 +24,9 @@ const r10 = (v) => Math.ceil(v / 10) * 10;
 const plyName = (d) => (d < 900 ? 'plywood (WBP / marine)' : d < 2200 ? 'G10 / FR4' : 'aluminium');
 
 export function partsList(p, m) {
-  const mt = m.mast, f = mt.fairing, pr = mt.pr, hd = m.handles;
+  const mt = m.mast, f = mt.fairing, pr = mt.pr, hd = m.handles, vb = m.vesc;
+  const cn = caseName(p), nanuk = cn === 'NANUK 925', storm = cn === 'Storm iM2300';
+  const vbAt = `X ${Math.round(vb.x0)}–${Math.round(vb.x1)}`;
   const areaM2 = m.area / 1e6, planM2 = (p.L * p.widest * 0.85) / 1e6;
   const sheetLen = p.L + 20 <= 1250 ? 1250 : 2500;
   const glassM2 = areaM2 * 2 * 1.15;
@@ -28,7 +34,8 @@ export function partsList(p, m) {
   const printG = f.grams + mt.socketGrams + mt.adapterGrams;
   const taps = pr.bores === 2 ? 8 : 4;
   const podBolt = r5(p.podAdapterT + 16);
-  const leads = r10(mt.span + mt.depth + Math.abs(p.xElec - mt.x) + 300);
+  const leads = r10(vb.phaseRun + 300);
+  const dcLen = r10(Math.max(0, vb.dcGap) + 250);
   const stockLen = r10(p.rudderDepth + (deckZ(p, p.rudderX) - bottomZ(p, p.rudderX)) + 60);
   const nTow = towBolts(p).length;
   const strapLen = r10(p.towBar + p.towMount + p.towW + 20);
@@ -52,7 +59,7 @@ export function partsList(p, m) {
       { id: 'seal-washers', item: 'Bonded seal washers M8 (Dowty)', spec: 'Under the top bolt heads: keeps air out of the socket (ventilation)', qty: `${mt.bolts + 2}`, sek: [30, 80], status: 'buy' },
       { id: 'tefgel', item: 'Tef-Gel or Duralac', spec: 'On every A4 bolt into aluminium (galvanic corrosion in salt water)', qty: '1', sek: [150, 250], status: 'buy' },
       { id: 'gland-mast', item: 'IP68 cable gland, multi-hole insert', spec: `Motor leads up through the top ply (duct Ø${p.cableD} in the fairing)`, qty: '1', sek: [40, 100], status: 'buy' },
-      { id: 'leads', item: 'Motor lead reach', spec: `Needs ≈${leads} mm from the pod to the VESC at X ${p.xElec}. Extend with soldered silicone wire + adhesive heat-shrink if short.`, qty: '3', sek: [0, 300], status: 'check' },
+      { id: 'leads', item: 'Motor lead reach', spec: `Needs ≈${leads} mm from the pod, up the mast duct, to the VESC box at ${vbAt}. Extend with soldered silicone wire + adhesive heat-shrink if short.`, qty: '3', sek: [0, 300], status: 'check' },
       { id: 'fairing', item: 'Mast fairing (PETG / ASA)', spec: `NACA 00${p.fairingTC}, chord ${Math.round(f.c)}, ${Math.round(f.thick)} thick, span ${Math.round(f.span)}, LE at X ${Math.round(f.le)}. Slides up to the hull. ≈${Math.round(f.grams)} g`, qty: '1', sek: [0, 0], status: 'print' },
       { id: 'socket', item: 'Mast socket / key (PETG)', spec: `${Math.ceil(mt.sockA)} × ${Math.ceil(mt.sockB)} × ${Math.round(mt.socket)} deep, wall ${p.socketWall}, cable channel aft. Glued into the hull and top ply. ≈${Math.round(mt.socketGrams)} g`, qty: '1', sek: [0, 0], status: 'print' },
       { id: 'adapter', item: 'Pod adapter (PETG / ASA)', spec: `${p.podAdapterT} mm saddle from the extrusion to the 65161 clamp. ≈${Math.round(mt.adapterGrams)} g`, qty: '1', sek: [0, 0], status: 'print' },
@@ -60,7 +67,6 @@ export function partsList(p, m) {
     ] },
     { title: 'Rudder steering', rows: [
       { id: 'servo', item: 'DS51150 servo, 12 V, 180°', spec: '150 kg·cm, IP66. One spare.', qty: '2', sek: [600, 900], status: 'buy', where: 'AliExpress' },
-      { id: 'bec', item: 'Matek BEC12S-PRO + gland + wiring', spec: '12 V for the servo from the main pack', qty: '1', sek: [250, 400], status: 'buy' },
       { id: 'horn', item: '18T metal servo horn', spec: 'Spare / stronger arm', qty: '1', sek: [30, 80], status: 'buy', where: 'AliExpress', url: 'https://www.aliexpress.com/item/1005009558512309.html' },
       { id: 'rod-ends', item: 'TESCUBAL CFX5-M5 rod ends', spec: 'Stainless, M5 female', qty: '2', sek: [100, 200], status: 'buy', where: 'Kullagergrossisten', url: 'https://kullagergrossisten.se/sv/products/tescubal-cfx5-m5-ledhuvuden' },
       { id: 'pushrod', item: 'M5 A4 threaded rod + lock nuts', spec: 'Push rod servo → tiller', qty: '1', sek: [30, 60], status: 'buy', where: 'Rostfriskruv', url: 'https://rostfriskruv.se/maskinskruv/g%C3%A4ngst%C3%A5ng-mhgs-a4/m5' },
@@ -72,22 +78,33 @@ export function partsList(p, m) {
       { id: 'trunk', item: 'Rudder trunk (printed) + G10 doubler', spec: `Through both plates at X ${p.rudderX}, bedded in epoxy`, qty: '1', sek: [50, 150], status: 'print' },
       { id: 'blades', item: 'Test blades + Ø8 carbon rods + M6 A4', spec: `${p.rudderChord} × ${p.rudderDepth} mm, ${p.rudderBalance}% balance. Print 2–3 to test.`, qty: '2–3', sek: [150, 400], status: 'print' },
     ] },
-    { title: 'Electronics & battery box', rows: [
-      { id: 'vesc', item: 'Flipsky 75200 Pro V2', spec: '', qty: '1', sek: [0, 0], status: 'have' },
-      { id: 'remote', item: 'BREmote V2 remote + receiver', spec: 'Servo channel for the rudder', qty: '1', sek: [0, 0], status: 'have' },
-      { id: 'storm', item: 'Pelican Storm iM2300', spec: `${p.boxL} × ${p.boxW} × ${p.boxH} mm, front at X ${p.boxFront}`, qty: '1', sek: [0, 0], status: 'have' },
-      { id: 'battery', item: 'Battery pack', spec: `${p.mBattery} kg modelled (full box). Reuse V1, or build new.`, qty: '1', sek: [0, 0], status: 'check' },
-      { id: 'fuse', item: 'Maxi fuse + holder', spec: 'Check the voltage rating: standard Maxi fuses are 32 V DC, below a 12S pack (50.4 V)', qty: '1', sek: [0, 150], status: 'check' },
-      { id: 'glands-box', item: 'IP68 cable glands for the Storm', spec: 'Main power out, servo/BEC lead, antenna', qty: '3–5', sek: [200, 400], status: 'buy' },
+    { title: 'Battery module (removable case)', rows: [
+      { id: 'case', item: nanuk ? 'NANUK 925 case (empty, no foam)' : cn, spec: `${p.boxL} × ${p.boxW} × ${p.boxH} mm outside, front at X ${p.boxFront}. IP67.${nanuk ? ' Measure it: NANUK sheets give 356–376 wide. Inside 432 × 300 × 163. Fallback: your Storm iM2300 (preset).' : ''}`, qty: '1', sek: storm ? [0, 0] : [2000, 3200], status: storm ? 'have' : 'buy', ...(nanuk ? { where: 'stegar.se', url: 'https://stegar.se/products/nanuk-925' } : {}) },
+      { id: 'battery', item: 'Battery pack 12S ≈50 Ah, pro-built', spec: `≈2.2 kWh, 50.4 V max, BMS ≥150 A continuous (V1 draws 100–110 A), temperature sensing. Must fit inside the case with the fuse and wiring (e.g. 12S15P 3.5 Ah 18650 ≈ 290 × 235 × 75). ${p.mBattery} kg modelled for case + pack. Price is a rough guess: get quotes.`, qty: '1', sek: [10000, 18000], status: 'quote' },
+      { id: 'fuse', item: 'Main fuse, DC-rated above 50.4 V, bolt-down', spec: 'In the case, close to battery +. 58 V or 80 V DC MEGA type, not a 32 V Maxi/ANL. Builder sets the rating and checks interrupt capacity.', qty: '1', sek: [150, 400], status: 'quote' },
+      { id: 'dc-conn', item: 'Amphenol Energy Pole 200 A, socket + plug, + and −', spec: 'Sockets in the case aft wall: 10176857-002LF (+ orange), 10176857-001LF (− black). Plugs on the VESC leads: AU10178271-1A000LF (+), AU10178270-1A000LF (−). IP67 mated. Check stock/MOQ (new part), unmated IP, caps, crimp and cable size. Alternative: SurLok Plus Gen 2.5, 10.3 mm.', qty: '2 + 2', sek: [600, 1200], status: 'check', where: 'Mouser', url: 'https://www.mouser.se/ProductDetail/649-10176857-001LF' },
+      { id: 'charge-conn', item: 'Charge connector (dedicated, small)', spec: 'Separate from the 200 A plugs, IP67 with its cap on. Match the charger.', qty: '1', sek: [150, 400], status: 'decide' },
+      { id: 'precharge', item: 'Pre-charge / anti-spark', spec: 'Needed: the 75200 Pro V2 key switch has no spark protection. Simple: pre-charge resistor + button. Flipsky Antispark Switch Pro is 100 A continuous (marginal).', qty: '1', sek: [100, 800], status: 'decide', where: 'Flipsky antispark', url: ANTISPARK_URL },
+      { id: 'retention', item: 'Battery retention, quick release', spec: `Holds the case down against ≈${Math.round(m.box.liftKg)} kgf buoyancy when submerged (${Math.round(m.box.volL)} L case), plus slamming and capsize. Rate it ≥100 kgf. Cam straps or latches to the track brackets.`, qty: '1 set', sek: [150, 500], status: 'decide' },
+      { id: 'lift-strap', item: 'Lift strap / finger pocket', spec: 'The case handle is on a long side, against the channel wall. Add a webbing loop on the lid or a pocket in the wall.', qty: '1', sek: [50, 150], status: 'make' },
+    ] },
+    { title: 'VESC box & wiring', rows: [
+      { id: 'vesc', item: 'Flipsky 75200 Pro V2', spec: '130 × 68 × 41 mm, 8 AWG leads', qty: '1', sek: [0, 0], status: 'have' },
+      { id: 'remote', item: 'BREmote V2 remote + receiver', spec: 'Receiver in the VESC box: antenna out through a gland (aluminium blocks the radio)', qty: '1', sek: [0, 0], status: 'have' },
+      { id: 'vesc-box', item: 'IP67 die-cast aluminium enclosure', spec: `≈${p.vescL} × ${p.vescW} × ${p.vescH} outside, inside ≥ 145 × 80 × 50 for the 75200 + RX + BEC. CamdenBoss / Bopla candidates. At ${vbAt}, ${vb.onFloor ? 'on the channel floor' : 'on the deck'}.`, qty: '1', sek: [300, 900], status: 'decide' },
+      { id: 'bec', item: 'Matek BEC12S-PRO', spec: '12 V for the servo, inside the VESC box', qty: '1', sek: [250, 400], status: 'buy' },
+      { id: 'thermal', item: 'Thermal pad, 1–2 mm, ≥6 W/mK', spec: 'VESC heat plate to the box wall. Passive first, log the VESC temperature; water cold plate only if needed.', qty: '1', sek: [100, 250], status: 'buy' },
+      { id: 'glands-vesc', item: 'IP68 cable glands for the VESC box', spec: 'DC in ×2 (8 AWG), phase leads (multi-hole insert), servo lead, RX antenna', qty: '4–5', sek: [200, 400], status: 'buy' },
+      { id: 'dc-cable', item: 'Silicone wire 8 AWG, red + black', spec: `≈${dcLen} mm each, VESC box to the case plugs. Battery builder confirms the gauge for 150 A.`, qty: '2', sek: [100, 250], status: 'buy' },
     ] },
     { title: 'Fittings & hardware', rows: [
       { id: 'tracks', item: 'Aluminium T-track (M6 / M8 slot)', spec: `${p.trackLen} mm each, ${p.trackSpacing} c-c, X ${p.trackFront - p.trackLen}–${p.trackFront} in the channel floor`, qty: '2', sek: [200, 400], status: 'buy' },
-      { id: 'box-brackets', item: 'Storm brackets to the T-tracks', spec: `${p.bracket} mm under the box, slide fore-aft for trim`, qty: '4', sek: [50, 150], status: 'print' },
+      { id: 'box-brackets', item: 'Case brackets to the T-tracks', spec: `${p.bracket} mm under the case, slide fore-aft for trim`, qty: '4', sek: [50, 150], status: 'print' },
       { id: 'tow-strap', item: `Tow strap, A4 flat bar ${p.towW} × ${p.towT}`, spec: `≈${strapLen} mm: ${p.towMount} on the plate + ${p.towBar} behind the transom + eye`, qty: '1', sek: [100, 250], status: 'buy' },
       { id: 'tow-bolts', item: 'M8 A4 bolts + nyloc + large washers', spec: `Strap through the bottom plate at X ${towBolts(p).map((x) => Math.round(x)).join(', ')}`, qty: `${nTow}`, sek: [40, 80], status: 'buy', where: 'rostfriskruv.se', url: 'https://rostfriskruv.se' },
       { id: 'shackle', item: 'A4 shackle / tow ring', spec: 'Rope end to the strap eye', qty: '1', sek: [80, 200], status: 'buy' },
       { id: 'handles', item: 'Carry handles, Ø20 bar', spec: `≈${handleBar} mm per handle (grip ${p.handleGrip}, clearance ${p.handleClear}), feet ${Math.round(2 * hd.span)} apart. Bow at X ${p.bowHandleX} across, mid at X ${p.midHandleX} lengthwise.`, qty: '2', sek: [100, 250], status: 'make' },
-      { id: 'inserts', item: 'M6 A4 inserts / T-nuts + bolts', spec: 'Handles, brackets, servo box. Over-drill, fill with epoxy, re-drill.', qty: '~20', sek: [150, 350], status: 'buy' },
+      { id: 'inserts', item: 'M6 A4 inserts / T-nuts + bolts', spec: 'Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill.', qty: '~20', sek: [150, 350], status: 'buy' },
       { id: 'sealant', item: 'Sikaflex 291i or 3M 4200', spec: 'Bedding the strap, glands, servo box and fittings', qty: '1', sek: [150, 250], status: 'buy' },
     ] },
   ];
@@ -107,6 +124,8 @@ export function buildDims(p, m) {
     ['Top ply recess', `${p.topPlateL} × ${p.topPlateW} × ${p.topPlateT} deep, X ${Math.round(mt.plate.x0)}–${Math.round(mt.plate.x1)}`],
     ['Fairing', `chord ${Math.round(f.c)}, ${Math.round(f.thick)} thick, X ${Math.round(f.te)}–${Math.round(f.le)}, ${Math.round(f.propClear)} clear of the prop`],
     ['Rudder stock', `Ø${p.stockD} at X ${p.rudderX}, blade ${p.rudderChord} × ${p.rudderDepth}`],
+    ['Battery case', `${caseName(p)} ${p.boxL} × ${p.boxW} × ${p.boxH}, X ${m.box.rear}–${p.boxFront}, on ${p.bracket} mm brackets`],
+    ['VESC box', `${p.vescL} × ${p.vescW} × ${p.vescH}, X ${Math.round(m.vesc.x0)}–${Math.round(m.vesc.x1)}, Y ${Math.round(m.vesc.y0)} to ${Math.round(m.vesc.y1)}, ${m.vesc.dcGap.toFixed(0)} mm to the case`],
     ['T-tracks', `2 × ${p.trackLen} at ±${p.trackSpacing / 2}, X ${p.trackFront - p.trackLen}–${p.trackFront}`],
     ['Tow strap', `${p.towW} × ${p.towT}, to X ${p.towMount}, eye ${p.towBar} behind the transom`],
     ['Handles', `bow at X ${p.bowHandleX} (across), mid at X ${p.midHandleX} (lengthwise)`],

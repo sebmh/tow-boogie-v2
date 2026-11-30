@@ -1,4 +1,4 @@
-import { section, topHalf, bottomHalf, bottomZ, deckZ, sampleXs, notched, jetAt, stormCase, towBolts, towEye, riderPose, rudderInfo } from './geom.js';
+import { section, topHalf, bottomHalf, bottomZ, deckZ, sampleXs, notched, jetAt, batteryCase, towBolts, towEye, riderPose, rudderInfo } from './geom.js';
 
 const f0 = (v) => Math.round(v).toString();
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -84,13 +84,17 @@ export function sideView(p, m, W = 1000) {
   // plate, tracks, box
   g.rect(X(0), Z(0), X(p.plateLen), Z(p.plateT), 'plate hid');
   if (p.channelLen > 0) g.rect(X(p.trackFront - p.trackLen), Z(p.floor - 9.5), X(p.trackFront), Z(p.floor), 'track');
-  const sc = stormCase(p), bx0 = sc.x0, bz = sc.z0;
+  const sc = batteryCase(p), bx0 = sc.x0, bz = sc.z0;
   g.rrect(X(sc.x0), Z(sc.seam), X(sc.x1), Z(sc.z0), 0, sc.e * s, 'box');
   g.rrect(X(sc.x0), Z(sc.top), X(sc.x1), Z(sc.seam), sc.e * s, 0, 'lid');
   g.rect(X(sc.x0 - 2.5), Z(sc.seam + 6), X(sc.x1 + 2.5), Z(sc.seam - 4), 'lid', 1);
   for (const [a, b] of sc.latches) g.rect(X(a), Z(sc.latchZ[1]), X(b), Z(sc.latchZ[0]), 'latch', 2);
   g.rect(X(sc.handle[0]), Z(sc.handleZ[1]), X(sc.handle[1]), Z(sc.handleZ[0]), 'latch', 4);
-  g.text(X(sc.mid), Z(bz + p.boxBase / 2) + 4, 'Storm iM2300', 'lbl-box');
+  g.text(X(sc.mid), Z(bz + p.boxBase / 2) + 4, sc.name, 'lbl-box');
+  const vb = m.vesc;
+  g.rect(X(vb.x0), Z(vb.z1), X(vb.x1), Z(vb.z0), 'vesc', 3);
+  g.text(X((vb.x0 + vb.x1) / 2), Z(Math.max(vb.z1, deckZ(p, vb.x0))) - 8, 'VESC box', 'lbl-vesc');
+  for (const pl of sc.plugs) g.rect(X(sc.x0 - Math.min(70, p.plugClear - 15)), Z(pl.z + 13), X(sc.x0), Z(pl.z - 13), pl.pos ? 'plug-p' : 'plug-n', 3);
 
   // pod, prop, jet
   const th = (p.thrustDeg * Math.PI) / 180, cz = -p.shaftDepth;
@@ -192,13 +196,17 @@ export function planView(p, m, W = 1000) {
     for (const sg of [1, -1]) g.rect(X(p.trackFront - p.trackLen), Y(sg * p.trackSpacing / 2 - 9.5), X(p.trackFront), Y(sg * p.trackSpacing / 2 + 9.5), 'track');
   }
   g.rect(X(0), Y(-p.plateW / 2), X(p.plateLen), Y(p.plateW / 2), 'plate hid');
-  const sc = stormCase(p);
+  const sc = batteryCase(p);
   g.rect(X(sc.x0), Y(sc.yA), X(sc.x1), Y(sc.yB), 'box', sc.r * s);
   for (const [a, b] of sc.latches) g.rect(X(a), Y(sc.yB - 3), X(b), Y(sc.yOut), 'latch', 2);
   for (const [a, b] of sc.hasps) g.rect(X(a), Y(sc.yB - 2), X(b), Y(sc.yOut - 3), 'latch', 1);
   g.rect(X(sc.handle[0]), Y(sc.yB + 3), X(sc.handle[1]), Y(sc.yOut), 'latch', 3);
   for (const [a, b] of sc.hinges) g.rect(X(a), Y(sc.yIn), X(b), Y(sc.yA + 6), 'latch', 2);
-  g.text(X(sc.mid), Y(0) + 4, 'Storm iM2300', 'lbl-box');
+  g.text(X(sc.mid), Y(0) + 4, sc.name, 'lbl-box');
+  const vb = m.vesc, pL = Math.min(70, p.plugClear - 15);
+  g.rect(X(vb.x0), Y(vb.y0), X(vb.x1), Y(vb.y1), 'vesc', 3);
+  g.text(X((vb.x0 + vb.x1) / 2), Y((vb.y0 + vb.y1) / 2) + 4, 'VESC', 'lbl-vesc');
+  for (const pl of sc.plugs) g.rect(X(sc.x0 - pL), Y(pl.y - 13), X(sc.x0), Y(pl.y + 13), pl.pos ? 'plug-p' : 'plug-n', 3);
   g.rect(X(p.rudderX - 70), Y(-60), X(p.rudderX + 90), Y(60), 'servo');
   g.circle(X(p.rudderX), Y(0), Math.max(2, (p.stockD / 2) * s), 'rudder');
   g.line(X(p.propX - 12), Y(-p.propD / 2), X(p.propX - 12), Y(p.propD / 2), 'prop', 'stroke-dasharray="4 3"');
@@ -283,12 +291,12 @@ export function bodyPlan(p, m, W = 1000) {
     g.dimV(Z(0), Z(sec.fz), Y(-sec.c) + 14, `floor ${f0(sec.fz)}`);
     // box outline
     // latch side drawn on this half
-    const sc = stormCase(p), bz = sc.z0, yS = -sc.yB;
+    const sc = batteryCase(p), bz = sc.z0, yS = -sc.yB;
     g.rrect(Y(yS), Z(sc.seam), cx, Z(bz), 0, sc.e * s, 'box');
     g.rrect(Y(yS), Z(sc.top), cx, Z(sc.seam), sc.e * s, 0, 'lid');
     g.rect(Y(yS - 2.5), Z(sc.seam + 6), cx, Z(sc.seam - 4), 'lid', 1);
     g.rect(Y(-sc.yOut), Z(sc.latchZ[1]), Y(yS + 3), Z(sc.latchZ[0]), 'latch', 2);
-    g.text(Y(-p.boxW / 4), Z(bz + p.boxBase / 2) + 4, 'Storm', 'lbl-box');
+    g.text(Y(-p.boxW / 4), Z(bz + p.boxBase / 2) + 4, sc.name.split(' ')[0], 'lbl-box');
     g.text(Y(yS) + 8, Z(sc.latchZ[1]) + 14, 'latch', 'lbl-box', 'start');
     for (const sg of [-1]) g.rect(Y(sg * p.trackSpacing / 2 - 9.5), Z(sec.fz - 9.5), Y(sg * p.trackSpacing / 2 + 9.5), Z(sec.fz), 'track');
     g.rect(Y(-p.plateW / 2), Z(0), cx, Z(p.plateT), 'plate');
@@ -327,7 +335,7 @@ function seaProfile(g, run, X, Z, x0, x1, floor, fill = true) {
 
 // Side outline of the craft at trim: hull, box, pod, rudder, tow eye. P(x, z) maps hull coords to screen.
 function craftSide(g, p, m, P, s) {
-  const xs = sampleXs(p, 20), rd = m.rudder ?? rudderInfo(p), sc = stormCase(p), R = p.podD / 2;
+  const xs = sampleXs(p, 20), rd = m.rudder ?? rudderInfo(p), sc = batteryCase(p), R = p.podD / 2;
   const q = (pts) => poly(pts.map(([x, z]) => P(x, z)));
   g.path(q([...xs.map((x) => [x, deckZ(p, x)]), ...[...xs].reverse().map((x) => [x, bottomZ(p, x)])]), 'hull');
   if (p.channelLen > 0) g.path(q([[0, p.floor], [Math.min(p.channelLen, p.L - 20), p.floor], [Math.min(p.channelLen, p.L - 20), deckZ(p, p.channelLen)], [0, deckZ(p, 0)]]), 'channel');
@@ -568,10 +576,10 @@ export function mastView(p, m, W = 1000) {
     g.line(X(xs[0]), Z(0), X(xs.at(-1)), Z(0), 'ext');
     if (ch.length > 1) g.text(X(ch[0]) + 6, Z(zMax) + 30, 'channel (open)', 'note', 'start');
   }
-  // Storm box above the floor (it slides fore-aft on the tracks)
-  const sc = stormCase(p);
+  // battery case above the floor (it slides fore-aft on the tracks)
+  const sc = batteryCase(p);
   if (sc.x1 > xMin && sc.x0 < xMax) g.rect(X(Math.max(sc.x0, xMin + 5)), Z(Math.min(sc.top, zMax - 5)), X(Math.min(sc.x1, xMax - 5)), Z(sc.z0), 'box');
-  if (sc.x1 > xMin && sc.x0 < xMax) g.text((X(Math.max(sc.x0, xMin + 5)) + X(Math.min(sc.x1, xMax - 5))) / 2, Z(sc.z0) - 10, 'Storm box', 'lbl-box');
+  if (sc.x1 > xMin && sc.x0 < xMax) g.text((X(Math.max(sc.x0, xMin + 5)) + X(Math.min(sc.x1, xMax - 5))) / 2, Z(sc.z0) - 10, `${sc.name} case`, 'lbl-box');
   for (let z = 50; z < zMax; z += 50) if (z < mt.top - 1) g.line(X(xMin + 5), Z(z), X(xMax - 5), Z(z), 'layer');
   // bottom ply + top ply
   if (p.plateLen > xMin) g.rect(X(Math.max(0, xMin)), Z(p.plateT), X(Math.min(p.plateLen, xMax - 5)), Z(0), 'plate');

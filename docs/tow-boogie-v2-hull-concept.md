@@ -128,8 +128,8 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 - With the wash modelled as a cone, a 120 blade **does reach the wash**: about 29 mm (24 % of the blade). That part sits in the outer edge, where the flow is weaker than the core, so idle steering works but is soft.
 - That's fine for slow return and follow-me. The blade is printed, so a **150 deep** test blade is cheap: 59 mm (39 %) in the wash, bending 32 Nm → 97 MPa in the Ø15 316 stock (safety factor 3.1, still fine).
 - Only go to ~170–185 deep if you want hard steering at idle. Then use a **Ø16 316** stock (safety factor 2.6 at 180 deep; a 16×24×4 seal is also in stock).
-- The printed trunk rises about **70 mm above the channel floor**, into the servo box. One bushing sits in the bottom plate, the other at the top of the trunk, so they are ≈100 mm apart rather than only 60 mm (floor + plate).
-- The servo box is **sealed**: the DS51150 is only IP66 (splash), and the boogie can flip or submarine. Servo, push rod, tiller and hard stops all sit inside it. The only moving seal is an FKM 15×28×7 lip seal on the stock at the top of the trunk. The servo lead leaves through an IP68 gland to the VESC box.
+- The trunk rises about **70 mm above the channel floor**, printed as part of the servo box (a separate printed tube goes through the hull below it). One bushing sits in the bottom plate, the other at the top of the trunk, so they are ≈100 mm apart rather than only 60 mm (floor + plate).
+- The servo box is **printed PETG** with the servo mount and upper trunk built in, and **sealed**: the DS51150 is only IP66 (splash), and the boogie can flip or submarine. Servo, push rod, tiller and hard stops all sit inside it. The only moving seal is an FKM 15×28×7 lip seal on the stock at the top of the trunk. The servo lead leaves through an IP68 gland to the VESC box.
 - The servo box spans about X 80–240. The VESC box sits beside it to starboard (X 150–330), so the case keeps 91 mm of slide.
 
 **Prop at 350**

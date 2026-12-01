@@ -1,6 +1,7 @@
 // Tow Boogie V2 hull concept – geometry, volumes and static float.
 // Hull coordinates (mm): X 0 = transom → X = L at the bow tip, Y = starboard, Z 0 = flat aft bottom, up.
 import { wakeField, sampleField } from './wake.js';
+import { servoBoxSpan } from './servobox.js';
 
 export const DEFAULTS = {
   // Plan outline (deck edge)
@@ -826,13 +827,13 @@ function warnings(p, m) {
     if (m.wallAll.min < 60) w.push(`Channel wall only ${m.wallAll.min.toFixed(0)} mm thick at X ${m.wallAll.at.toFixed(0)}.`);
     if (p.trackFront > p.channelLen || p.trackFront - p.trackLen < 0) w.push('T-tracks run outside the channel.');
     if (p.trackSpacing / 2 + 10 > p.channelW / 2) w.push('T-tracks are wider than the channel.');
-    const sv = [p.rudderX - 70, p.rudderX + 90];
+    const sb = servoBoxSpan(p), sv = [sb.x0, sb.x1];
     if (sv[1] > m.box.rear && sv[0] < p.boxFront) w.push('Servo box / rudder stock collides with the battery case. Slide the case forward or move the rudder.');
-    if (p.rudderX + 90 > p.channelLen) w.push('Rudder stock top is outside the channel.');
+    if (sv[1] > p.channelLen) w.push('Servo box is not fully in the channel.');
   }
   // VESC box: collisions, channel walls, plug room behind the battery case, finger room by the mid handle
-  const vb = m.vesc, over = (a0, a1, b0, b1) => a1 > b0 && a0 < b1;
-  if (over(vb.x0, vb.x1, p.rudderX - 70, p.rudderX + 90) && over(vb.y0, vb.y1, -60, 60)) w.push('VESC box collides with the servo box.');
+  const vb = m.vesc, over = (a0, a1, b0, b1) => a1 > b0 && a0 < b1, sbx = servoBoxSpan(p);
+  if (over(vb.x0, vb.x1, sbx.x0, sbx.x1) && over(vb.y0, vb.y1, -sbx.y, sbx.y)) w.push('VESC box collides with the servo box.');
   if (over(vb.x0, vb.x1, m.box.rear, p.boxFront) && over(vb.y0, vb.y1, -p.boxW / 2, p.boxW / 2)) w.push('VESC box collides with the battery case.');
   else if (vb.x1 < m.box.rear && over(vb.y0, vb.y1, -p.boxW / 2, p.boxW / 2) && vb.dcGap < p.plugClear) w.push(`Only ${vb.dcGap.toFixed(0)} mm between the VESC box and the battery case: the DC plugs and cable bend need ${p.plugClear}.`);
   if (p.channelLen > 0 && vb.onFloor) {
@@ -864,7 +865,7 @@ function warnings(p, m) {
   if (notched(p, mt.x) && p.topPlateW > p.channelW - 20) w.push(`Top ply plate (${p.topPlateW}) is wider than the channel floor allows (${p.channelW - 20}).`);
   const tp = mt.plate, onTracks = p.channelLen > 0 && p.topPlateW / 2 > p.trackSpacing / 2 - 12 && tp.x1 > p.trackFront - p.trackLen && tp.x0 < p.trackFront;
   if (onTracks) w.push('Top ply plate runs under the T-tracks: route the tracks through it, or narrow the plate (info).');
-  if (tp.x0 < p.rudderX + 90 && tp.x1 > p.rudderX - 70) w.push('Top ply plate overlaps the servo box footprint (info).');
+  if (tp.x0 < sbx.x1 && tp.x1 > sbx.x0) w.push('Top ply plate overlaps the servo box footprint (info).');
   if (mt.bot > 1) w.push(`Mast sits on the rocker (bottom Z ${mt.bot.toFixed(0)} at X ${mt.x.toFixed(0)}) (info).`);
   if (p.towMount > p.plateLen) w.push('Tow strap runs past the front of the bottom plate.');
   if (p.towMount + 10 > p.rudderX - 22) w.push(`Tow strap (to X ${p.towMount}) runs into the rudder stock at X ${p.rudderX}. Shorten it or move the rudder.`);
@@ -876,7 +877,7 @@ function warnings(p, m) {
 
   // handles
   const hd = m.handles, [h0, h1] = hd.mid.x;
-  if (h1 > p.rudderX - 70 && h0 < p.rudderX + 90) w.push(`Mid handle (X ${h0.toFixed(0)}–${h1.toFixed(0)}) overlaps the servo box (X ${p.rudderX - 70}–${p.rudderX + 90}).`);
+  if (h1 > sbx.x0 && h0 < sbx.x1) w.push(`Mid handle (X ${h0.toFixed(0)}–${h1.toFixed(0)}) overlaps the servo box (X ${sbx.x0}–${sbx.x1}).`);
   if (h1 > m.box.rear && h0 < p.boxFront) w.push(`Mid handle (X ${h0.toFixed(0)}–${h1.toFixed(0)}) is under the battery case (rear at X ${m.box.rear.toFixed(0)}).`);
   if (!hd.mid.onFloor) w.push('Mid handle is ahead of the channel, so it sits on the deck (info).');
   else if (hd.mid.top > deckZ(p, p.midHandleX)) w.push(`Mid handle sticks ${(hd.mid.top - deckZ(p, p.midHandleX)).toFixed(0)} mm above the deck (info).`);

@@ -1,6 +1,7 @@
 // Parts list (BOM) for buying and building, computed from the parameters and the built model.
 // Prices are rough SEK estimates incl. VAT, excl. shipping unless noted (1 EUR ≈ 11 SEK).
-import { towBolts, deckZ, bottomZ, notched, caseName } from './geom.js';
+import { towBolts, bottomZ, notched, caseName } from './geom.js';
+import { servoBoxLayout } from './servobox.js';
 
 export const STATUS = {
   buy: 'Buy',
@@ -38,7 +39,7 @@ export function partsList(p, m) {
   const podBolt = r5(p.podAdapterT + 16);
   const leads = r10(vb.phaseRun + 300);
   const dcLen = r10(Math.max(0, vb.dcGap) + 250);
-  const stockLen = r10(p.rudderDepth + (deckZ(p, p.rudderX) - bottomZ(p, p.rudderX)) + 60);
+  const sb = servoBoxLayout(p), stockLen = r5(sb.stock.len), sbX = `X ${sb.box.X[0]}–${sb.box.X[1]}`;
   const nTow = towBolts(p).length;
   const strapLen = r10(p.towBar + p.towMount + p.towW + 20);
   const handleBar = r10(p.handleGrip + 2 * (hd.foot + p.handleClear) + 40);
@@ -72,13 +73,15 @@ export function partsList(p, m) {
       { id: 'horn', item: '18T metal servo horn', spec: 'Spare / stronger arm', qty: '1', sek: [30, 80], status: 'buy', where: 'AliExpress', url: 'https://www.aliexpress.com/item/1005009558512309.html' },
       { id: 'rod-ends', item: 'TESCUBAL CFX5-M5 rod ends', spec: 'Stainless, M5 female', qty: '2', sek: [100, 200], status: 'buy', where: 'Kullagergrossisten', url: 'https://kullagergrossisten.se/sv/products/tescubal-cfx5-m5-ledhuvuden' },
       { id: 'pushrod', item: 'M5 A4 threaded rod + lock nuts', spec: 'Push rod servo → tiller', qty: '1', sek: [30, 60], status: 'buy', where: 'Rostfriskruv', url: 'https://rostfriskruv.se/maskinskruv/g%C3%A4ngst%C3%A5ng-mhgs-a4/m5' },
-      { id: 'stock', item: `Rudder stock Ø${p.stockD}, 316 stainless (A4)`, spec: `≈${stockLen} mm (blade ${p.rudderDepth} + hull + tiller), cut from a 1 m drawn h9 bar, EN 1.4404`, qty: '1', sek: [300, 550], status: 'buy', where: 'Materialexperten', url: p.stockD === 15 ? 'https://materialexperten.se/produkt/rostfri-rundstang-15-mm/' : 'https://materialexperten.se/produkt-kategori/material/rundstang/rostfri-rundstang/' },
+      { id: 'stock', item: `Rudder stock Ø${p.stockD}, 316 stainless (A4)`, spec: `≈${stockLen} mm (30 into the fork, through the hull and box, 12 above the tiller), cut from a 1 m drawn h9 bar, EN 1.4404. Ø5.2 cross-hole for the tiller bolt`, qty: '1', sek: [300, 550], status: 'buy', where: 'Materialexperten', url: p.stockD === 15 ? 'https://materialexperten.se/produkt/rostfri-rundstang-15-mm/' : 'https://materialexperten.se/produkt-kategori/material/rundstang/rostfri-rundstang/' },
       { id: 'bushings', item: `Flanged plastic bushings, ${p.stockD} mm bore`, spec: p.stockD === 15 ? 'iglidur G GFM-1517-17 (Ø17 outside, 23 flange, 17 long). One in the lower tube at the bottom plate, one at the top of the trunk in the servo box. Not ball bearings: they rust and grind on sand' : 'iglidur G or similar. One in the lower tube at the bottom plate, one at the top of the trunk in the servo box', qty: '2', sek: [60, 150], status: 'buy', where: 'igus', url: p.stockD === 15 ? 'https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m?artnr=GFM-1517-17' : 'https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m' },
       { id: 'seal', item: `FKM radial shaft seal, ${p.stockD} mm shaft + marine grease`, spec: `${SEALS[p.stockD] ? `${SEALS[p.stockD]} in stock` : `No ${p.stockD} mm seal confirmed in stock (10, 15, 16, 20 are): check, or use a 15 mm stock`}. On top of the trunk inside the servo box, lip facing down. Pack it and the bore between the bushings with marine grease (keeps sand out; the lip seal does the sealing)`, qty: '1', sek: [100, 200], status: 'buy', where: 'Kullagret', url: 'https://www.kullagret.com/category/fpm-radialtatningar' },
-      { id: 'tiller', item: 'Tiller arm, 8 mm 6082 aluminium', spec: `Clamp bore Ø${p.stockD}`, qty: '1', sek: [50, 150], status: 'make' },
-      { id: 'servo-box', item: 'Sealed servo box, printed PETG, ≈160 × 120 × 110', spec: `One print, floor down, no supports: servo mount, bolt-down flange and the upper trunk (top bushing + lip seal pocket) built in, so there is no trunk joint to seal. At X ${p.rudderX - 70}–${p.rudderX + 90}. White or light grey, 4–5 walls, solid; epoxy-coat inside if the bath test weeps. Lid: silicone gasket cord in a groove, A4 screws in heat-set inserts. IP68 gland for the servo lead. The servo is only IP66, so this keeps it dry if the boogie flips or submarines`, qty: '1', sek: [100, 250], status: 'print' },
+      { id: 'tiller', item: 'Tiller arm, 8 mm 6082 aluminium', spec: `${sb.tiller.arm} mm arm to the rod end (1.4 × the ${sb.horn.len} mm horn hole), Ø${p.stockD} bore, M5 cross-bolt through the stock, slit tail with an M6 pinch bolt. The tail hits the stop posts at ±${sb.stopDeg}°`, qty: '1', sek: [50, 150], status: 'make' },
+      { id: 'servo-box', item: 'Sealed servo box, printed PETG, ≈160 × 120 × 110', spec: `One print, floor down, no supports: servo mount, bolt-down flange and the upper trunk (top bushing + lip seal pocket) built in, so there is no trunk joint to seal. At ${sbX}, servo ${-sb.servo.shaft.x} mm aft of the stock. White or light grey, 4–5 walls, solid; epoxy-coat inside if the bath test weeps. Lid: silicone gasket cord in a groove, A4 screws in heat-set inserts. IP68 gland for the servo lead. The servo is only IP66, so this keeps it dry if the boogie flips or submarines`, qty: '1', sek: [100, 250], status: 'print' },
       { id: 'fork', item: 'Welded blade fork on the stock', spec: 'Local welder / metal shop', qty: '1', sek: [200, 600], status: 'make' },
-      { id: 'trunk', item: 'Lower rudder tube (printed PETG) + G10 doubler', spec: `Through the bottom plate and channel floor at X ${p.rudderX}, bottom bushing seat at its lower end. The servo box sits on its top spigot (no seal needed there: outside the box). Bedded in epoxy`, qty: '1', sek: [50, 150], status: 'print' },
+      { id: 'trunk', item: 'Lower rudder tube (printed PETG)', spec: `Through the bottom plate and channel floor at X ${p.rudderX}, bottom bushing seat at its lower end. The servo box sits on its top spigot (no seal needed there: outside the box). Bedded in epoxy`, qty: '1', sek: [0, 0], status: 'print' },
+      { id: 'doubler', item: `G10 / FR4 doubler, ${sb.doubler.t} mm`, spec: `${sb.doubler.x[1] - sb.doubler.x[0]} × ${2 * sb.doubler.y} mm at X ${p.rudderX + sb.doubler.x[0]}–${p.rudderX + sb.doubler.x[1]}, bonded on top of the bottom ply around the stock hole before the ply goes in. Stops short of the tow strap`, qty: '1', sek: [50, 150], status: 'buy' },
+      { id: 'box-hw', item: 'Servo box hardware, A4', spec: '8× M4 × 12 + 8 M4 heat-set inserts (lid + servo), 4× M6 × 30 + bonded washers + 4 potted M6 inserts (hold-down), Ø3 silicone cord 0.6 m, PTFE washer 15 × 28 × 1.5, IP68 M12 gland, 3 mm rubber for the stop pads', qty: '1 set', sek: [200, 400], status: 'buy' },
       { id: 'blades', item: 'Test blades + Ø8 carbon rods + M6 A4', spec: `${p.rudderChord} × ${p.rudderDepth} mm, ${p.rudderBalance}% balance. Print 2–3 to test.`, qty: '2–3', sek: [150, 400], status: 'print' },
     ] },
     { title: 'Battery module (removable case)', rows: [

@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { section, sampleXs, bottomZ, deckZ, topHalf, bottomHalf, notched, jetAt, batteryCase, towBolts, riderPose, clamp } from './geom.js';
+import { servoBoxLayout, servoBoxSpan } from './servobox.js';
 
 export const LAYERS = [
   { key: 'edges', label: 'Hull edges & 50 mm layers', color: '#c9d4e0', on: true },
@@ -463,10 +464,10 @@ export class Viewer {
     blade.position.z = rd.zBot;
     G.rudder.add(blade);
     const steel = mat('#cfd6dd', { metalness: 0.7, roughness: 0.3 });
-    const trunkTop = fz + 70;
-    this.cylZ(G.rudder, rd.zBot + 15, trunkTop + 30, p.stockD / 2, p.rudderX, 0, steel);
-    this.cylZ(G.rudder, fz, trunkTop, 22, p.rudderX, 0, mat('#3a3f47'));
-    const sv = this.box(G.rudder, [p.rudderX - 70, p.rudderX + 90], [-60, 60], [fz, fz + 110], new THREE.MeshStandardMaterial({ color: '#ff4fd8', transparent: true, opacity: 0.22, depthWrite: false }));
+    const sbl = servoBoxLayout(p), sbs = servoBoxSpan(p);
+    this.cylZ(G.rudder, fz + sbl.stock.z[0], fz + sbl.stock.z[1], p.stockD / 2, p.rudderX, 0, steel);
+    this.cylZ(G.rudder, fz, fz + sbl.trunk.top, sbl.trunk.r, p.rudderX, 0, mat('#3a3f47'));
+    const sv = this.box(G.rudder, [sbs.x0, sbs.x1], [-sbs.y, sbs.y], [fz, fz + sbs.h], new THREE.MeshStandardMaterial({ color: '#ff4fd8', transparent: true, opacity: 0.22, depthWrite: false }));
     sv.renderOrder = 2;
     G.rudder.add(label('Sealed servo box', '#ff9ef0', [p.rudderX + 10, -95, fz + 130]));
     G.rudder.add(label(`Rudder ${p.rudderDepth} deep`, '#ff9ef0', [rd.te - 20, 90, rd.zBot - 22]));

@@ -2,7 +2,7 @@
 
 This concept reuses the current 65161 and the 75200 VESC (now in its own VESC box beside the NANUK battery module), and adds a servo-driven spade rudder. The servo sits in a **sealed servo box** (section 3a, item 5). The key idea is to put the rudder **in the prop's slipstream, just behind the prop**. That is the one thing the failed attempts on foil.zone didn't do.
 
-> **Current design (viewer defaults):** Ø15 **316 (A4) stainless** stock at X 150 (no titanium), blade 110 chord × 120 deep, prop at X 350. Servo, push rod and tiller sit in a sealed box at X 80–240 on the channel floor. Sections 1–3 are the original study (stock at X ≈ 265, 220-deep blade). Where they differ, the viewer and the [hull concept note](tow-boogie-v2-hull-concept.md) win.
+> **Current design (viewer defaults):** Ø15 **316 (A4) stainless** stock at X 150 (no titanium), blade 110 chord × 120 deep, prop at X 350. Servo, push rod and tiller sit in a sealed box at X 35–195 on the channel floor. Sections 1–3 are the original study (stock at X ≈ 265, 220-deep blade). Where they differ, the viewer and the [hull concept note](tow-boogie-v2-hull-concept.md) win.
 
 ## 1. What others found on foil.zone
 
@@ -87,19 +87,21 @@ SIDE VIEW (stern on the left; X measured from the transom; Z below the hull bott
 
 ## 3a. Construction
 
+**See it in 3D:** [servo box & rudder trunk](https://sebmh.github.io/tow-boogie-v2/servo-box.html): exploded view, section cut, steering slider and order list.
+
 ```
 SECTION THROUGH THE STOCK (side view, bow to the LEFT)
 
         M5 cross-bolt (drive)   M6 pinch bolt (no play)
               ┌──┴─────────┴──┐
-              │  tiller hub    │═══════ arm 42 mm → M5 rod end → servo
+              │  tiller hub    │═══════ arm 35 mm → M5 rod end → servo
               └──────┬────────┘ ═══ tail → rubber hard stops ±38°
    PTFE washer  ═════╪═════
 box floor   ▓▓▓▓▓┌───┤ ├───┐▓▓▓▓▓  top bushing + FKM lip seal at the top of the upper trunk, printed into the servo box
                  │   │ │   │
    XPS foam      │   │ │   │  PRINTED LOWER TUBE (PETG), bedded in thickened epoxy; bore packed with marine grease
                  │   │ │   │  Ø15 stock with ~1 mm clearance in the bore
-bottom plate ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bushing + G10/plywood doubler, glassed over
+bottom plate ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bushing (flange flush) + 3 mm G10 doubler on top of the ply, glassed over
 ═════════════════════│ │═══════════════════  hull bottom
             3 mm gap │ │
           ┌──────────┤ ├─────────────────┐  FORK: 2× 4 mm 316 plates welded either
@@ -127,9 +129,9 @@ bottom plate ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bus
 - **Bonding:** sand the lower tube's outside and bed it in thickened epoxy (cabosil or microballoons) in an oversize hole. With the stock in, set it **square to the hull bottom** before the epoxy cures.
 - **Sealing:** brush thin epoxy inside the lower tube's bore (keep it off the bushing seats) to seal layer gaps, so water can't wick into the foam.
 - **Grease:** on assembly, fill the bore between the bushings with marine grease. It keeps sand out and slows water, but it washes out over time, so it is not the seal: the lip seal is. Repack each season.
-- **Bottom plate:** bond a G10 or plywood doubler (~100 × 100 mm) around the trunk, then glass over the bottom.
+- **Bottom plate:** bond a 3 mm G10 doubler (90 × 100 mm) on top of the bottom ply around the tube when you laminate the hull, stopping short of the tow strap. Glass over the bottom.
 
-**2. Stock (Ø15 316 / A4, ~360 mm long)**
+**2. Stock (Ø15 316 / A4, ~180 mm long)**
 - **Vertical location:** the tiller hub sits on the top bushing (with a PTFE washer) so the stock can't drop. The fork sits under the bottom bushing so it can't rise. No shaft collars needed; set the 3 mm blade gap with the washer thickness.
 - **Fork:** get a local welder or metal shop to TIG two 4 mm 316 plates either side of the stock end, set 16 mm apart with a spacer (the Ø15 stock sits in the gap with 0.5 mm each side). It's a small job. A **16 mm gap** fits stiff printed blades; a 10 mm G10 blade needs 3 mm cheeks bonded on.
 - **No welder?** A quick test option is Etienne's exact rudder, the **Nelo anti-weed surfski rudder**: 175 × 150 mm carbon blade, 8 mm shaft. It has no kick-up and a much thinner shaft, so print the trunk for 8 mm.
@@ -138,7 +140,7 @@ bottom plate ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bus
 - **Hub:** 8 mm 6082 aluminium flat bar, 40 mm wide, with a 15 mm bore.
 - **Positive drive:** an **M5 A4 bolt through a 5.2 mm cross-hole in the stock** (drill press plus V-block). The torque can't slip. M5 rather than M6 so the hole doesn't take too much out of the Ø15 stock.
 - **No play:** slit the hub and add an **M6 pinch bolt**.
-- **Holes:** rod-end hole at 42 mm. The tail on the opposite side hits rubber hard stops at ±38°.
+- **Holes:** rod-end hole at 35 mm. The tail on the opposite side hits rubber hard stops at ±38°.
 - The cross-hole is at the top of the stock, where bending is low, so it doesn't weaken anything important.
 
 **4. Linkage (servo to stock)**
@@ -146,31 +148,32 @@ bottom plate ▓▓▓▓└───┤ ├───┘▓▓▓▓  bottom bus
 ```
 TOP VIEW inside the servo box (bow UP, rudder centred)
 
-                  ┌────────────────┐
-                  │     SERVO      │  on printed towers in the box; hold-down bolts beside them into the channel floor
-                  │          ◎━━━━━●  ◎ servo shaft → 25 mm horn → ● M5 rod end
-                  └────────────────┘│
-                                    │  M5 push rod, ~100–150 mm
-                                    │  (lock nuts at both ends: unhook one end and turn it to trim centre)
-               ▯ rubber stop        │
-      tail ━━━━━━━━━━◉━━━━━━━━━━━━━━●  ◉ Ø15 stock → 42 mm tiller arm → ● M5 rod end
                ▯ rubber stop
+      tail ━━━━━━━━━━◉━━━━━━━━━━━━━━●  ◉ Ø15 stock → 35 mm tiller arm → ● M5 rod end
+               ▯ rubber stop        │
+                                    │  M5 A4 rod, 75 mm between rod-end centres
+                                    │  (lock nuts at both ends: unhook one end and turn it to trim centre)
+               ┌───────────────┐    │
+               │  SERVO     ◎━━━━━━━●  ◎ servo shaft → 25 mm horn → ● M5 rod end
+               └───────────────┘
+               long side across the boat, on printed towers, 75 mm aft of the stock
 ```
 
-- At centre, **both arms point the same way (sideways) and the rod runs straight fore-aft**, at 90° to both arms. That puts the servo shaft ~17 mm further outboard than the stock.
-- The servo can sit ahead of or behind the stock, wherever the box has room.
-- The servo turns ±70°, and the longer tiller arm turns that into ±35° of rudder with ~1.7× the torque.
+- At centre, **both arms point the same way (sideways) and the rod runs straight fore-aft**, at 90° to both arms. That puts the servo shaft 10 mm to starboard of the stock.
+- The servo sits 75 mm aft of the stock, so the box stays short and the servo stays clear of the trunk and stops.
+- The servo turns about ±53°, and the longer tiller arm turns that into ±35° of rudder: 1.4× the torque at centre, ~1.9–2× at full lock.
+- **Why 35 mm, not 42 mm:** in this layout a 42 mm arm goes over centre before −35°, and 38 mm gets close (the rod pushes at only 23° to the horn). With 35 mm the rod pushes at ≥ 33° throughout ±35°.
 - **Rod:** M5 A4 threaded rod with **M5 stainless rod ends (heim joints)**.
-- **Use one rod, not two.** Two parallel rods only work with equal-length arms, which gives no torque gain. With 25 and 42 mm arms, two rods would fight each other and bind.
+- **Use one rod, not two.** Two parallel rods only work with equal-length arms, which gives no torque gain. With 25 and 35 mm arms, two rods would fight each other and bind.
 - **Adjustable length:** right-hand threads at both ends, each locked with an A4 lock nut. To trim centre, unbolt one rod end from its arm and turn it half a turn (0.4 mm). Left-hand M5 threaded rod is hard to find, so skip it.
-- **Load:** worst case is ~1.3 kN in the rod (servo at stall near full lock). The rod ends are rated well above that. An M4 rod with plastic ball links is too weak.
+- **Load:** ~1.0 kN in the rod with the servo at stall at ±35°, up to ~1.3 kN at the hard stops. The rod ends are rated well above that. An M4 rod with plastic ball links is too weak.
 - **Servo horn:** the DS51150 has a large **18-tooth** spline, so use an 18T aluminium clamp horn (one comes with the servo). Bolt the rod end close to the horn face (short bolt, no overhang).
 
 **5. Servo mount and sealed servo box**
-- **Servo mount printed into the box:** two thick, ribbed towers for the servo's ear tabs, with brass heat-set inserts. Put the box's hold-down bolts right beside the mount and the trunk (through the floor into potted inserts in the channel floor, with bonded seal washers), so the rod load goes straight into the hull. PETG creeps under constant load, so keep the plastic between servo and bolts short and chunky.
+- **Servo mount printed into the box:** two thick, ribbed towers for the servo's ear tabs, with brass heat-set inserts. Put the box's hold-down bolts right beside the mount and the trunk (through the floor into potted inserts in the channel floor, with bonded seal washers), so the rod load goes straight into the hull: 4× M6, two aft beside the servo towers, two forward just outside the tube flange. PETG creeps under constant load, so keep the plastic between servo and bolts short and chunky.
 - Servo shaft parallel to the stock, with the horn and tiller arm at the same height.
 - Arms perpendicular to the rod at centre.
-- **Put it in a sealed box.** The DS51150 is only IP66 (splash-proof, not submersible), and the boogie can flip or submarine. The box (≈160 × 120 × 110, X 80–240 on the channel floor) holds the servo, horn, push rod, tiller and hard stops.
+- **Put it in a sealed box.** The DS51150 is only IP66 (splash-proof, not submersible), and the boogie can flip or submarine. The box (≈160 × 120 × 110, X 35–195 on the channel floor) holds the servo, horn, push rod, tiller and hard stops.
 - **One moving seal only:** the lip seal on the stock at the top of the trunk (item 1). The stock turns slowly (±35°), so the seal lasts. The servo shaft stays inside the box and needs no seal.
 - **Static seals:** a screw-down lid (removable for trimming the push rod) with silicone gasket cord in a groove and A4 screws in heat-set inserts, bonded seal washers on the hold-down bolts, and an IP68 gland for the servo lead, which runs to the BEC in the VESC box.
 - **Box:** printed PETG, 4–5 walls, solid. Printed walls can weep along the layers: if the bath test shows water, sand the inside and coat it with epoxy (it won't stick to glossy PETG). Bed it on Sikaflex (scuff the base first). Keep it within Y ±60 so the VESC box fits beside it.
@@ -181,7 +184,7 @@ TOP VIEW inside the servo box (bow UP, rudder centred)
 2. Print the servo box and lower tube. Test-fit both bushings and the stock through both parts: it should turn freely with no wobble.
 3. Cut an oversize hole through the channel floor and bottom plate at X 150 (hole saw from both sides).
 4. Wax the stock, fit the bushings, put the stock through the lower tube and the box (box sitting dry on the spigot), and bed the lower tube in thickened epoxy. Hold it square to the hull bottom with a square or a jig while it cures.
-5. Bond the bottom doubler and glass over the bottom, then trim the bushing flange flush.
+5. Glass over the bottom (the G10 doubler is already on the ply), then trim the bushing flange flush.
 6. Pack the bore with marine grease, bed the servo box on Sikaflex and bolt it down, fit the lip seal, then the tiller (drill the cross-hole once the stock height is set), hard stops, servo and rod.
 7. Close the lid and bath-test: hold the stern under water for a few minutes while moving the rudder, then open the box and check it is dry.
 
@@ -249,10 +252,10 @@ OVERBALANCED   ═════════════════●═══P�
 
 | Part | Choice | Notes |
 |---|---|---|
-| Servo | **DSServo DS51150 (12 V, 180° version)**: 150 kg·cm, about 14 Nm at 12 V, IP66, metal gears, 7.4–8.3 A stall. About 300–450 SEK on AliExpress, so **buy two** and keep one spare. | Premium alternative: **Savox SW-2290SG**: 6.9 Nm at 8.4 V, IP67, brushless, ~130° max travel, ~1,600–1,800 SEK in Sweden. It is marginal with this linkage, and its ±65° travel gives about ±34° of rudder (see section 4a). For reference, Etienne used a 70 kg servo and MaseSaturo a 120 kg one. |
-| Linkage | **Servo saver** or an 18T aluminium horn on the servo → **M5 stainless rod with M5 rod ends** (section 3a) → **servo arm 25 mm, tiller arm 42 mm** (≈1.7:1 at centre). Both arms are perpendicular to the rod at centre. | Push-rods aren't linear: leverage rises toward full lock (1.7:1 at centre, 2.5:1 at 32°, 3.2:1 at 35.5°). Set the servo end points to **±70° → ±35.5° rudder**. Put the tiller hard stops at ~±38°, and **never let the servo arm reach 90°** (dead-centre). That gives the DS51150 ~24 Nm at the stock at centre and ~45 Nm (stall) at full lock. Note a 25 → 50 mm (2:1) linkage only reaches ~±30°. The stock bushings take all bending loads. |
+| Servo | **DSServo DS51150 (12 V, 180° version)**: 150 kg·cm, about 14 Nm at 12 V, IP66, metal gears, 7.4–8.3 A stall. About 300–450 SEK on AliExpress, so **buy two** and keep one spare. | Premium alternative: **Savox SW-2290SG**: 6.9 Nm at 8.4 V, IP67, brushless, ~130° max travel, ~1,600–1,800 SEK in Sweden. Too weak with this linkage (~14 Nm stall at full lock, see section 4a). For reference, Etienne used a 70 kg servo and MaseSaturo a 120 kg one. |
+| Linkage | 18T aluminium clamp horn (or a servo saver) on the servo → **M5 A4 rod, 75 mm between M5 rod-end centres** (section 3a) → **servo arm 25 mm, tiller arm 35 mm** (1.4:1 at centre). Both arms point to starboard, perpendicular to the rod at centre. | Push-rods aren't linear: leverage rises toward full lock (1.4:1 at centre, ~1.9–2:1 at 35°). Set the servo end points to **about ±53° → ±35° rudder**, tiller hard stops at ±38°. That gives the DS51150 ~20 Nm at the stock at centre and ~26–28 Nm (stall) at full lock. A longer arm would give more but goes over centre in this box (section 3a). The stock bushings take all bending loads. |
 | Servo power | **Matek BEC12S-PRO** set to **12 V** (9–55 V in, 5 A continuous, 9 A peak; 12 V output needs ≥ 14 V in) | It runs straight off 12S (50.4 V full). The VESC's 5 V can't run a big servo; Grbndd hit this. **Common ground** with the receiver. Set the servo end points so it never stalls against the hard stops. If using the Savox, set the BEC to 8 V instead. |
-| Mounting | Servo in a **sealed box** on the channel floor (X 80–240) with the push rod and tiller; lead through an IP68 gland to the VESC box | The DS51150 is only IP66 (splash-proof), and a flip or submarine would put it under water. The only moving seal is the FKM lip seal on the rudder stock (section 3a). |
+| Mounting | Servo in a **sealed box** on the channel floor (X 35–195) with the push rod and tiller; lead through an IP68 gland to the VESC box | The DS51150 is only IP66 (splash-proof), and a flip or submarine would put it under water. The only moving seal is the FKM lip seal on the rudder stock (section 3a). |
 | Remote | **BREmote V2** with servo steering (Aux output) and steering trim | It needs a 2nd channel. Etienne runs this setup. Servo pulses stop on signal loss, so the servo goes limp and the underbalanced rudder trails to centre while the throttle cuts. |
 
 ## 4a. Loads while the rider steers by rope (rough estimates)
@@ -270,7 +273,7 @@ When the rider rides out to one side, the rope swings the stern sideways. The ru
 - **Side loads never reach the servo** as long as the stock runs in its own bushings. This is why Grbndd's design (servo horn carrying the rudder directly) failed.
 - Because the rudder is **underbalanced, it weathervanes with the cross-flow** if the servo is weak or limp. That is harmless: it simply stops resisting the rider.
 - Rudder area at the stern adds a little resistance to the rope pivoting the boogie. The rider holds the remote, though, so they can **steer the rudder into the turn** to help.
-- **Design target:** ≥ 15 Nm at the stock at large rudder angles, which is where the worst loads occur. The push-rod leverage is also highest there, so a 70 kg servo is the minimum and 150 kg gives a comfortable margin. Servo stall ratings are optimistic, so plan on about ⅓–½ of the rated torque being usable continuously.
+- **Design target:** ≥ 15 Nm at the stock at large rudder angles, which is where the worst loads occur. The push-rod leverage is also highest there (~2:1), so the 150 kg servo gives ~26–28 Nm stall, about 9–14 Nm usable: enough for normal loads, a little under target for the rare worst case. A 70 kg servo is too weak. Servo stall ratings are optimistic, so plan on about ⅓–½ of the rated torque being usable continuously.
 
 ## 4b. 3D-printed gear reduction?
 

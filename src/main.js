@@ -2,6 +2,7 @@ import { DEFAULTS, CASES, caseName, buildModel, topHalf, bottomHalf, bottomZ, de
 import { Viewer, LAYERS, VIEWS, STATES } from './viewer.js';
 import { sideView, planView, bodyPlan, towView, forceView, wakeView, mastView, sideAt } from './drawings.js';
 import { partsList, partsTotals, partsMarkdown, partsCsv, buildDims, STATUS } from './parts.js';
+import { servoBoxSpan } from './servobox.js';
 
 const KEY = 'towboogie-hullconcept.v1', PKEY = 'towboogie-parts.v1';
 const $ = (s) => document.querySelector(s);
@@ -294,7 +295,7 @@ function mastReadout() {
 
 // What the case can slide back to: servo box, end of the tracks, the mid handle, or the VESC box + DC plug room.
 function aftStop() {
-  const hd = model.handles, vb = model.vesc, stops = [p.rudderX + 100, p.trackFront - p.trackLen];
+  const hd = model.handles, vb = model.vesc, stops = [servoBoxSpan(p).x1 + 10, p.trackFront - p.trackLen];
   if (hd.mid.onFloor && hd.mid.xc < model.box.rear) stops.push(hd.mid.x[1] + 10);
   if (vb.x1 <= model.box.rear && vb.y1 > -p.boxW / 2 && vb.y0 < p.boxW / 2) stops.push(vb.x1 + p.plugClear);
   return Math.max(...stops);
@@ -403,7 +404,7 @@ function renderParts() {
     </div>
     <h3>Key build dimensions <small>(mm, X from the transom)</small></h3>
     <table class="dims">${buildDims(p, model).map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</table>
-    ${secs.map((s) => `<h3>${s.title}</h3><table class="parts"><thead><tr><th></th><th>Qty</th><th>Item</th><th>Size / note</th><th>≈ SEK</th><th>Status</th><th>Where</th></tr></thead><tbody>${s.rows.map(row).join('')}</tbody></table>`).join('')}`;
+    ${secs.map((s) => `<h3>${s.title}${s.title === 'Rudder steering' ? ' <small><a href="servo-box.html">servo box &amp; trunk in 3D →</a></small>' : ''}</h3><table class="parts"><thead><tr><th></th><th>Qty</th><th>Item</th><th>Size / note</th><th>≈ SEK</th><th>Status</th><th>Where</th></tr></thead><tbody>${s.rows.map(row).join('')}</tbody></table>`).join('')}`;
 }
 function copyBtn(id, text, label) {
   const b = $(id);

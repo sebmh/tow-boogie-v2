@@ -130,7 +130,7 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 - Only go to ~170–185 deep if you want hard steering at idle. Then use a **Ø16 316** stock (safety factor 2.6 at 180 deep; a 16×24×4 seal is also in stock).
 - The trunk rises about **70 mm above the channel floor**, printed as part of the servo box (a separate printed tube goes through the hull below it). One bushing sits in the bottom plate, the other at the top of the trunk, so they are ≈100 mm apart rather than only 60 mm (floor + plate).
 - The servo box is **printed PETG** with the servo mount and upper trunk built in, and **sealed**: the DS51150 is only IP66 (splash), and the boogie can flip or submarine. Servo, push rod, tiller and hard stops all sit inside it. The only moving seal is an FKM 15×28×7 lip seal on the stock at the top of the trunk. The servo lead leaves through an IP68 gland to the VESC box.
-- The servo box spans about X 80–240. The VESC box sits beside it to starboard (X 150–330), so the case keeps 91 mm of slide.
+- The servo box spans about X 35–195 (servo 75 mm aft of the stock; [3D assembly](https://sebmh.github.io/tow-boogie-v2/servo-box.html)). The VESC box sits beside it to starboard (X 150–330), so the case keeps 91 mm of slide.
 
 **Prop at 350**
 - Matches the foil.zone boats (340–400 from the transom).
@@ -154,7 +154,7 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 - Start with the case forward. Slide it aft if the bow ploughs or steers on the rocker.
 
 **Handles**
-- The bow handle sits across the deck at X 1180, so you can lift the bow square to the hull. The mid handle runs lengthwise on the channel floor at X 330, between the servo box (ends at X 240) and the battery case (rear at X 515). The VESC box is beside it to starboard, with 50+ mm finger room.
+- The bow handle sits across the deck at X 1180, so you can lift the bow square to the hull. The mid handle runs lengthwise on the channel floor at X 330, between the servo box (ends at X 195) and the battery case (rear at X 515). The VESC box is beside it to starboard, with 50+ mm finger room.
 - Lifted by both, the mid handle carries two thirds of the weight because the CG (X 598) is much closer to it. With the battery out the hull is 12.2 kg: 1.6 on the bow handle, 10.6 on the mid.
 - Bolt both through the deck/floor into a glued-in plywood pad (or into the bottom plate for the mid handle). Don't trust foam alone.
 - The mid handle sets how far aft the case can slide (91 mm). If you need more, move the handle aft (watch the finger room by the VESC box).

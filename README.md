@@ -2,7 +2,7 @@
 
 A small unmanned electric planing craft that tows a hydrofoil rider. The hull is hand-shaped from stacked 50 mm XPS foam, glassed, with plywood reinforcement plates. It has a single Flipsky 65161 pod on a 3060 aluminium-extrusion mast, a servo rudder, a removable NANUK 925 battery module in an open channel, and a separate sealed aluminium VESC box.
 
-**Live viewer: https://sebmh.github.io/tow-boogie-v2/**
+**Live viewer: https://sebmh.github.io/tow-boogie-v2/** · **Servo box & rudder trunk in 3D: https://sebmh.github.io/tow-boogie-v2/servo-box.html**
 
 ![3D view](docs/images/persp.png)
 
@@ -23,6 +23,8 @@ The viewer is one self-contained HTML page. Every dimension is a slider, and it 
   - wake depression and design checks
 
 The numbers are estimates for comparing variants, not a validated hydrodynamic model.
+
+A second page, **servo-box.html**, shows the printed servo box and rudder trunk as an assembly: exploded view, section cut, a steering slider that moves the linkage, and an order list.
 
 | | |
 |---|---|
@@ -46,7 +48,7 @@ Needs Node 22.
 ```sh
 npm install
 npm test        # geometry and physics tests
-npm run build   # → dist/tow-boogie-v2-hull-concept.html
+npm run build   # → dist/tow-boogie-v2-hull-concept.html, dist/servo-box.html
 ```
 
 Pushing to `main` runs the tests and deploys the built page to GitHub Pages.
@@ -56,7 +58,8 @@ Pushing to `main` runs the tests and deploys the built page to GitHub Pages.
 ## Layout
 
 ```
-src/       viewer: geom.js (model + physics), viewer.js (three.js), drawings.js (SVG), parts.js (BOM), wake.js, main.js (UI)
+src/       viewer: geom.js (model + physics), viewer.js (three.js), drawings.js (SVG), parts.js (BOM), wake.js, main.js (UI);
+           servobox.js (servo box layout + linkage), servobox-main.js (servo box page)
 test/      node:test suite
 tools/     screenshot helper
 docs/      notes, parts list, images

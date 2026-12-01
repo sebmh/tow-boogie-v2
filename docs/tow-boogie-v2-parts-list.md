@@ -58,13 +58,15 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | 1 | 18T metal servo horn | Spare / stronger arm | 30–80 | Buy | [AliExpress](https://www.aliexpress.com/item/1005009558512309.html) |
 | [ ] | 2 | TESCUBAL CFX5-M5 rod ends | Stainless, M5 female | 100–200 | Buy | [Kullagergrossisten](https://kullagergrossisten.se/sv/products/tescubal-cfx5-m5-ledhuvuden) |
 | [ ] | 1 | M5 A4 threaded rod + lock nuts | Push rod servo → tiller | 30–60 | Buy | [Rostfriskruv](https://rostfriskruv.se/maskinskruv/g%C3%A4ngst%C3%A5ng-mhgs-a4/m5) |
-| [ ] | 1 | Rudder stock Ø15, 316 stainless (A4) | ≈360 mm (blade 120 + hull + tiller), cut from a 1 m drawn h9 bar, EN 1.4404 | 300–550 | Buy | [Materialexperten](https://materialexperten.se/produkt/rostfri-rundstang-15-mm/) |
+| [ ] | 1 | Rudder stock Ø15, 316 stainless (A4) | ≈180 mm (30 into the fork, through the hull and box, 12 above the tiller), cut from a 1 m drawn h9 bar, EN 1.4404. Ø5.2 cross-hole for the tiller bolt | 300–550 | Buy | [Materialexperten](https://materialexperten.se/produkt/rostfri-rundstang-15-mm/) |
 | [ ] | 2 | Flanged plastic bushings, 15 mm bore | iglidur G GFM-1517-17 (Ø17 outside, 23 flange, 17 long). One in the lower tube at the bottom plate, one at the top of the trunk in the servo box. Not ball bearings: they rust and grind on sand | 60–150 | Buy | [igus](https://www.igus.co.uk/iglidur-ibh/flanged-bearings/product-details/iglidur-g-m?artnr=GFM-1517-17) |
 | [ ] | 1 | FKM radial shaft seal, 15 mm shaft + marine grease | 15×28×7 in stock. On top of the trunk inside the servo box, lip facing down. Pack it and the bore between the bushings with marine grease (keeps sand out; the lip seal does the sealing) | 100–200 | Buy | [Kullagret](https://www.kullagret.com/category/fpm-radialtatningar) |
-| [ ] | 1 | Tiller arm, 8 mm 6082 aluminium | Clamp bore Ø15 | 50–150 | Make |  |
-| [ ] | 1 | Sealed servo box, printed PETG, ≈160 × 120 × 110 | One print, floor down, no supports: servo mount, bolt-down flange and the upper trunk (top bushing + lip seal pocket) built in, so there is no trunk joint to seal. At X 80–240. White or light grey, 4–5 walls, solid; epoxy-coat inside if the bath test weeps. Lid: silicone gasket cord in a groove, A4 screws in heat-set inserts. IP68 gland for the servo lead. The servo is only IP66, so this keeps it dry if the boogie flips or submarines | 100–250 | Print |  |
+| [ ] | 1 | Tiller arm, 8 mm 6082 aluminium | 35 mm arm to the rod end (1.4 × the 25 mm horn hole), Ø15 bore, M5 cross-bolt through the stock, slit tail with an M6 pinch bolt. The tail hits the stop posts at ±38° | 50–150 | Make |  |
+| [ ] | 1 | Sealed servo box, printed PETG, ≈160 × 120 × 110 | One print, floor down, no supports: servo mount, bolt-down flange and the upper trunk (top bushing + lip seal pocket) built in, so there is no trunk joint to seal. At X 35–195, servo 75 mm aft of the stock. White or light grey, 4–5 walls, solid; epoxy-coat inside if the bath test weeps. Lid: silicone gasket cord in a groove, A4 screws in heat-set inserts. IP68 gland for the servo lead. The servo is only IP66, so this keeps it dry if the boogie flips or submarines | 100–250 | Print |  |
 | [ ] | 1 | Welded blade fork on the stock | Local welder / metal shop | 200–600 | Make |  |
-| [ ] | 1 | Lower rudder tube (printed PETG) + G10 doubler | Through the bottom plate and channel floor at X 150, bottom bushing seat at its lower end. The servo box sits on its top spigot (no seal needed there: outside the box). Bedded in epoxy | 50–150 | Print |  |
+| [ ] | 1 | Lower rudder tube (printed PETG) | Through the bottom plate and channel floor at X 150, bottom bushing seat at its lower end. The servo box sits on its top spigot (no seal needed there: outside the box). Bedded in epoxy | – | Print |  |
+| [ ] | 1 | G10 / FR4 doubler, 3 mm | 90 × 100 mm at X 115–205, bonded on top of the bottom ply around the stock hole before the ply goes in. Stops short of the tow strap | 50–150 | Buy |  |
+| [ ] | 1 set | Servo box hardware, A4 | 8× M4 × 12 + 8 M4 heat-set inserts (lid + servo), 4× M6 × 30 + bonded washers + 4 potted M6 inserts (hold-down), Ø3 silicone cord 0.6 m, PTFE washer 15 × 28 × 1.5, IP68 M12 gland, 3 mm rubber for the stop pads | 200–400 | Buy |  |
 | [ ] | 2–3 | Test blades + Ø8 carbon rods + M6 A4 | 110 × 120 mm, 20% balance. Print 2–3 to test. | 150–400 | Print |  |
 
 ## Battery module (removable case)
@@ -105,4 +107,4 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | ~20 | M6 A4 inserts / T-nuts + bolts | Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill. | 150–350 | Buy |  |
 | [ ] | 1 | Sikaflex 291i or 3M 4200 | Bedding the strap, glands, servo box and fittings | 150–250 | Buy |  |
 
-**Still to get:** ≈ 17,800–34,760 SEK (46 items). Total excluding what you have: ≈ 17,800–34,760 SEK.
+**Still to get:** ≈ 18,000–35,160 SEK (48 items). Total excluding what you have: ≈ 18,000–35,160 SEK.

@@ -19,7 +19,7 @@ A hand-shaped XPS hull, glassed, with a single Flipsky 65161 pod on an aluminium
 | --- | --- | --- |
 | Hull | 4 × 50 mm XPS, 2 layers of 200 g glass. 10 mm ply bottom plate, 12 mm ply top plate for the mast | 1300 × 580 × 200 (175 at the stern). Channel 1000 × 386, open aft, floor 50 |
 | Drive | 65161 pod on a 3060 extrusion in a printed socket, NACA 0022 printed fairing | Prop X 350, shaft 180 below. Mast X 508, cut 166 |
-| Steering | DS51150 servo, push rod and tiller inside a sealed, printed PETG servo box (servo mount and upper trunk built in). Ø15 316 stock in two iglidur bushings, FKM lip seal at the top, bore packed with marine grease; printed blade | Stock X 150, blade 110 × 120. Servo box X 80–240 |
+| Steering | DS51150 servo, push rod and tiller inside a sealed, printed PETG servo box (servo mount and upper trunk built in). Ø15 316 stock in two iglidur bushings, FKM lip seal at the top, bore packed with marine grease; printed blade | Stock X 150, blade 110 × 120. Servo box X 35–195, servo 75 mm aft of the stock ([3D](https://sebmh.github.io/tow-boogie-v2/servo-box.html)) |
 | Battery module | NANUK 925: pack, BMS, main fuse, 2 DC sockets, charge port. Lifts out | 475 × 376 × 178 (**measure**), X 515–990, slides 91 aft |
 | VESC box | IP67 aluminium: 75200 Pro V2, BREmote RX, 12 V BEC | ≈180 × 115 × 75, X 150–330, starboard of the servo |
 | Fittings | 2 T-tracks + case brackets, tow strap + eye, 2 handles, potted inserts | Tracks X 395–995 at ±100. Eye 180 aft. Handles: bow across at X 1180, mid lengthwise at X 330 |
@@ -30,7 +30,7 @@ Along the hull:
 | --- | --- |
 | −180 | Tow eye, on a strap bolted to the bottom plate (X 20–110) |
 | 0–700 | Bottom plate, flush under the hull |
-| 80–240 | Sealed servo box (servo, push rod, tiller); rudder stock at X 150 |
+| 35–195 | Sealed servo box (servo, push rod, tiller); rudder stock at X 150 |
 | 150–330 | VESC box, starboard (Y 67–182) |
 | 246–414 | Mid handle, lengthwise on the channel floor |
 | 350 | Prop (pod X 370–600) |

@@ -1,4 +1,5 @@
 import { section, topHalf, bottomHalf, bottomZ, deckZ, sampleXs, notched, jetAt, batteryCase, towBolts, towEye, riderPose, rudderInfo } from './geom.js';
+import { servoBoxSpan } from './servobox.js';
 
 const f0 = (v) => Math.round(v).toString();
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -119,7 +120,8 @@ export function sideView(p, m, W = 1000) {
   // rudder, stock, servo box
   g.rect(X(rd.te), Z(rd.zTop), X(rd.le), Z(rd.zBot), 'rudder');
   g.line(X(p.rudderX), Z(rd.zBot + 15), X(p.rudderX), Z(p.floor + 100), 'stock');
-  g.rect(X(p.rudderX - 70), Z(p.floor), X(p.rudderX + 90), Z(p.floor + 110), 'servo');
+  const sb = servoBoxSpan(p);
+  g.rect(X(sb.x0), Z(p.floor), X(sb.x1), Z(p.floor + sb.h), 'servo');
   g.text(X(p.rudderX + 10), Z(p.floor + 110) - 6, 'servo box', 'lbl-rd');
 
   // tow strap on the plate + eye
@@ -207,7 +209,8 @@ export function planView(p, m, W = 1000) {
   g.rect(X(vb.x0), Y(vb.y0), X(vb.x1), Y(vb.y1), 'vesc', 3);
   g.text(X((vb.x0 + vb.x1) / 2), Y((vb.y0 + vb.y1) / 2) + 4, 'VESC', 'lbl-vesc');
   for (const pl of sc.plugs) g.rect(X(sc.x0 - pL), Y(pl.y - 13), X(sc.x0), Y(pl.y + 13), pl.pos ? 'plug-p' : 'plug-n', 3);
-  g.rect(X(p.rudderX - 70), Y(-60), X(p.rudderX + 90), Y(60), 'servo');
+  const sbp = servoBoxSpan(p);
+  g.rect(X(sbp.x0), Y(-sbp.y), X(sbp.x1), Y(sbp.y), 'servo');
   g.circle(X(p.rudderX), Y(0), Math.max(2, (p.stockD / 2) * s), 'rudder');
   g.line(X(p.propX - 12), Y(-p.propD / 2), X(p.propX - 12), Y(p.propD / 2), 'prop', 'stroke-dasharray="4 3"');
   g.rect(X(-p.towBar), Y(-p.towW / 2), X(p.towMount), Y(p.towW / 2), 'tow-s');

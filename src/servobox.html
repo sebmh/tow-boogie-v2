@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tow Boogie V2 – servo box &amp; rudder trunk</title>
+<style>/*__CSS__*/</style>
+<style>
+#app { grid-template-columns: 300px 1fr 360px; }
+#main { position: relative; }
+#side p, #info p { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 6px 0; }
+#side p b, #info p b { color: var(--text); }
+.back { display: inline-block; margin-bottom: 8px; color: var(--accent); text-decoration: none; font-size: 12px; }
+.prints { display: grid; gap: 6px; margin: 10px 0 4px; }
+.prints div { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; background: var(--panel2); }
+.prints div b { color: #fff; }
+.prints div small { display: block; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.ctl { margin-top: 14px; }
+.ctl label.row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 8px; }
+.ctl input[type='range'] { width: 100%; }
+.ctl .btns { margin-top: 6px; }
+.ctl .btns button { padding: 2px 8px; font-size: 12px; }
+.chk { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin-top: 10px; font-size: 12px; }
+.chk label { display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+#steer-out { font-size: 12px; margin-top: 6px; color: var(--muted); }
+#steer-out b { color: #fff; }
+.num { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 3px; border-radius: 10px; font: 600 11px/1 system-ui, sans-serif; color: #10151b; background: var(--c); border: 1.5px solid #10151b; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); pointer-events: auto; cursor: default; }
+.num.dk { color: #fff; border-color: #c9d1d9; }
+.ctx-lbl { font: 10.5px/1.2 system-ui, sans-serif; white-space: nowrap; padding: 1px 5px; border-radius: 4px; background: rgba(16, 21, 27, 0.75); }
+#plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+#plist li { display: grid; grid-template-columns: 26px 1fr; gap: 6px; padding: 4px 4px; border-radius: 5px; font-size: 12px; cursor: default; }
+#plist li.hot { background: #24364f; }
+#plist li b { color: #fff; font-weight: 600; }
+#plist li small { display: block; color: var(--muted); font-size: 11px; line-height: 1.35; margin-top: 1px; }
+#info .kv { font-size: 12px; }
+#info .kv > div:nth-child(odd) { white-space: normal; }
+table.lk, table.ord { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+table.lk th, table.ord th { color: var(--muted); font-weight: 500; text-align: left; }
+table.lk td, table.lk th { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+table.lk td:nth-child(2), table.lk td:nth-child(3) { text-align: right; }
+table.lk small { color: var(--muted); }
+table.ord td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.ord td:nth-child(2), table.ord td:nth-child(3) { text-align: right; white-space: nowrap; }
+table.ord a { color: var(--accent); }
+table.ord small { color: var(--muted); }
+ol.steps { padding-left: 18px; margin: 6px 0; font-size: 12px; line-height: 1.45; color: var(--text); }
+ol.steps li { margin-bottom: 4px; }
+ul.measure { padding-left: 16px; margin: 6px 0; font-size: 12px; line-height: 1.45; }
+#tip { position: absolute; display: none; max-width: 280px; background: rgba(16, 21, 27, 0.95); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.4; color: var(--muted); pointer-events: none; z-index: 5; }
+#tip b { color: #fff; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <a class="back" href="index.html">← Hull viewer</a>
+    <h1>Servo box &amp; rudder trunk</h1>
+    <div class="sub">How the printed sealed servo box, the rudder stock and the steering linkage go together. Uses the hull values you set in the hull viewer (same browser).</div>
+    <div class="prints">
+      <div><b>Print 1 · Servo box</b><small>One PETG print, floor down, no supports. The upper rudder trunk (top bushing seat + lip-seal pocket), the servo towers and the two stop posts are part of it, so there is no trunk joint to seal.</small></div>
+      <div><b>Print 2 · Lower tube</b><small>Goes through the channel floor and bottom ply, bedded in epoxy. Holds the bottom bushing. Its spigot locates the box; that joint is outside the box, so it needs no seal.</small></div>
+    </div>
+    <p>The <b>servo</b> sits aft of the stock. Horn and tiller arm both point to starboard; one short rod runs fore-aft between them.</p>
+    <div class="ctl">
+      <label class="row" for="explode"><span>Explode</span></label>
+      <input type="range" id="explode" min="0" max="100" value="0" step="1" />
+      <div class="btns"><button data-explode="0">Assembled</button><button data-explode="0.5">Half</button><button data-explode="1">Exploded</button></div>
+      <label class="row" for="servo"><span>Steering (servo angle)</span></label>
+      <input type="range" id="servo" min="-60" max="60" value="0" step="0.5" />
+      <div class="btns"><button data-servo="L">Full port</button><button data-servo="0">Centre</button><button data-servo="R">Full stbd</button></div>
+      <div id="steer-out"></div>
+      <div class="chk">
+        <label><input type="checkbox" id="t-lid" /> Lid</label>
+        <label><input type="checkbox" id="t-see" /> See-through box</label>
+        <label><input type="checkbox" id="t-hull" /> Hull context</label>
+        <label><input type="checkbox" id="t-blade" /> Blade</label>
+        <label><input type="checkbox" id="t-labels" /> Numbers</label>
+        <label><input type="checkbox" id="t-section" /> Section cut</label>
+      </div>
+    </div>
+    <p style="margin-top:14px">Hover a part, or a row in the list, to highlight it. Section cut slices along the centreline so you can see the bushings, seal and bores.</p>
+    <p><b>Servo dimensions are approximate</b> (from listings). Measure yours when it arrives and adjust the towers before printing.</p>
+  </aside>
+
+  <main id="main">
+    <div class="pane on" style="flex:1">
+      <div id="view3d"></div>
+      <div class="toolbar">
+        <div class="seg">
+          <button data-view="persp" class="on">3D</button>
+          <button data-view="top">Top</button>
+          <button data-view="section">Section</button>
+          <button data-view="under">Under</button>
+        </div>
+      </div>
+      <div id="tip"></div>
+      <div class="hint">Drag to orbit · right-drag to pan · scroll to zoom · local origin on the stock axis, top of the channel floor</div>
+    </div>
+  </main>
+
+  <aside id="info">
+    <section><h2>Parts</h2><ol id="plist"></ol></section>
+    <section><h2>Key dimensions to design</h2><div class="kv" id="dims"></div><p>mm. x is fore-aft from the stock axis (+ to the bow), heights from the top of the channel floor.</p></section>
+    <section><h2>Linkage</h2><table class="lk" id="link"></table><p id="link-note"></p></section>
+    <section><h2>Measure your servo on arrival</h2>
+      <ul class="measure">
+        <li>Case length × width × height</li>
+        <li>Ear (mounting tab) height from the case bottom: sets the tower height</li>
+        <li>Shaft centre from the case end, and spline height above the case top</li>
+        <li>Ear hole pitch and diameter</li>
+        <li>Horn hole radius R: make the tiller arm 1.4 × R</li>
+        <li>Rod end: eye centre to the end of the thread</li>
+      </ul>
+    </section>
+    <section><h2>Assembly order</h2>
+      <ol class="steps">
+        <li>Bond the G10 doubler on top of the bottom ply around the stock hole, before the ply goes into the hull.</li>
+        <li>Bore the hull at the stock. Bed the lower tube in thickened epoxy, flange flush with the channel floor. Pot the four M6 hold-down inserts.</li>
+        <li>Press the bottom bushing into the tube from below, flange down, and the top bushing into the box trunk, flange up.</li>
+        <li>Fit the servo on the towers, gland and lead through the starboard wall. Bath-test the empty box first.</li>
+        <li>Bolt the box down on Sikaflex with bonded washers. Grease the bore, push the lip seal into its pocket, lip down.</li>
+        <li>Slide the stock up from below. PTFE washer, tiller, M5 cross-bolt, pinch the tail.</li>
+        <li>Centre the servo electrically, fit the horn pointing to starboard, fit the rod. Set the servo end points, check the tail just touches the pads.</li>
+        <li>Blade into the fork, 2× M6. Lid on with the gasket.</li>
+      </ol>
+    </section>
+    <section><h2>Order / make</h2><table class="ord"><tr><th>Item</th><th>Qty</th><th>SEK</th></tr><tbody id="order"></tbody></table></section>
+  </aside>
+</div>
+<script>/*__JS__*/</script>
+</body>
+</html>

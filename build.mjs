@@ -1,20 +1,27 @@
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const res = await build({
-  entryPoints: ['src/main.js'],
-  bundle: true,
-  format: 'iife',
-  minify: true,
-  target: 'es2020',
-  write: false,
-  legalComments: 'none',
-});
-const js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = await readFile('src/styles.css', 'utf8');
-const html = (await readFile('src/index.html', 'utf8'))
-  .replace('/*__CSS__*/', () => css)
-  .replace('/*__JS__*/', () => js);
 await mkdir('dist', { recursive: true });
-await writeFile('dist/tow-boogie-v2-hull-concept.html', html);
-console.log(`dist/tow-boogie-v2-hull-concept.html  ${(html.length / 1024).toFixed(0)} KB`);
+
+async function page(entry, shell, out) {
+  const res = await build({
+    entryPoints: [entry],
+    bundle: true,
+    format: 'iife',
+    minify: true,
+    target: 'es2020',
+    write: false,
+    legalComments: 'none',
+  });
+  const js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+  const html = (await readFile(shell, 'utf8')).replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
+  for (const f of [out].flat()) {
+    await writeFile(f, html);
+    console.log(`${f}  ${(html.length / 1024).toFixed(0)} KB`);
+  }
+}
+
+// index.html is the same hull page, so the servo-box page's back link works from dist/ too.
+await page('src/main.js', 'src/index.html', ['dist/tow-boogie-v2-hull-concept.html', 'dist/index.html']);
+await page('src/servobox-main.js', 'src/servobox.html', 'dist/servo-box.html');

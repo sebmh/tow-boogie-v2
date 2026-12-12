@@ -4,8 +4,8 @@
 
 The whole mast, fairing and pod turn about the mast axis. A NEMA 23 stepper turns them through a Dyneema capstan drive, like [Aaed Musa's capstan drive](https://www.aaedmusa.com/projects/capstandrive).
 
-- Most parts are printed in PETG.
-- Metal parts: the stock tube, the drum, the anchor pins and the motor plate.
+- Most parts are printed in PETG, including both capstan drums.
+- Nothing needs machining. The metal is bought: a Ø30 aluminium tube (mast and stock in one), shaft collars, a 10 mm flange coupling, a 608 bearing, a steel motor bracket, pins and bolts. The only metalwork is cutting the tube and drilling cross holes.
 - The same RX channel that would drive the servo drives the capstan.
 - The stern rudder and the servo box go away.
 
@@ -23,7 +23,7 @@ Numbers are the [viewer](https://sebmh.github.io/tow-boogie-v2/) defaults (2026-
   - The lateral-resistance centre of the underwater parts moves about 85 mm forward (≈ X 421 → ≈ X 506).
   - The rope's lever from the tow eye grows from ~633 mm to ~718 mm.
   - This is a rough area-weighted estimate of strut, pod and rudder; the hull is left out.
-- **The stepper holds the pod straight while the rider steers.** The cross-flow on the strut gives ~5–15 Nm at the stock. Holding torque is ~44 Nm, so it holds even at reduced current.
+- **The stepper holds the pod straight while the rider steers.** The cross-flow on the strut gives ~5–15 Nm at the stock. Holding torque is ~38 Nm, so it holds even at reduced current.
 
 ## 2. How it steers: the big unknown
 
@@ -45,7 +45,7 @@ The steering force acts at the pivot, and the pivot is also roughly where the bo
 
 ## 3. Layout: the battery case is in the way
 
-The drive head sits on the channel floor around X 420–575. The case is in the way:
+The drive sits on the channel floor from about X 320 to X 575. The case is in the way:
 
 - Its rear is at X 515, only 5 mm off the floor.
 - It slides aft to X 424.
@@ -53,99 +53,118 @@ The drive head sits on the channel floor around X 420–575. The case is in the 
 
 | Option | Change | Cost |
 |---|---|---|
-| **A. Raise the case ~35 mm (recommended)** | Case brackets 5 → 40 mm. The low part of the drive box fits under the case. | <ul><li>Battery CG +35 mm, craft CG about +18 mm.</li><li>The case stands ~75 mm above the deck (now ~40).</li><li>The 91 mm aft slide is kept, but only just: the slid-back case rear reaches X 424 and the tall box ends at X 420.</li></ul> |
-| B. Move the prop to X 290 (pivot X 448) | <ul><li>The hub front (~X 498) clears the case rear (X 515) without raising it.</li><li>The steering lever grows from 90 to 150 mm.</li></ul> | <ul><li>No aft slide.</li><li>Prop 29 cm from the stern.</li><li>A little less slingshot, but still more than the rudder version (lateral-resistance centre ≈ 446 vs 421).</li></ul> |
+| **A. Raise the case ~50 mm (recommended)** | Case brackets 5 → 55 mm. The low part of the drive box (lid ≈ Z 100) fits under the case. | <ul><li>Battery CG +50 mm, craft CG about +25 mm.</li><li>The case stands ~90 mm above the deck (now ~40).</li><li>The 91 mm aft slide is kept: the slid-back case rear (X 424) clears the motor tower (ends X ~385) by ~40 mm.</li></ul> |
+| B. Move the prop to X 290 (pivot X 448) | <ul><li>The hub and the sector's swing stay aft of X ~480, clear of the case rear (X 515) without raising it.</li><li>The steering lever grows from 90 to 150 mm.</li></ul> | <ul><li>No aft slide.</li><li>Prop 29 cm from the stern.</li><li>The VESC box moves ~25 mm aft, out of the sector's sweep.</li><li>A little less slingshot, but still more than the rudder version (lateral-resistance centre ≈ 446 vs 421).</li></ul> |
 | C. Move the case forward | Not possible | — |
 
 Other layout changes:
 
 - The servo box (X 35–195) goes away.
-- The **mid handle (X 246–414)** clashes with the tall part of the box and must move.
-- The VESC box (X 150–330) is clear.
+- The **mid handle (X 246–414)** clashes with the motor tower (X ~315–385) and must move.
+- The VESC box (X 150–330) is clear: the tower is only Y ±40 wide, and beyond Y ±67 the sector stays forward of X ~368.
 
 ```
- SIDE (port side, bow →)          X 340   381   420        508        575
-                                    ┌──────────┐
-                                    │ NEMA 23  │ tall part, top ≈ Z 200 (~20 above deck)
-                                    │ shaft ↓  │                ┌──────────── battery case (option A:
-                                    ├──Al plate┤                │              bottom ≈ Z 90)
-                                    │   drum ◎═╪══ rope ══ sector ═╗hub ──┐ low part, lid ≈ Z 83
- channel floor / 12 ply  Z 38–50 ═══╧══════════╧═════════════▓║  ║▓═════╧═══════════
-                         XPS                                 ║  ║   ▓ lip seal 80×100×10
-                         10 ply  Z 0–10 ════════════════════▒║  ║▒═══  ▒ bushings
- hull bottom  Z 0 ──────────────────────────────────────────┴╨──╨┴── flange + UHMW washer
-                                                              │3060│ fairing
-                                                    prop ◄══[ pod  ]   shaft Z −175
+ SIDE (port side, bow →)          X 320 348 377                       508           575
+                                  ┌───────┐ motor tower, top ≈ Z 240 (~55 above deck)
+                                  │NEMA 23│
+                                  │shaft ↓│                                             ┌──── battery case (option A:
+                                  ├bracket┤                                             │      bottom ≈ Z 105)
+                                  │▣ hub  │                           ┌──┐ AS5600 cap   │
+                                  │◎ drum╞╡rim━━━ sector R 150 ━━━━━━┫║  ║┣ hub+collar  │ low part, lid ≈ Z 100
+                                  │○ 608  │                           ║  ║ wire exit
+ channel floor / 12 ply  Z 38–50 ═╧═══════╧══════════════════════════▓║  ║▓════════════════════
+                         XPS                                          ║  ║   ▓ lip seal 30×42×7
+                         10 ply  Z 0–10 ═════════════════════════════▒║  ║▒════  ▒ bushings
+ hull bottom  Z 0 ───────────────────────────────────────────────────┴╨──╨┴── collar + UHMW washer
+                                                                      │Ø30│ tube = mast = stock, wires inside
+                                                         prop ◄══[  pod  ]   shaft Z −175, tube end potted
 ```
 
-## 4. Stock, bushings and seal
+## 4. Mast, stock, bushings and seal
+
+A round aluminium tube replaces the 3060 extrusion. It suits a pivot better:
+
+- The tube is the stock, so the Ø80 sleeve and filler are gone.
+- It turns in round bushings and takes a standard lip seal.
+- The phase wires run inside it.
 
 | Part | Spec |
 |---|---|
-| Stock | 6082 tube **Ø80 × 5** (ID 70), Z 0 to ~Z 80, sleeved over the top of the 3060 (diagonal 67.1). A printed PETG filler centres it and has channels for the phase wires. M6 bolts go through the tube wall into slot-8 T-nuts. |
+| Tube | 6082 aluminium **Ø30 × 3** (ID 24), one piece from the pod to ~Z 100, ~0.4 m long. <ul><li>At the 40 kgf design load (68.5 Nm at the hull bottom) the stress is ~44 MPa, against ~240 MPa yield.</li><li>The pod moves ~0.4 mm sideways under that load.</li><li>Only hand work: cut it to length and drill the cross holes.</li></ul> |
+| Fairing and pod | The NACA 0022 fairing is ~40 mm thick, so a Ø30 bore leaves ~5 mm walls. Fairing and pod adapter are printed and keyed to the tube with M5 cross bolts at the pod end, where the bending load is small. No holes in the tube near the hull. |
+| Wires | Phase wires run up inside the tube. Pot the bottom end around them (epoxy or marine sealant) so the tube stays dry inside. They leave through a grommeted side hole inside the drive box, with a service loop for ±45°. |
 | Trunk | Printed or glassed liner between the plies, epoxied. It floods below the seal, so there is no air path to the prop. |
-| Bushings | Lower bushing in the 10 mm bottom ply, upper bushing in the 12 mm top ply, ~39 mm apart. Printed PETG or turned POM, 0.1–0.2 mm clearance, giving 0.1–0.3° wobble. |
-| Bushing load | At the 40 kgf design load the mast moment is 68.5 Nm at the hull bottom. That is a ~2 kN couple, under 3 MPa on Ø80: easy for PETG or POM. |
-| Axial | A flange ring at the tube bottom (under the hull) and the sector hub on top, each on a UHMW washer, trap the stock. The fairing top sits ~3 mm below the flange. |
-| Seal | Lip seal **80×100×10** (NBR or FKM) at the top ply, lip down, greased. |
-| Top cap | <ul><li>O-ring plug.</li><li>AS5600 magnet on the axis, glued **and** mechanically captured.</li><li>Phase wires exit off-axis through a gland, with a service loop for ±45°.</li></ul> |
+| Bushings | Flanged plastic bushings, 30 mm bore, 0.1–0.2 mm clearance: one in the 10 mm bottom ply, one in the 12 mm top ply, ~39 mm apart. Print PETG ones for the first tests; buy iglidur-type ones to keep. |
+| Bushing load | Full thrust (~300 N) presses ~5 MPa into the bushings all the time, and the 40 kgf design load ~7 MPa. That is fine for bought plastic bushings. PETG can creep at that load, so check the play. |
+| Axial | A 30 mm shaft collar under the hull and the sector hub on top, each on a UHMW washer, trap the tube. |
+| Seal | Lip seal **30×42×7** (NBR or FKM) at the top ply, lip down, greased. |
+| Top cap | Printed plug in the top of the tube holding the AS5600 magnet, glued **and** mechanically captured. |
 
 ## 5. Capstan drive
 
+Both drums are printed. Metal only goes where plastic can't take the load, and all of it is bought.
+
 | | Value |
 |---|---|
-| Drum | Turned aluminium or steel, groove root Ø12. Helical groove 2.5 mm pitch, ~20–25 mm long. |
-| Rope | 2 mm Dyneema: effective drum Ø ≈ 14 (rope centre), r ≈ 7 |
-| Sector | Printed PETG, facing aft, **pitch radius 120** (rope centre), arc ±60°. Its groove follows the drum's helix: the rope lead moves ~11 mm across full travel. |
-| Ratio | 120 / 7 ≈ **17:1**. The exact value doesn't matter, because the AS5600 closes the loop. |
-| Motor axis | 127 mm aft of the stock, at X ≈ 381 (body X 352–410), shaft down |
-| Travel | ±45° = 94 mm of rope each way = ±2.1 drum turns |
-| Anchors | <ul><li>Rope **pinned to the drum** at the middle, ≥ 3 wraps each side. Dyneema is slippery (μ ≈ 0.085), so friction alone won't hold it.</li><li>One fixed pin at one sector end, an M5 screw tensioner at the other.</li></ul> |
-| Sector hub | Split clamp on the Ø80 tube plus one M6 cross bolt, for a positive drive |
+| Drum | **Printed PETG**, 100 % infill. <ul><li>Groove root Ø18, rope centre Ø20 (r 10).</li><li>Helical groove, 2.5 mm pitch, ~30 mm long: 8 turns wrapped plus ±1.9 turns of travel.</li><li>Ø30 flanges at both ends.</li></ul> |
+| Drum drive | A bought **10 mm aluminium flange coupling** (the rigid kind sold for lead screws) on the motor's Ø10 D-shaft, set screw on the flat, with Loctite. The drum's top flange bolts to it, so the plastic never drives off the D-flat. |
+| Outboard bearing | A **608 bearing** in the drum's lower flange runs on an M8 bolt standing in the box floor. The rope pulls the drum sideways with ~200–300 N, but the motor is rated for 75 N, so the bearing takes about half. |
+| Rope | 2 mm Dyneema, so the effective drum Ø is 20 (rope centre). |
+| Sector | **Printed PETG**, facing aft, **pitch radius 150** (rope centre), arc ±55°, rim ~35 mm tall. Its groove follows the drum's helix. |
+| Sector loads | Rope pressure on the rim is only ~1 MPa, so plain PETG is fine there. The load concentrates at the hub and the anchors, so the metal goes there: <ul><li>**Hub:** a bought 30 mm split shaft collar bolted into the print, plus an M6 cross bolt through the tube for a positive drive.</li><li>**Anchors:** steel pins.</li><li>**If it flexes on the bench:** screw a 30×5 aluminium flat bar under it, from the hub to each end (hacksaw and drill).</li></ul> |
+| Printing | The arc's chord is ~250 mm. That just fits a 256 mm bed; otherwise print two halves bolted at the hub. |
+| Ratio | 150 / 10 = **15:1**. The exact value doesn't matter, because the AS5600 closes the loop. |
+| Motor axis | 160 mm aft of the stock, at X ≈ 348 (body X 320–377), shaft down. A bought steel NEMA 23 bracket holds it on a printed **drum cage**. The cage also holds the M8 pin, so the two bearings line up. |
+| Travel | ±45° = 118 mm of rope each way = ±1.9 drum turns |
+| Anchors | <ul><li>Rope **pinned to the drum** at the middle, with ≥ 2 wraps each side at full lock. Dyneema is slippery (μ ≈ 0.085), so friction alone won't hold it.</li><li>One fixed pin at one sector end, an M5 screw tensioner at the other.</li></ul> |
 
 **Torque** (23HS45-4204S, run at the Tic's ~4 A):
 
-| | Motor | At the stock (×17 × 0.9) |
+| | Motor | At the stock (×15 × 0.9) |
 |---|---|---|
-| Holding | ~2.85 Nm | **~44 Nm** |
-| Running at 60°/s (motor ~170 rpm, 24 V) | ~2 Nm (estimate) | **~30 Nm** |
-| Overload | Steps skip | ~45–50 Nm, rope ≈ 400 N |
+| Holding | ~2.85 Nm | **~38 Nm** |
+| Running at 60°/s (motor 150 rpm, 24 V) | ~2 Nm (estimate) | **~27 Nm** |
+| Overload | Steps skip | ~38–42 Nm, rope ≈ 270 N |
 
-- **Rope:** use [LIROS D-Pro 2 mm](https://www.liros.com/catalog/en/d-pro-2mm-p1851/) (Dyneema SK78, 410 daN breaking load), which gives a safety factor of ~10 at 400 N.
+- **Rope:** use [LIROS D-Pro 2 mm](https://www.liros.com/catalog/en/d-pro-2mm-p1851/) (Dyneema SK78, 410 daN breaking load), which gives a safety factor of ~15 at 270 N.
   - Musa used DM20 Dyneema, which has almost no creep, but DM20 is hard to buy in 2 mm (Marlow's DM20 line starts at 2.5 mm, on 100 m spools).
   - SK78 creeps a little, so re-tension after the first hours and then each season.
-- **Overload:** the old target of ≥ 100 Nm stall is dropped. Shocks above ~50 Nm (a weed hit, grounding, the beach) make the stepper skip; they don't break the drive. The AS5600 sees the real angle and the loop drives back.
+- **Printed drum:** at full load the first wrap presses ~13 MPa into the groove. PETG takes that, but the grooves bed in a little, which is one more reason for the first re-tension.
+- **Overload:** shocks above ~40 Nm (a weed hit, grounding, the beach) make the stepper skip; they don't break the drive. The AS5600 sees the real angle and the loop drives back.
 - **Not self-locking.** With the power off the pod back-drives, and because the prop is 158 mm aft of the axis it trails straight. That is a safe failure.
+- **If the motor bearing suffers** (noise or play after the bench test), put the drum on its own 10 mm shaft in two bearings, with a jaw coupling to the motor. The tower grows ~40 mm.
 
 ```
  TOP (aft ←  → bow)
-        ┌────────────┬──────────────────────────────┐ Y ≈ +125
-        │            │    fixed pin ●─╮             │
-        │  ┌───────┐ │                 ╲             │
-        │  │NEMA 23│ │   sector R 120   ╲            │
-        │  │   ◎ ══╪═╪══ rope on arc ═)  ⊙ stock X 508
-        │  │ drum  │ │                  ╱            │
-        │  └───────┘ │                 ╱             │
-        │            │   tensioner ●─╯              │
-        └────────────┴──────────────────────────────┘ Y ≈ −125 (sector ends swing out at full lock)
-        X 340  381   420                            575
+        ┌──────┬────────────────────────────────────────────┐ Y ≈ +170 (sector ends swing out at full lock)
+        │      │        fixed pin ●─╮                       │
+        │┌────┐│                     ╲                      │
+        ││ N23││   sector R 150        ╲                    │
+        ││ ◎ ═╪╪═══ rope on arc ═════)  ⊙ stock X 508       │
+        ││drum││                       ╱                    │
+        │└────┘│                     ╱                      │
+        │      │       tensioner ●─╯                        │
+        └──────┴────────────────────────────────────────────┘ Y ≈ −170
+     X 320  348  385                                       575
 ```
 
 ## 6. Drive box
 
-- **Printed PETG, one piece, stepped.**
-  - Low part: X ~420–575, Z 50–83, over the hub and sector.
-  - Tall part: X ~340–420, top ≈ Z 200, over the motor.
-  - Width about Y ±125.
+- **Printed PETG, stepped.**
+  - Low part: X ~330–575, Z 50–100, over the sector and the hub. It widens to Y ±170 at the front, where the sector ends swing out (the channel is ±193).
+  - Motor tower: X ~315–385, Y ±40, top ≈ Z 240 (~55 mm above the deck).
 - **Fixing and sealing:**
   - Bolted through the top ply into potted inserts.
   - The lid closes on a gasket with heat-set inserts.
   - Splash-proof like the servo box; it is not meant to stay sealed under water.
 - **Inside:**
-  - The motor hangs shaft-down from a 5–6 mm **aluminium plate**, which also spreads heat.
+  - The drum cage bolts through the box floor into the deck.
   - The Tic, the micro, the AS5600 and the DC/DC sit beside the motor.
 - **Glands:** RC lead, 24 V in, phase wires out to the VESC box.
-- **Heat:** at full current the motor makes roughly 25–30 W (estimate). Drop to ~1.5–2 A when it is on target (~22 Nm holding, still above the cross-flow load). Check the motor case temperature in the first runs.
+- **Heat:**
+  - At full current the motor makes roughly 25–30 W (estimate).
+  - Drop to ~2 A when it is on target (~18 Nm holding, still above the cross-flow load).
+  - PETG softens from ~70 °C and the shaft carries heat into the drum. If the motor case runs above ~60 °C in the first runs, print the drum and the cage in ASA.
 
 ## 7. Electronics and control
 
@@ -173,10 +192,10 @@ limit switches ±43° ──► Tic limit inputs        rubber hard stops ±47°
 
 About **+1.5 kg** over the rudder version:
 
-- motor 1.4, tube 0.5, box and sector 0.5, electronics 0.2;
-- minus ~1.0 for the rudder and servo box.
+- motor 1.6, box + drum + sector + cage + bracket 0.8, electronics 0.2, Ø30 tube 0.3;
+- minus ~1.0 for the rudder and servo box, and ~0.4 for the 3060 mast.
 
-LCG stays ≈ 598–599. Option A raises the craft CG by ~18 mm.
+LCG stays ≈ 596–598. Option A raises the craft CG by ~25 mm.
 
 ## 9. First tests (in this order)
 
@@ -186,9 +205,10 @@ LCG stays ≈ 598–599. Option A raises the craft CG by ~18 mm.
    - **Solo runs at fixed angles:** how big is the turning circle, how much does it crab, does it trip on a chine or heel?
    - **Pin pulled at low speed:** does the pod trail straight?
 2. **Bench capstan.**
-   - Mount the motor, drum and sector on a plank and run the Tic in RC-position mode.
-   - Measure the skip torque with a luggage scale on a 0.5 m arm (target ~45–50 Nm).
+   - Mount the drum cage, motor and sector on a plank and run the Tic in RC-position mode.
+   - Measure the skip torque with a luggage scale on a 0.5 m arm (target ~38–42 Nm).
    - Check that the rope doesn't walk off the grooves.
+   - Run a few hundred full sweeps, then check the rope tension, the drum grooves and the motor bearing.
 3. **Closed loop on the bench.**
    - Micro and AS5600.
    - Failsafe tests: pull the RC lead, remove the magnet, cut the 24 V.
@@ -203,12 +223,12 @@ LCG stays ≈ 598–599. Option A raises the craft CG by ~18 mm.
 | Micro (Arduino Nano / RP2040), AS5600 board + diametric magnet | 150–350 |
 | 24 V DC/DC (Mean Well DDR-60L-24), 3 A fuse + holder | 550–900 |
 | 2 sealed microswitches, rubber stops | 100–150 |
-| 6082 tube Ø80×5 (~150 mm), flange ring, UHMW washers | 200–400 |
-| Lip seal 80×100×10, bushings (printed, or POM to turn) | 100–450 |
-| Drum (turned), anchor pins, M5 tensioner | 100–300 |
+| 6082 tube Ø30×3 (~0.4 m), 30 mm shaft collars (one split), UHMW washers | 150–350 |
+| Lip seal 30×42×7, two 30 mm flanged bushings (printed first, bought later) | 100–300 |
+| 10 mm aluminium flange coupling, 608 bearing, M8 pin, anchor pins, M5 tensioner | 100–250 |
 | 2 mm Dyneema (~5 m) | 100–200 |
-| Aluminium motor plate, PETG (box, sector, filler, liner, index plate), glands, O-rings, inserts, wire | 450–700 |
-| **Total** | **~2,750–4,450** |
+| Steel NEMA 23 bracket, PETG (box, drum cage, drum, sector, fairing, pod adapter, liner, index plate), glands, O-rings, inserts, wire | 450–700 |
+| **Total** | **~2,700–4,200** |
 
 - **It replaces the rudder parts:** servos, linkage, BEC, stock, bushings, seal, servo box, fork and test blades. That is ~2,050–4,750 of the rudder's [2,250–5,150](tow-boogie-v2-rudder-steering.md#8-cost-sek-extra-over-the-current-setup), so **the two cost about the same**.
 - **Comparison:** the older worm-gear pivot came to 3,500–6,000.
@@ -217,7 +237,8 @@ LCG stays ≈ 598–599. Option A raises the craft CG by ~18 mm.
 ## 11. Open decisions
 
 - **Rudder vs. capstan pivot:** decide after the pinned-pod test.
-- **Layout:** option A (raise the case) or B (prop at X 290).
+- **Layout:** option A (raise the case ~50 mm) or B (prop at X 290).
+- **Drum support:** on the motor shaft with the outboard 608 (planned), or on its own shaft with a jaw coupling if the bench test shows trouble.
 - **Rope:** SK78 with re-tensioning, or a DM20 source.
 - **Mid handle:** where it goes once it is moved.
 - **Electronics:** whether the DC/DC sits in the drive box or the VESC box (the VESC box is tight).
@@ -226,4 +247,5 @@ LCG stays ≈ 598–599. Option A raises the craft CG by ~18 mm.
 
 - Aaed Musa, [Capstan Drive](https://www.aaedmusa.com/projects/capstandrive): 8.55:1 with helical grooves on both drums; the ratio uses rope-centre diameters.
 - Aaed Musa, [CARA](https://www.aaedmusa.com/projects/cara): 2 mm Dyneema DM20, "essentially zero creep"; an exact 8:1 found by adjusting the big drum's OD.
+- StepperOnline [23HS45-4204S](https://www.omc-stepperonline.com/nema-23-bipolar-3nm-425oz-in-4-2a-57x57x114mm-4-wires-stepper-motor-cnc-23hs45-4204s): Ø10 shaft, 24 mm long with a 20 mm D-cut. StepperOnline's 23HS45 datasheets give 75 N max dynamic radial load at 20 mm from the flange.
 - [Pololu Tic 36v4](https://www.pololu.com/product/3140): 8–50 V, ~4 A per phase without a heatsink; RC, I²C, serial and STEP/DIR inputs; limit switch inputs; Arduino library.

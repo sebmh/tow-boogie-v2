@@ -38,7 +38,7 @@ A second page, **servo-box.html**, shows the printed servo box and rudder trunk 
 - [Hull concept note](docs/tow-boogie-v2-hull-concept.md): the dimensions, the reasoning behind them, and the results at the defaults
 - [Parts list](docs/tow-boogie-v2-parts-list.md): a snapshot of the Parts tab at the default settings
 - [Design decisions](docs/tow-boogie-v2-design-decisions.md)
-- [Rudder steering](docs/tow-boogie-v2-rudder-steering.md) and [pivoting pod steering](docs/tow-boogie-v2-pivot-steering.md)
+- [Rudder steering](docs/tow-boogie-v2-rudder-steering.md), with alternatives: the [capstan-driven pivoting pod](docs/tow-boogie-v2-capstan-pivot.md) and the older [worm-gear pivoting pod](docs/tow-boogie-v2-pivot-steering.md)
 - [Old shopping list](docs/tow-boogie-v2-shopping-list.md) (superseded)
 
 ## Build

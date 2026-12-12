@@ -1,5 +1,7 @@
 # Tow Boogie V2: single motor with a pivoting pod (concept)
 
+> **Drive superseded:** see the [capstan-driven pivoting pod](tow-boogie-v2-capstan-pivot.md) (stepper plus Dyneema capstan, pivot at the mast). This note stays as background for the requirements and the Zerotow reference.
+
 The 65161 motor, the 75200 VESC and the existing battery box are reused. The whole strut and pod rotate about a vertical shaft (the stock), driven by a sealed gearmotor on deck.
 
 ## 1. Requirements

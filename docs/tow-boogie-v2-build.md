@@ -6,6 +6,7 @@ The short version of what to build. Dimensions are the [viewer](https://sebmh.gi
 - Everything to buy, make and print: [Parts list](tow-boogie-v2-parts-list.md)
 - Battery, VESC box, connectors, fuse, pre-charge: [Electrical note](tow-boogie-v2-electrical.md)
 - Rudder details: [Rudder steering](tow-boogie-v2-rudder-steering.md)
+- Steering alternative: [Capstan-driven pivoting pod](tow-boogie-v2-capstan-pivot.md)
 
 ## The craft
 
@@ -50,6 +51,7 @@ Along the hull:
 | Battery and VESC in separate boxes | Passive cooling through the aluminium box | Pre-charge method |
 | Main fuse in the battery module | Rudder steering, DS51150 servo in a sealed box | Battery retention (≥100 kgf) |
 | External VESC/RX box | 3060 mast in a printed socket; prop 350 from the stern, 180 deep | VESC enclosure model; charge connector |
+| | | Rudder vs [capstan pivot](tow-boogie-v2-capstan-pivot.md): do the pinned-pod test first |
 
 ## Things the viewer flagged
 

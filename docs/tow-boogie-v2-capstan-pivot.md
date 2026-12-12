@@ -40,37 +40,45 @@ The steering force acts at the pivot, and the pivot is also roughly where the bo
   - The rope and the hull then bring the nose round.
   - A stern rudder swings the nose about the strut instead.
 - **Spin turns from standstill will be weak.**
-- **Moving the pivot aft adds authority but weakens the slingshot.** This is the same trade-off as with the puller pod. Option B below (pivot at X 448) gives a 150 mm lever.
+- **Moving the pivot aft adds authority but weakens the slingshot.** This is the same trade-off as with the puller pod. Moving it ~60 mm aft (pivot X 448, section 3) gives a 150 mm lever.
 - **I can't predict the feel or the turning circle from these numbers.** Settle it with the pinned-pod test (section 9) before building the capstan.
 
-## 3. Layout: the battery case is in the way
+## 3. Layout: keep the drive area clear
 
-The drive sits on the channel floor from about X 320 to X 575. The case is in the way:
+Nothing sits over the drive or the mast. Measured from the pivot (the mast axis), the drive needs:
 
-- Its rear is at X 515, only 5 mm off the floor.
-- It slides aft to X 424.
-- It **can't move forward**: its front is already at X 990 and the channel wall there is only 32 mm.
+- **Aft:** the motor tower, to ~190 mm behind the pivot. It is Y ±40 wide and stands ~55 mm above the deck.
+- **Forward:** ~70 mm ahead of the pivot, for the hub, the sector's swing and the box wall.
+- **Width:** up to Y ±170 over the front ~150 mm, where the sector ends swing out.
+- **Low part:** ~50 mm above the channel floor.
 
-| Option | Change | Cost |
+**The battery case has to fit ahead of that zone.** With today's viewer numbers it doesn't quite:
+
+- The NANUK 925 is 475 mm long. Starting ~70 mm ahead of the pivot (X ~580), its front would reach X ~1055.
+- That is ~65 mm past X 990, where the bow channel wall gets too thin (32 mm).
+
+Ways out, when the layout is redone:
+
+| Option | Gains | Costs |
 |---|---|---|
-| **A. Raise the case ~50 mm (recommended)** | Case brackets 5 → 55 mm. The low part of the drive box (lid ≈ Z 100) fits under the case. | <ul><li>Battery CG +50 mm, craft CG about +25 mm.</li><li>The case stands ~90 mm above the deck (now ~40).</li><li>The 91 mm aft slide is kept: the slid-back case rear (X 424) clears the motor tower (ends X ~385) by ~40 mm.</li></ul> |
-| B. Move the prop to X 290 (pivot X 448) | <ul><li>The hub and the sector's swing stay aft of X ~480, clear of the case rear (X 515) without raising it.</li><li>The steering lever grows from 90 to 150 mm.</li></ul> | <ul><li>No aft slide.</li><li>Prop 29 cm from the stern.</li><li>The VESC box moves ~25 mm aft, out of the sector's sweep.</li><li>A little less slingshot, but still more than the rudder version (lateral-resistance centre ≈ 446 vs 421).</li></ul> |
-| C. Move the case forward | Not possible | — |
+| **Move the pivot ~60 mm aft** (prop ~29 cm from the stern, pivot X 448) | <ul><li>The case fits ahead of the drive (rear X ~518, front X ~993).</li><li>The steering lever grows from 90 to 150 mm.</li></ul> | <ul><li>The case can't slide aft for trim any more.</li><li>The VESC box moves ~25 mm aft, out of the sector's sweep.</li><li>A little less slingshot, but still more than the rudder version (lateral-resistance centre ≈ 446 vs 421).</li></ul> |
+| A shorter battery case | Keeps the pivot at X 508 | A new case or pack layout |
+| A longer bow channel | Keeps the pivot and the case | Thinner bow walls, or a wider bow |
 
 Other layout changes:
 
 - The servo box (X 35–195) goes away.
 - The **mid handle (X 246–414)** clashes with the motor tower (X ~315–385) and must move.
-- The VESC box (X 150–330) is clear: the tower is only Y ±40 wide, and beyond Y ±67 the sector stays forward of X ~368.
+- The VESC box (X 150–330) is clear with the pivot at X 508: the tower is only Y ±40 wide, and beyond Y ±67 the sector stays forward of X ~368.
 
 ```
  SIDE (port side, bow →)          X 320 348 377                       508           575
                                   ┌───────┐ motor tower, top ≈ Z 240 (~55 above deck)
                                   │NEMA 23│
-                                  │shaft ↓│                                             ┌──── battery case (option A:
-                                  ├bracket┤                                             │      bottom ≈ Z 105)
-                                  │▣ hub  │                           ┌──┐ AS5600 cap   │
-                                  │◎ drum╞╡rim━━━ sector R 150 ━━━━━━┫║  ║┣ hub+collar  │ low part, lid ≈ Z 100
+                                  │shaft ↓│
+                                  ├bracket┤
+                                  │▣ hub  │                           ┌──┐ AS5600 cap
+                                  │◎ drum╞╡rim━━━ sector R 150 ━━━━━━┫║  ║┣ hub+collar   low part, lid ≈ Z 100
                                   │○ 608  │                           ║  ║ wire exit
  channel floor / 12 ply  Z 38–50 ═╧═══════╧══════════════════════════▓║  ║▓════════════════════
                          XPS                                          ║  ║   ▓ lip seal 30×42×7
@@ -102,6 +110,8 @@ A round aluminium tube replaces the 3060 extrusion. It suits a pivot better:
 
 ## 5. Capstan drive
 
+A capstan is a reduction gear that uses a wrapped rope instead of teeth. The ratio is the sector radius over the drum radius. It has no backlash and is quiet, but it isn't self-locking.
+
 Both drums are printed. Metal only goes where plastic can't take the load, and all of it is bought.
 
 | | Value |
@@ -132,6 +142,10 @@ Both drums are printed. Metal only goes where plastic can't take the load, and a
 - **Printed drum:** at full load the first wrap presses ~13 MPa into the groove. PETG takes that, but the grooves bed in a little, which is one more reason for the first re-tension.
 - **Overload:** shocks above ~40 Nm (a weed hit, grounding, the beach) make the stepper skip; they don't break the drive. The AS5600 sees the real angle and the loop drives back.
 - **Not self-locking.** With the power off the pod back-drives, and because the prop is 158 mm aft of the axis it trails straight. That is a safe failure.
+- **Holding straight under load.**
+  - Side pushes on the mast and pod try to bend the tube. The bushings take that, not the rope.
+  - Only twist reaches the capstan: a side force acting ahead of or behind the axis. That is ~5–15 Nm in normal running, against ~38 Nm holding.
+  - The pod gives a little before the motor resists: well under 0.5° even at full holding torque (stepper wind-up ÷ 15, plus rope stretch). The loop trims that out.
 - **If the motor bearing suffers** (noise or play after the bench test), put the drum on its own 10 mm shaft in two bearings, with a jaw coupling to the motor. The tower grows ~40 mm.
 
 ```
@@ -195,7 +209,7 @@ About **+1.5 kg** over the rudder version:
 - motor 1.6, box + drum + sector + cage + bracket 0.8, electronics 0.2, Ø30 tube 0.3;
 - minus ~1.0 for the rudder and servo box, and ~0.4 for the 3060 mast.
 
-LCG stays ≈ 596–598. Option A raises the craft CG by ~25 mm.
+LCG stays ≈ 596–598 with the pivot at X 508.
 
 ## 9. First tests (in this order)
 
@@ -237,7 +251,7 @@ LCG stays ≈ 596–598. Option A raises the craft CG by ~25 mm.
 ## 11. Open decisions
 
 - **Rudder vs. capstan pivot:** decide after the pinned-pod test.
-- **Layout:** option A (raise the case ~50 mm) or B (prop at X 290).
+- **Layout:** where the battery case goes: pivot ~60 mm aft, a shorter case, or a longer bow channel.
 - **Drum support:** on the motor shaft with the outboard 608 (planned), or on its own shaft with a jaw coupling if the bench test shows trouble.
 - **Rope:** SK78 with re-tensioning, or a DM20 source.
 - **Mid handle:** where it goes once it is moved.

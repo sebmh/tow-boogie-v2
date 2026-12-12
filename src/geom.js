@@ -25,9 +25,13 @@ export const DEFAULTS = {
   // Motor pod (Flipsky 65161) and prop
   propX: 350, propD: 150, shaftDepth: 180, podLen: 230, podD: 74, thrustDeg: 2,
   // Motor mast: aluminium extrusion (profile code 3030 / 3060 / 4040, long side fore-aft) in a printed NACA fairing.
-  // Top end slides into a printed socket glued in the hull and bolts down through a recessed top ply plate.
+  // Top end slides into a printed cassette in the mast well and bolts down through the cassette top.
   mastProfile: 3060, mastOnPod: 60, fairingTC: 22, fairingWall: 2, fairingGap: 0.5, cableD: 16, podAdapterT: 10,
   topPlateW: 160, topPlateL: 220, topPlateT: 12, socketWall: 3, mastDesignKgf: 40,
+  // Mast well: rectangular pocket through both plies, lined with 3 mm of thickened epoxy. A printed cassette fills it,
+  // its flange flush in a rebate in the top ply, so the mast mount can be swapped: straight (rudder build), angled
+  // test cassettes (pinned-pod test) or a Ø30 tube in bushings (capstan pod). insertDeg = the cassette shown.
+  wellL: 100, wellW: 85, wellFlange: 12, wellFlangeT: 5, insertDeg: 0,
   // Prop jet modelled as a cone from the prop disk (half-angle of the wash edge)
   jetSpread: 5,
   // Rudder
@@ -324,7 +328,8 @@ export function massItems(p, m) {
     { name: 'Battery module (case + pack)', kg: p.mBattery, x: p.boxFront - p.boxL / 2, z: p.floor + p.bracket + 0.45 * p.boxH, battery: true },
     { name: 'Motor pod + prop', kg: p.mPod, x: p.propX + 20 + p.podLen / 2, z: -0.85 * p.shaftDepth },
     { name: 'Mast extrusion', kg: mt.extKg, x: mt.x, z: (mt.top - p.topPlateT + mt.extBot) / 2 },
-    { name: 'Printed fairing + socket', kg: (mt.fairing.grams + mt.socketGrams + mt.adapterGrams) / 1000, x: mt.fairing.mid, z: mt.bot - mt.span / 2 },
+    { name: 'Printed fairing + pod adapter', kg: (mt.fairing.grams + mt.adapterGrams) / 1000, x: mt.fairing.mid, z: mt.bot - mt.span / 2 },
+    { name: 'Mast cassette (printed)', kg: mt.socketGrams / 1000, x: mt.well.cx, z: (mt.bot + mt.top) / 2 },
     { name: 'Top ply plate', kg: mt.topKg, x: mt.x, z: mt.top - p.topPlateT / 2 },
     { name: 'VESC box + DC leads', kg: p.mVesc, x: p.vescX, z: vescBox(p).z0 + p.vescH / 2 },
     { name: 'Rudder + servo', kg: p.mRudder, x: p.rudderX, z: p.floor + 20 },
@@ -372,7 +377,7 @@ export const appendageDrag = (p, V) => appendageParts(p, V).total;
 // Mast centre X: a share of the pod length from the pod's aft end (pod runs propX + 20 → + podLen).
 export const strutX = (p) => p.propX + 20 + (p.mastOnPod / 100) * p.podLen;
 
-// ---------- Motor mast: extrusion + printed fairing + socket ----------
+// ---------- Motor mast: extrusion + printed fairing + cassette in the mast well ----------
 // a = size fore-aft, b = across (mm). Ia: bending from fore-aft loads (thrust), Ib: from side loads (mm⁴).
 // myaluprofil.de slot 8 B-type data (3030, 3060); 4040 is typical catalogue data (check your supplier).
 export const PROFILES = {
@@ -383,6 +388,38 @@ export const PROFILES = {
 export const profileOf = (p) => PROFILES[p.mastProfile] || PROFILES[3060];
 const ALU = { E: 69000, yield: 110 }; // 6060/6063, conservative proof stress (MPa)
 const PETG = 1.27e-3; // g/mm³
+export const WELL_TEST_DEG = 30; // steepest angled test cassette the well must take
+export const WELL_LINER = 3; // thickened-epoxy liner, cut the hole this much oversize all round
+
+// Pocket in the cassette: the extrusion plus the cable channel aft of it, turned by deg about the mast axis.
+// Returns hull-frame outlines (x, y) of the extrusion and the channel, and the bolt positions.
+export function cassettePocket(p, deg = p.insertDeg || 0) {
+  const pr = profileOf(p), x = strutX(p), sw = p.socketWall, a = rad(deg), c = Math.cos(a), s = Math.sin(a);
+  const T = ([u, v]) => [x + u * c - v * s, u * s + v * c];
+  const rect = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(T);
+  const hc = p.cableD / 2, cu = -pr.a / 2 - sw - hc;
+  return {
+    ext: rect(-pr.a / 2, pr.a / 2, -pr.b / 2, pr.b / 2),
+    chan: p.cableD > 0 ? rect(cu - hc, cu + hc, -hc, hc) : null,
+    chanC: T([cu, 0]),
+    bores: (pr.bores === 2 ? [-pr.a / 4, pr.a / 4] : [0]).map((u) => T([u, 0])),
+    deg,
+  };
+}
+
+function wellOf(p) {
+  const pr = profileOf(p), x = strutX(p), u0 = -pr.a / 2 - (p.cableD > 0 ? p.socketWall + p.cableD : 0);
+  const cx = x + (u0 + pr.a / 2) / 2, L = p.wellL, W = p.wellW;
+  // smallest cassette wall around the pocket at a given angle
+  const wall = (deg) => {
+    const q = cassettePocket(p, deg), pts = [...q.ext, ...(q.chan || [])];
+    return Math.min(...pts.map(([px, py]) => Math.min(L / 2 - Math.abs(px - cx), W / 2 - Math.abs(py))));
+  };
+  return {
+    cx, L, W, x0: cx - L / 2, x1: cx + L / 2, y0: -W / 2, y1: W / 2, f: p.wellFlange, ft: p.wellFlangeT,
+    cutL: L + 2 * WELL_LINER, cutW: W + 2 * WELL_LINER, wall0: wall(0), wallTest: wall(WELL_TEST_DEG), wallShown: wall(p.insertDeg || 0),
+  };
+}
 
 // NACA 00xx half-thickness at x (0 = leading edge) for chord c and thickness ratio t.
 export function nacaHalf(x, c, t) {
@@ -452,9 +489,12 @@ export function mastInfo(p) {
     grams: fGrams, propClear: te - (p.propX + 20), win, hb, duct,
   };
 
-  // socket: printed sleeve around the profile + cable channel aft of it, glued into the hull
+  // pocket in the cassette: the profile + cable channel aft of it (walls sw)
   const sw = p.socketWall, sockA = pr.a + 2 * sw + (p.cableD > 0 ? p.cableD + sw : 0), sockB = Math.max(pr.b, p.cableD) + 2 * sw;
-  const socketGrams = PETG * Math.max(0, sockA * sockB - pr.a * pr.b - (p.cableD > 0 ? (Math.PI * p.cableD ** 2) / 4 : 0)) * socket * 0.8;
+  // cassette: solid-ish printed block filling the well, flange flush in the top ply rebate
+  const well = wellOf(p), pocketA = pr.a * pr.b + (p.cableD > 0 ? (Math.PI * p.cableD ** 2) / 4 : 0);
+  const flangeRing = (well.L + 2 * well.f) * (well.W + 2 * well.f) - well.L * well.W;
+  const socketGrams = PETG * 0.6 * Math.max(0, well.L * well.W * depth + flangeRing * well.ft - pocketA * socket);
   const adapterGrams = PETG * (pr.a + 30) * (pr.b + 30) * p.podAdapterT * 0.6;
 
   // loads: design force F fore-aft at the shaft (thrust / snag), 50 % of it sideways
@@ -462,20 +502,24 @@ export function mastInfo(p) {
   const Wa = pr.Ia / (pr.a / 2), Wb = pr.Ib / (pr.b / 2);
   const sigma = (M * 1000) / Wa, sigmaSide = (0.5 * M * 1000) / Wb;
   const defl = (F * arm ** 3) / (3 * ALU.E * pr.Ia), deflSide = (0.5 * F * arm ** 3) / (3 * ALU.E * pr.Ib);
-  // The hull holds the extrusion at two points: the top ply (bolts) and the bottom ply (socket). Couple force:
+  // The hull holds the cassette at two levels: the top ply and the bottom ply (well walls). Couple force:
   const lever = Math.max(5, top - p.topPlateT / 2 - (bot + p.plateT / 2));
   const couple = (M * 1000) / lever, bolts = pr.bores, boltD = 8;
-  const bearBottom = (couple + F) / ((pr.b + 2 * sw) * p.plateT), bearTop = couple / (bolts * boltD * p.topPlateT);
+  // The extrusion bears on the printed cassette (the weak link); the cassette spreads it over the well walls.
+  const bearBottom = (couple + F) / (pr.b * p.plateT), bearTop = couple / (pr.b * p.topPlateT);
+  const bearWell = (couple + F) / (well.W * p.plateT);
   const shearTop = couple / (p.topPlateW * p.topPlateL); // top ply into the foam / skin (MPa)
-  const boltLen = Math.ceil((p.topPlateT + 16) / 5) * 5;
-  const topVol = p.topPlateW * p.topPlateL * p.topPlateT;
+  // low-head cap screws in counterbores in the cassette top, into the extrusion bores
+  const cbore = Math.min(7, p.topPlateT / 2), boltLen = Math.ceil((p.topPlateT - cbore + 16) / 5) * 5;
+  const rebate = Math.min(p.topPlateT - 2, well.ft + 1);
+  const topVol = p.topPlateW * p.topPlateL * p.topPlateT - (well.L + 2 * well.f) * (well.W + 2 * well.f) * rebate - well.cutL * well.cutW * (p.topPlateT - rebate);
   return {
     pr, x, top, bot, depth, socket, below, cut, extBot, span, podTop, shaftZ,
     ductX: p.cableD > 0 ? x + pr.a / 2 + 2 * sw - sockA + p.cableD / 2 : x,
     extKg: (cut / 1000) * pr.kgm, topVol, topKg: (topVol * p.plateDensity) / 1e9,
-    fairing, sockA, sockB, socketGrams, adapterGrams,
+    fairing, sockA, sockB, socketGrams, adapterGrams, well, rebate, cbore,
     F, M, sigma, sigmaSide, sf: ALU.yield / sigma, sfSide: ALU.yield / sigmaSide, defl, deflSide,
-    lever, couple, bearBottom, bearTop, shearTop, bolts, boltD, boltLen,
+    lever, couple, bearBottom, bearTop, bearWell, shearTop, bolts, boltD, boltLen,
     plate: { x0: x - p.topPlateL / 2, x1: x + p.topPlateL / 2, z0: top - p.topPlateT, z1: top },
   };
 }
@@ -855,13 +899,18 @@ function warnings(p, m) {
   const mt = m.mast, f = mt.fairing, pr = mt.pr, nm = `${p.mastProfile}`;
   if (!f.ok) w.push(`Can't fit a ${p.fairingTC}% fairing around the ${nm} profile: raise the fairing thickness.`);
   else if (f.propClear < 5) w.push(`Mast fairing (chord ${f.c.toFixed(0)}) runs back to X ${f.te.toFixed(0)}, into the prop (pod aft end X ${p.propX + 20}). Move the mast forward on the pod, use a slimmer profile or a thicker t/c.`);
-  if (mt.socket < 25) w.push(`Mast socket is only ${mt.socket.toFixed(0)} mm deep (hull ${mt.depth.toFixed(0)} mm at the mast − ${p.topPlateT} mm top ply). Raise the floor there.`);
-  else if (mt.socket < 1.5 * pr.a) w.push(`Mast socket is ${mt.socket.toFixed(0)} mm deep (hull only ${mt.depth.toFixed(0)} mm at the mast), so the two plies take a ${(mt.couple / 1000).toFixed(1)} kN couple. Fine if both plies are bonded and glassed in${mt.depth < 100 ? '; a 100 mm floor there halves it' : ''} (info).`);
-  if (mt.bearBottom > 15) w.push(`Bottom ply bearing at the mast is ${mt.bearBottom.toFixed(0)} MPa: thicken the bottom plate or deepen the socket.`);
-  if (mt.bearTop > 20) w.push(`Top ply bolt bearing is ${mt.bearTop.toFixed(0)} MPa (${mt.bolts}× M8 in ${p.topPlateT} mm ply): use a thicker top plate or a 2-bolt profile.`);
+  if (mt.socket < 25) w.push(`Mast sits only ${mt.socket.toFixed(0)} mm into the cassette (hull ${mt.depth.toFixed(0)} mm at the mast − ${p.topPlateT} mm top). Raise the floor there.`);
+  else if (mt.socket < 1.5 * pr.a) w.push(`Mast sits ${mt.socket.toFixed(0)} mm into the cassette (hull only ${mt.depth.toFixed(0)} mm at the mast), so the two plies take a ${(mt.couple / 1000).toFixed(1)} kN couple. Fine if both plies are bonded and glassed in and the cassette fits tight${mt.depth < 100 ? '; a 100 mm floor there halves it' : ''} (info).`);
+  const wl = mt.well;
+  if (wl.wall0 < 4) w.push(`Mast well (${wl.L} × ${wl.W}) is too small for the straight cassette: ${wl.wall0.toFixed(1)} mm wall. Enlarge the well.`);
+  else if (wl.wallTest < 4) w.push(`Mast well (${wl.L} × ${wl.W}) leaves only ${wl.wallTest.toFixed(1)} mm of cassette wall at the ${WELL_TEST_DEG}° test angle. Enlarge the well to at least ${Math.ceil(wl.L + 2 * (4 - wl.wallTest))} × ${Math.ceil(wl.W + 2 * (4 - wl.wallTest))}.`);
+  if (wl.wallShown < 0) w.push(`The ${p.insertDeg}° cassette doesn't fit the well.`);
+  if (p.topPlateL < wl.L + 2 * wl.f + 40 || p.topPlateW < wl.W + 2 * wl.f + 30) w.push(`Top ply (${p.topPlateL} × ${p.topPlateW}) leaves a thin rim around the cassette flange (${wl.L + 2 * wl.f} × ${wl.W + 2 * wl.f}).`);
+  if (mt.bearBottom > 15) w.push(`The extrusion bears ${mt.bearBottom.toFixed(0)} MPa on the printed cassette at the bottom ply: thicken the bottom plate or deepen the floor.`);
+  if (mt.bearTop > 15) w.push(`The extrusion bears ${mt.bearTop.toFixed(0)} MPa on the printed cassette under the top ply: use a thicker top plate.`);
   if (mt.sf < 2) w.push(`Mast extrusion stress ${mt.sigma.toFixed(0)} MPa at ${p.mastDesignKgf} kgf (safety ${mt.sf.toFixed(1)}): use a stiffer profile.`);
-  if (p.plateLen < mt.x + mt.sockA / 2 + 50) w.push(`Bottom plate should run at least 50 mm past the mast socket (to X ${(mt.x + mt.sockA / 2 + 50).toFixed(0)}).`);
-  if (p.plateW < mt.sockB + 100) w.push(`Bottom plate is narrow around the mast socket (${p.plateW} vs socket ${mt.sockB.toFixed(0)} mm).`);
+  if (p.plateLen < wl.x1 + 50) w.push(`Bottom plate should run at least 50 mm past the mast well (to X ${(wl.x1 + 50).toFixed(0)}).`);
+  if (p.plateW < wl.W + 100) w.push(`Bottom plate is narrow around the mast well (${p.plateW} vs well ${wl.W} mm).`);
   if (notched(p, mt.x) && p.topPlateW > p.channelW - 20) w.push(`Top ply plate (${p.topPlateW}) is wider than the channel floor allows (${p.channelW - 20}).`);
   const tp = mt.plate, onTracks = p.channelLen > 0 && p.topPlateW / 2 > p.trackSpacing / 2 - 12 && tp.x1 > p.trackFront - p.trackLen && tp.x0 < p.trackFront;
   if (onTracks) w.push('Top ply plate runs under the T-tracks: route the tracks through it, or narrow the plate (info).');

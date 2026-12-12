@@ -1,4 +1,4 @@
-import { section, topHalf, bottomHalf, bottomZ, deckZ, sampleXs, notched, jetAt, batteryCase, towBolts, towEye, riderPose, rudderInfo } from './geom.js';
+import { section, topHalf, bottomHalf, bottomZ, deckZ, sampleXs, notched, jetAt, batteryCase, towBolts, towEye, riderPose, rudderInfo, cassettePocket, WELL_TEST_DEG, WELL_LINER } from './geom.js';
 import { servoBoxSpan } from './servobox.js';
 
 const f0 = (v) => Math.round(v).toString();
@@ -554,8 +554,9 @@ export function wakeView(p, m, W = 1000) {
 
 // Motor mast detail: side section through the centreline, fairing section and top ply from above.
 export function mastView(p, m, W = 1000) {
-  const mt = m.mast, f = mt.fairing, pr = mt.pr, R = p.podD / 2, PR = p.propD / 2;
+  const mt = m.mast, f = mt.fairing, pr = mt.pr, wl = mt.well, R = p.podD / 2, PR = p.propD / 2;
   const sw = p.socketWall, topT = p.topPlateT, cl = p.fairingWall + p.fairingGap;
+  const cut = { x0: wl.cx - wl.cutL / 2, x1: wl.cx + wl.cutL / 2, y0: -wl.cutW / 2, y1: wl.cutW / 2 };
   const th = (p.thrustDeg * Math.PI) / 180, cz = -p.shaftDepth;
   const podNose = p.propX + 20 + p.podLen + 70;
   const xMin = Math.min(f.te, p.propX) - 60, xMax = Math.max(f.le, mt.plate.x1, podNose) + 40;
@@ -565,8 +566,8 @@ export function mastView(p, m, W = 1000) {
   const H = Math.max(sideH + 80, 600);
   const g = new Svg(W, H);
   const X = (x) => 30 + (x - xMin) * s, Z = (z) => 50 + (zMax - z) * s;
-  g.text(14, 22, `Motor mast detail: ${p.mastProfile} extrusion in a printed socket + fairing`, 'title', 'start');
-  g.text(14, 38, 'Side section on the centreline (bow →). Bolts go down through the top ply into the extrusion bores.', 'note', 'start');
+  g.text(14, 22, `Motor mast detail: ${p.mastProfile} extrusion in a swappable printed cassette + fairing`, 'title', 'start');
+  g.text(14, 38, 'Side section on the centreline (bow →), straight cassette. The cassette fills the mast well; bolts go down through its top into the extrusion.', 'note', 'start');
 
   // hull around the mast: foam between bottom and floor/deck, channel above
   const xs = [];
@@ -584,12 +585,21 @@ export function mastView(p, m, W = 1000) {
   if (sc.x1 > xMin && sc.x0 < xMax) g.rect(X(Math.max(sc.x0, xMin + 5)), Z(Math.min(sc.top, zMax - 5)), X(Math.min(sc.x1, xMax - 5)), Z(sc.z0), 'box');
   if (sc.x1 > xMin && sc.x0 < xMax) g.text((X(Math.max(sc.x0, xMin + 5)) + X(Math.min(sc.x1, xMax - 5))) / 2, Z(sc.z0) - 10, `${sc.name} case`, 'lbl-box');
   for (let z = 50; z < zMax; z += 50) if (z < mt.top - 1) g.line(X(xMin + 5), Z(z), X(xMax - 5), Z(z), 'layer');
-  // bottom ply + top ply
-  if (p.plateLen > xMin) g.rect(X(Math.max(0, xMin)), Z(p.plateT), X(Math.min(p.plateLen, xMax - 5)), Z(0), 'plate');
-  g.rect(X(mt.plate.x0), Z(mt.plate.z1), X(mt.plate.x1), Z(mt.plate.z0), 'plate');
-  // socket with cable channel aft of the extrusion
-  const sFront = mt.x + pr.a / 2 + sw, sRear = sFront - mt.sockA;
-  g.rect(X(sRear), Z(mt.top - topT), X(sFront), Z(mt.bot), 'sock');
+  // bottom ply + top ply (with the flange rebate), both cut for the well
+  if (p.plateLen > xMin) {
+    g.rect(X(Math.max(0, xMin)), Z(p.plateT), X(cut.x0), Z(0), 'plate');
+    if (p.plateLen > cut.x1) g.rect(X(cut.x1), Z(p.plateT), X(Math.min(p.plateLen, xMax - 5)), Z(0), 'plate');
+  }
+  const fx0 = wl.x0 - wl.f, fx1 = wl.x1 + wl.f, reb = mt.top - mt.rebate;
+  g.rect(X(mt.plate.x0), Z(mt.plate.z1), X(fx0), Z(mt.plate.z0), 'plate');
+  g.rect(X(fx1), Z(mt.plate.z1), X(mt.plate.x1), Z(mt.plate.z0), 'plate');
+  g.rect(X(fx0), Z(reb), X(cut.x0), Z(mt.plate.z0), 'plate');
+  g.rect(X(cut.x1), Z(reb), X(fx1), Z(mt.plate.z0), 'plate');
+  // epoxy liner, cassette with flange, pocket for the extrusion + cable channel aft of it
+  g.rect(X(cut.x0), Z(reb), X(wl.x0), Z(mt.bot), 'liner');
+  g.rect(X(wl.x1), Z(reb), X(cut.x1), Z(mt.bot), 'liner');
+  g.rect(X(wl.x0), Z(mt.top - wl.ft), X(wl.x1), Z(mt.bot), 'sock');
+  g.rect(X(fx0), Z(mt.top), X(fx1), Z(mt.top - wl.ft), 'sock');
   // fairing and pod adapter below the hull
   g.rect(X(f.te), Z(mt.bot), X(f.le), Z(mt.podTop + p.podAdapterT), 'fair');
   g.rect(X(mt.x - pr.a / 2 - 15), Z(mt.podTop + p.podAdapterT), X(mt.x + pr.a / 2 + 15), Z(mt.podTop), 'sock');
@@ -597,11 +607,11 @@ export function mastView(p, m, W = 1000) {
   g.rect(X(mt.x - pr.a / 2), Z(mt.top - topT), X(mt.x + pr.a / 2), Z(mt.extBot), 'alu');
   const bores = pr.bores === 2 ? [mt.x - pr.a / 4, mt.x + pr.a / 4] : [mt.x];
   for (const bx of bores) {
-    g.line(X(bx), Z(mt.top + 3), X(bx), Z(mt.top - mt.boltLen), 'bolt');
-    g.path(poly([[X(bx - 8), Z(mt.top)], [X(bx + 8), Z(mt.top)], [X(bx + 4), Z(mt.top - 4)], [X(bx - 4), Z(mt.top - 4)]]), 'bolt-h');
+    g.line(X(bx), Z(mt.top + 3), X(bx), Z(mt.top - mt.cbore - mt.boltLen), 'bolt');
+    g.rect(X(bx - 7), Z(mt.top - mt.cbore + 1), X(bx + 7), Z(mt.top - mt.cbore - 4), 'bolt-h');
     g.line(X(bx), Z(mt.extBot - p.podAdapterT - 6), X(bx), Z(mt.extBot + 20), 'bolt');
   }
-  // motor cable: pod → duct → socket channel → gland in the top ply
+  // motor cable: pod → duct → cassette channel → gland in the cassette top
   const cx = mt.x - pr.a / 2 - Math.max(cl, sw) - p.cableD / 2;
   if (p.cableD > 0) g.path(open([[X(mt.x - 10), Z(mt.podTop - 6)], [X(cx), Z(mt.podTop + p.podAdapterT + 8)], [X(cx), Z(mt.top + 24)]]), 'cable');
   // pod, prop
@@ -613,9 +623,10 @@ export function mastView(p, m, W = 1000) {
   // labels, spread vertically so they never overlap
   const lx = X(xMax) + 10;
   const tags = [
-    [mt.plate.x1, mt.top - topT / 2, `top ply ${p.topPlateL}×${p.topPlateW}×${topT}`, 'lbl-pl'],
+    [mt.plate.x1, mt.top - topT / 2, `top ply ${p.topPlateL}×${p.topPlateW}×${topT}, ${mt.rebate} rebate`, 'lbl-pl'],
     [mt.x + pr.a / 2, (mt.top - topT + mt.bot) / 2 + 8, `${p.mastProfile} extrusion, cut ${Math.ceil(mt.cut)}`, 'lbl-alu'],
-    [sFront, (mt.top - topT + mt.bot) / 2 - 6, `printed socket ${Math.ceil(mt.sockA)}×${Math.ceil(mt.sockB)}`, 'lbl-sock'],
+    [wl.x1, (mt.top - topT + mt.bot) / 2 - 6, `printed cassette ${wl.L}×${wl.W}, flange ${wl.f}`, 'lbl-sock'],
+    [cut.x1, mt.bot + p.plateT + 4, `${WELL_LINER} mm epoxy liner`, 'lbl-pl'],
     ...(p.plateLen > xMin ? [[Math.min(p.plateLen, xMax - 5), p.plateT / 2, `bottom ply ${p.plateT}`, 'lbl-pl']] : []),
     [f.le, mt.bot - mt.span * 0.35, `NACA 00${p.fairingTC} fairing`, 'lbl-fair'],
     [mt.x + pr.a / 2 + 15, mt.podTop + p.podAdapterT / 2, `pod adapter ${p.podAdapterT}`, 'lbl-sock'],
@@ -625,8 +636,8 @@ export function mastView(p, m, W = 1000) {
   g.text(X(cx) - 6, Z(mt.top + 24) - 4, `M8×${mt.boltLen} ×${mt.bolts} + cable gland`, 'lbl-cable', 'end');
 
   // dimensions
-  const dx = X(sRear) - 14;
-  g.dimV(Z(mt.top - topT), Z(mt.bot), dx, `socket ${f0(mt.socket)}`, null, null, 'left');
+  const dx = X(fx0) - 14;
+  g.dimV(Z(mt.top - topT), Z(mt.bot), dx, `in cassette ${f0(mt.socket)}`, null, null, 'left');
   g.dimV(Z(mt.bot), Z(mt.extBot), dx, `${f0(mt.below)}`, null, null, 'left');
   g.dimV(Z(mt.top), Z(mt.top - topT), dx - 60, `${topT}`, X(mt.plate.x0), null, 'left');
   g.dimV(Z(mt.top - topT), Z(mt.extBot), X(f.le) + 14, `cut ${Math.ceil(mt.cut)}`, X(mt.x + pr.a / 2), X(mt.x + pr.a / 2));
@@ -634,10 +645,11 @@ export function mastView(p, m, W = 1000) {
   g.dimH(X(f.te), X(f.le), Z(mt.podTop) + 26 + R * s, `chord ${f0(f.c)}`, Z(mt.podTop), Z(mt.podTop));
   g.dimH(X(p.propX + 20), X(f.te), yb - 4, `${f0(f.propClear)} to prop`, Z(cz - R), Z(mt.podTop));
   g.dimH(X(Math.max(0, xMin + 10)), X(mt.x), Z(zMax) + 12, `mast X ${f0(mt.x)} from transom`, null, Z(mt.top));
+  g.dimH(X(wl.x0), X(wl.x1), Z(mt.top) - 14, `well ${wl.L}`, Z(mt.top), Z(mt.top));
 
   // right column: fairing section and top ply from above
   const rx0 = sideW + 165, rw = W - rx0 - 16;
-  const sp = Math.min(2.2 * s, (rw - 70) / Math.max(f.c, p.topPlateL));
+  const sp = Math.min(2.2 * s, (rw - 90) / Math.max(f.c, p.topPlateL));
   const PX = (x) => rx0 + 10 + (Math.max(f.le, mt.plate.x1) - x) * sp; // bow on the left, looking down
   // section A–A through the fairing
   const ay = 70 + f.thick * sp;
@@ -654,25 +666,33 @@ export function mastView(p, m, W = 1000) {
   g.dimV(ay - (f.thick / 2) * sp, ay + (f.thick / 2) * sp, PX(f.te) + 18, `${f0(f.thick)}`);
   g.text(PX(mt.x), ay - (f.thick / 2) * sp - 8, `${pr.a}×${pr.b}`, 'lbl-alu');
 
-  // top ply from above
+  // mast well, cassette and top ply from above; the pocket is drawn at the cassette angle, ±test angle dashed
   const ty = ay + f.thick * sp + 90, tH = p.topPlateW * sp, ty0 = ty, ty1 = ty + tH, tc = (ty0 + ty1) / 2;
-  g.text(rx0, ty - 30, `Top ply ${p.topPlateL}×${p.topPlateW}×${topT} from above`, 'title', 'start');
+  const deg = p.insertDeg || 0, Y = (y) => tc + y * sp, pg = (pts, cls) => g.path(poly(pts.map(([x, y]) => [PX(x), Y(y)])), cls);
+  g.text(rx0, ty - 30, `Mast well + ${deg ? `${deg}° test` : 'straight'} cassette from above`, 'title', 'start');
   g.rect(PX(mt.plate.x1), ty0, PX(mt.plate.x0), ty1, 'plate');
-  g.rect(PX(sFront), tc - (mt.sockB / 2) * sp, PX(sRear), tc + (mt.sockB / 2) * sp, 'sock');
-  g.rect(PX(mt.x + pr.a / 2), tc - (pr.b / 2) * sp, PX(mt.x - pr.a / 2), tc + (pr.b / 2) * sp, 'alu hid');
-  for (const bx of bores) { g.add(`<circle cx="${PX(bx).toFixed(1)}" cy="${tc.toFixed(1)}" r="${(8 * sp).toFixed(1)}" class="bolt-h"/>`); g.add(`<circle cx="${PX(bx).toFixed(1)}" cy="${tc.toFixed(1)}" r="${(4 * sp).toFixed(1)}" class="bolt-h"/>`); }
-  if (p.cableD > 0) g.add(`<circle cx="${PX(cx).toFixed(1)}" cy="${tc.toFixed(1)}" r="${((p.cableD / 2 + 4) * sp).toFixed(1)}" class="cable"/>`);
-  g.dimH(PX(mt.plate.x1), PX(mt.plate.x0), ty1 + 20, `${p.topPlateL}`, ty1, ty1);
+  g.rect(PX(wl.x1 + wl.f), Y(wl.y0 - wl.f), PX(wl.x0 - wl.f), Y(wl.y1 + wl.f), 'sock');
+  g.rect(PX(cut.x1), Y(cut.y0), PX(cut.x0), Y(cut.y1), 'liner');
+  g.rect(PX(wl.x1), Y(wl.y0), PX(wl.x0), Y(wl.y1), 'sock');
+  for (const d of [WELL_TEST_DEG, -WELL_TEST_DEG]) if (d !== deg) { const q = cassettePocket(p, d); pg(q.ext, 'alu hid'); if (q.chan) pg(q.chan, 'alu hid'); }
+  const q = cassettePocket(p, deg);
+  pg(q.ext, 'alu');
+  if (q.chan) g.add(`<circle cx="${PX(q.chanC[0]).toFixed(1)}" cy="${Y(q.chanC[1]).toFixed(1)}" r="${((p.cableD / 2) * sp).toFixed(1)}" class="cable"/>`);
+  for (const [bx, by] of q.bores) { g.add(`<circle cx="${PX(bx).toFixed(1)}" cy="${Y(by).toFixed(1)}" r="${(7 * sp).toFixed(1)}" class="bolt-h"/>`); g.add(`<circle cx="${PX(bx).toFixed(1)}" cy="${Y(by).toFixed(1)}" r="${(4 * sp).toFixed(1)}" class="bolt-h"/>`); }
+  for (const sx of [-1, 0, 1]) for (const sy of [-1, 1]) g.add(`<circle cx="${PX(wl.cx + sx * (wl.L / 2 + wl.f / 2)).toFixed(1)}" cy="${Y(sy * (wl.W / 2 + wl.f / 2)).toFixed(1)}" r="${(2.5 * sp).toFixed(1)}" class="bolt-h"/>`);
+  g.dimH(PX(mt.plate.x1), PX(mt.plate.x0), ty1 + 20, `ply ${p.topPlateL}`, ty1, ty1);
   g.dimV(ty0, ty1, PX(mt.plate.x0) + 16, `${p.topPlateW}`, PX(mt.plate.x0), PX(mt.plate.x0));
-  if (bores.length === 2) g.dimH(PX(bores[0]), PX(bores[1]), ty0 - 4, `${f0(bores[1] - bores[0])}`, null, null);
+  g.dimH(PX(wl.x1), PX(wl.x0), ty0 - 6, `well ${wl.L}`, Y(wl.y0), Y(wl.y0));
+  g.dimV(Y(wl.y0), Y(wl.y1), PX(mt.plate.x1) - 12, `${wl.W}`, PX(wl.x1), PX(wl.x1), 'left');
   let ny = ty1 + 56;
   const wrap = (t, n) => t.split(' ').reduce((L, w) => { if (L.length && (L.at(-1) + ' ' + w).length <= n) L[L.length - 1] += ' ' + w; else L.push(w); return L; }, []);
   [
-    `${mt.bolts}× M8×${mt.boltLen} countersunk A4 + bonded seal washers, Tef-Gel.`,
-    `Socket hole through the hull ${Math.ceil(mt.sockA)}×${Math.ceil(mt.sockB)} (cable channel aft).`,
-    `Couple on the plies at ${p.mastDesignKgf} kgf: ${(mt.couple / 1000).toFixed(1)} kN.`,
-    `Bearing: bottom ply ${mt.bearBottom.toFixed(1)} MPa, top bolts ${mt.bearTop.toFixed(1)} MPa.`,
-    `Seal the gland and bolts airtight: air down the socket ventilates the prop.`,
+    `Well: cut ${wl.cutL}×${wl.cutW} through both plies, then bed a ${WELL_LINER} mm thickened-epoxy liner (colloidal silica) around a taped dummy cassette.`,
+    `Cassette: PETG, flange ${wl.f}×${wl.ft} in a ${mt.rebate} mm rebate on a 1 mm neoprene gasket, 6× M5 A4 countersunk into potted inserts.`,
+    `${mt.bolts}× M8×${mt.boltLen} low-head cap screws A4 in ${mt.cbore} mm counterbores + bonded seal washers, Tef-Gel.`,
+    `Cassette wall: ${wl.wall0.toFixed(1)} mm straight, ${wl.wallTest.toFixed(1)} mm at ${WELL_TEST_DEG}° (dashed).`,
+    `Couple on the plies at ${p.mastDesignKgf} kgf: ${(mt.couple / 1000).toFixed(1)} kN. Extrusion on the print: ${mt.bearBottom.toFixed(1)} MPa at the bottom ply, ${mt.bearTop.toFixed(1)} MPa at the top.`,
+    `Seal the gasket, gland and bolts airtight: air down the well ventilates the prop.`,
   ].forEach((t) => { for (const l of wrap(t, Math.max(30, Math.floor(rw / 6.3)))) { g.text(rx0, ny, l, 'note', 'start'); ny += 14; } ny += 3; });
   g.h = Math.max(g.h, ny + 10);
   return g.toString();

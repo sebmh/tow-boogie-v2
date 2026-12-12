@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { section, sampleXs, bottomZ, deckZ, topHalf, bottomHalf, notched, jetAt, batteryCase, towBolts, riderPose, clamp } from './geom.js';
+import { section, sampleXs, bottomZ, deckZ, topHalf, bottomHalf, notched, jetAt, batteryCase, towBolts, riderPose, clamp, cassettePocket } from './geom.js';
 import { servoBoxLayout, servoBoxSpan } from './servobox.js';
 
 export const LAYERS = [
@@ -382,7 +382,8 @@ export class Viewer {
       this.cylX(G.vesc, sc.x0 - plugLen, sc.x0 + 2, 13, pl.y, pl.z, mat(pl.pos ? '#ff7a1a' : '#202020', { roughness: 0.5 }));
       this.seg(G.vesc, [sc.x0 - plugLen, pl.y, pl.z], [vb.x1, clamp(pl.y, vb.y0 + 20, vb.y1 - 20), vb.z0 + p.vescH * 0.45], 6, lead);
     }
-    if (p.cableD > 0) this.seg(G.vesc, [mt0.ductX, 0, mt0.top + 14], [clamp(mt0.ductX, vb.x0 + 20, vb.x1 - 20), vb.y0 > 0 ? vb.y0 + 15 : vb.y1 - 15, vb.z0 + p.vescH * 0.6], 7, lead);
+    const duct0 = cassettePocket(p).chanC;
+    if (p.cableD > 0) this.seg(G.vesc, [duct0[0], duct0[1], mt0.top + 14], [clamp(mt0.ductX, vb.x0 + 20, vb.x1 - 20), vb.y0 > 0 ? vb.y0 + 15 : vb.y1 - 15, vb.z0 + p.vescH * 0.6], 7, lead);
     G.vesc.add(label('VESC box', '#5eead4', [(vb.x0 + vb.x1) / 2, vb.y1 + 30, vb.z1 + 20]));
 
     // ---- motor pod, strut, prop ----
@@ -412,11 +413,18 @@ export class Viewer {
     disk.position.x = -12;
     pod.add(disk);
 
-    // ---- motor mast: extrusion in a printed socket, NACA fairing below the hull, top ply + bolts ----
-    const mt = model.mast, fr = mt.fairing, pr = mt.pr;
+    // ---- motor mast: extrusion in a printed cassette in the mast well, NACA fairing below the hull, top ply + bolts ----
+    const mt = model.mast, fr = mt.fairing, pr = mt.pr, wel = mt.well;
+    // An angled test cassette turns the mast, fairing, pod and jet about the mast axis.
+    const turnA = ((p.insertDeg || 0) * Math.PI) / 180, turn = new THREE.Group();
+    for (const g of [turn, G.pod, G.jet]) {
+      g.rotation.set(0, 0, turnA);
+      g.position.set(mt.x * (1 - Math.cos(turnA)), -mt.x * Math.sin(turnA), 0);
+    }
+    G.mast.add(turn);
     const aluMast = mat('#c3ccd6', { metalness: 0.6, roughness: 0.35 });
     const extTop = mt.top - p.topPlateT;
-    this.box(G.mast, [mt.x - pr.a / 2, mt.x + pr.a / 2], [-pr.b / 2, pr.b / 2], [mt.extBot, extTop], aluMast);
+    this.box(turn, [mt.x - pr.a / 2, mt.x + pr.a / 2], [-pr.b / 2, pr.b / 2], [mt.extBot, extTop], aluMast);
     if (mt.span > 1 && fr.ok) {
       const fs = new THREE.Shape();
       fr.outline.forEach(([x, y], i) => (i ? fs.lineTo(x, y) : fs.moveTo(x, y)));
@@ -426,19 +434,30 @@ export class Viewer {
         mat('#7ec8ff', { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, roughness: 0.4 }));
       fMesh.position.z = fz0;
       fMesh.renderOrder = 3;
-      G.mast.add(fMesh);
+      turn.add(fMesh);
     }
+    // cassette (fills the well) with its flange flush in the top ply rebate; the top ply is a frame around it
     const printMat = mat('#c084fc', { transparent: true, opacity: 0.45, depthWrite: false });
-    const sFront = mt.x + pr.a / 2 + p.socketWall;
-    const sock = this.box(G.mast, [sFront - mt.sockA, sFront], [-mt.sockB / 2, mt.sockB / 2], [mt.bot, extTop], printMat);
-    sock.renderOrder = 2;
-    this.box(G.mast, [mt.x - pr.a / 2 - 15, mt.x + pr.a / 2 + 15], [-pr.b / 2 - 15, pr.b / 2 + 15], [mt.podTop - 2, mt.podTop + p.podAdapterT], mat('#9b6ad6', { roughness: 0.6 }));
-    this.box(G.mast, [mt.plate.x0, mt.plate.x1], [-p.topPlateW / 2, p.topPlateW / 2], [mt.plate.z0, mt.plate.z1 + 0.8], wood);
-    const bores = pr.bores === 2 ? [mt.x - pr.a / 4, mt.x + pr.a / 4] : [mt.x];
+    const fx = [wel.x0 - wel.f, wel.x1 + wel.f], fy = [wel.y0 - wel.f, wel.y1 + wel.f];
+    this.box(G.mast, [wel.x0, wel.x1], [wel.y0, wel.y1], [mt.bot, mt.top - wel.ft], printMat).renderOrder = 2;
+    this.box(G.mast, fx, fy, [mt.top - wel.ft, mt.top + 0.9], printMat).renderOrder = 2;
+    const frame = (o, i, z) => {
+      this.box(G.mast, [o.x0, o.x1], [o.y0, i.y0], z, wood);
+      this.box(G.mast, [o.x0, o.x1], [i.y1, o.y1], z, wood);
+      this.box(G.mast, [o.x0, i.x0], [i.y0, i.y1], z, wood);
+      this.box(G.mast, [i.x1, o.x1], [i.y0, i.y1], z, wood);
+    };
+    const flangeR = { x0: fx[0], x1: fx[1], y0: fy[0], y1: fy[1] }, cutR = { x0: wel.cx - wel.cutL / 2, x1: wel.cx + wel.cutL / 2, y0: -wel.cutW / 2, y1: wel.cutW / 2 };
+    frame({ x0: mt.plate.x0, x1: mt.plate.x1, y0: -p.topPlateW / 2, y1: p.topPlateW / 2 }, flangeR, [mt.plate.z0, mt.plate.z1 + 0.8]);
+    frame(flangeR, cutR, [mt.plate.z0, mt.plate.z1 - mt.rebate]);
     const steelB = mat('#e8eef5', { metalness: 0.7, roughness: 0.3 });
-    for (const bx of bores) this.cylZ(G.mast, mt.top + 0.8, mt.top + 2.5, 8, bx, 0, steelB);
-    if (p.cableD > 0) this.cylZ(G.mast, mt.top, mt.top + 14, p.cableD / 2 + 5, sFront - mt.sockA + p.socketWall + p.cableD / 2, 0, mat('#2b2f36'));
-    G.mast.add(label(`${p.mastProfile} mast · fairing ${Math.round(fr.c)}×${Math.round(fr.thick)}`, '#9fd6ff', [fr.le + 40, 80, mt.bot - mt.span / 2]));
+    for (const sx of [-1, 0, 1]) for (const sy of [-1, 1]) this.cylZ(G.mast, mt.top + 0.9, mt.top + 1.6, 4.5, wel.cx + sx * (wel.L / 2 + wel.f / 2), sy * (wel.W / 2 + wel.f / 2), steelB);
+    this.box(turn, [mt.x - pr.a / 2 - 15, mt.x + pr.a / 2 + 15], [-pr.b / 2 - 15, pr.b / 2 + 15], [mt.podTop - 2, mt.podTop + p.podAdapterT], mat('#9b6ad6', { roughness: 0.6 }));
+    const bores = pr.bores === 2 ? [mt.x - pr.a / 4, mt.x + pr.a / 4] : [mt.x];
+    for (const bx of bores) this.cylZ(turn, mt.top + 0.9, mt.top + 2.5, 8, bx, 0, steelB);
+    if (p.cableD > 0) this.cylZ(turn, mt.top, mt.top + 14, p.cableD / 2 + 5, mt.ductX, 0, mat('#2b2f36'));
+    turn.add(label(`${p.mastProfile} mast · fairing ${Math.round(fr.c)}×${Math.round(fr.thick)}`, '#9fd6ff', [fr.le + 40, 80, mt.bot - mt.span / 2]));
+    G.mast.add(label(`Mast well ${wel.L}×${wel.W} · ${p.insertDeg ? `${p.insertDeg}° test` : 'straight'} cassette`, '#d8b4fe', [wel.x1 + 30, -wel.W / 2 - 60, mt.top + 40]));
     G.pod.add(label(`Prop Ø${p.propD}${run ? ` · thrust ${(run.Tp / 9.81).toFixed(0)} kgf` : ''}`, '#ffd60a', [p.propX, p.propD / 2 + 40, -p.shaftDepth - p.propD / 2 - 25]));
 
     // ---- prop jet ----

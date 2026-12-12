@@ -17,7 +17,7 @@ Coordinates: **X 0 = transom → X 1300 = bow tip**, Y = across, **Z 0 = flat bo
 | Battery module | **NANUK 925** (IP67), removable: 475 × 376 × 178 outside (incl. latches; measure yours, sheets say 356–376 wide). Holds the pack, BMS, main fuse, DC sockets and charge port. Lifts out of the hull. Sits on brackets in **2 T-tracks** so it can slide to tune the CG. The old Storm iM2300 is a preset in the viewer |
 | VESC box | Separate sealed aluminium box (≈180 × 115 × 75) for the 75200 Pro V2, receiver and BEC. On the channel floor, starboard of the servo box. See the [electrical note](tow-boogie-v2-electrical.md) |
 | Prop | 350 from the stern |
-| Motor mast | **30×60 (or 30×30) aluminium extrusion** in a 3D-printed fairing. It slides into a printed "key" socket glued into a hole through the hull, and is held by M8 bolts from above through a **recessed plywood top plate** in the channel floor |
+| Motor mast | **30×60 (or 30×30) aluminium extrusion** in a 3D-printed fairing. It slides into a removable printed **cassette** that bolts into a lined **mast well** through the hull (flange on a gasket in a rebate in the **recessed plywood top plate**), and is held by M8 bolts from above. Swap the cassette to change the steering ([steering plan](tow-boogie-v2-build.md#steering-plan)) |
 | Rudder stock | 150 from the stern. Blade 100–120 below the hull, reaching into the upper edge of the prop wash (the wash spreads like a cone, not a laser) |
 | Bottom plate | Routed in flush from the stern forward. 300 wide × 600–800 long × ~10 thick. Ties the motor pod to the tow point |
 | Tow eye | **Connected to the bottom plate**: a stainless strap bolted through the plate, exiting the transom to the eye |
@@ -53,7 +53,7 @@ X:   0        150         330 350    508 515                   990 1000         
      |<- plate 300 × 700 (under) ->|                                 |<- rocker 150 ->|
 tow eye 180 aft of transom, on a strap bolted to the plate from X 20–110
 VESC box X 150–330 on the floor, starboard of the servo box (Y 67–182) · DC plugs on the case's aft wall
-mast: socket hole X 456–541 through sheet 1 + bottom plate · top ply X 398–618 recessed in the floor · fairing X 385–566
+mast: well X 449–549 through sheet 1 + bottom plate · top ply X 398–618 recessed in the floor · fairing X 385–566
 handles: mid 246–414 lengthwise on the channel floor · bow across the deck at X 1180
 ```
 
@@ -62,9 +62,9 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 | | |
 | --- | --- |
 | Volume, gross / with channel removed | 116.7 L / **64.6 L** |
-| Total mass | **24.7 kg**: foam 2.1, skin 1.7, plate 1.4, **battery module 12.5**, pod 2.5, **mast 0.9** (extrusion 0.26, printed fairing + socket 0.36, top ply 0.29), **VESC box 1.8**, rudder 1.0, tow strap 0.5, handles 0.3 |
-| Hull without the battery module | **12.2 kg**, CG X 440 |
-| CG | X 598 (46 % of length from the stern), **Z 77** above the bottom |
+| Total mass | **24.9 kg**: foam 2.1, skin 1.7, plate 1.4, **battery module 12.5**, pod 2.5, **mast 1.1** (extrusion 0.26, printed fairing + pod adapter 0.32, cassette 0.29, top ply 0.19), **VESC box 1.8**, rudder 1.0, tow strap 0.5, handles 0.3 |
+| Hull without the battery module | **12.4 kg**, CG X 441 |
+| CG | X 597 (46 % of length from the stern), **Z 77** above the bottom |
 | Carrying by both handles | **7.8 kg on the bow handle, 16.9 kg on the mid handle**. Battery out: 1.6 / 10.6 |
 | Draft at rest | **29 mm at the transom**, 55 at the rocker start, 1.5° bow down |
 | Channel floor | 21 mm above the waterline at rest: **dry** |
@@ -134,18 +134,18 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 
 **Prop at 350**
 - Matches the foil.zone boats (340–400 from the transom).
-- Seal the mast socket and cable gland airtight. Air drawn down through the hull ahead of the prop makes it ventilate.
+- Seal the mast cassette and cable gland airtight. Air drawn down through the hull ahead of the prop makes it ventilate.
 - Keep the mast fairing's leading edge (X 566) under the wetted bottom at takeoff (see 6.2). At 180 deep it is well aft of the spray root; at 300 deep it would be in open water.
 
-**Motor mast: aluminium extrusion in a printed socket (yes, this makes sense)**
-- **Use 30×60 with the 60 side fore-aft.** At a 40 kgf design thrust it sees ~10 MPa: safety factor ~11 and 0.05 mm deflection. 30×30 works too (SF ~3, 0.4 mm), but the socket bolt bears twice the load and the fairing barely gets smaller (166 vs 182 chord).
-- **Cut length 166 mm** (38 in the socket + 127 below the hull), M8 tapped both ends. myaluprofil.de cuts to length and taps (+4 EUR per end on 3060). Order a spare.
-- **Top: 2 × M8 × 30 countersunk A4** down through the 12 mm top ply into the two 3060 bores, with bonded seal washers. **Bottom:** the two lower bores take the pod clamp through a 10 mm printed adapter.
-- **Printed socket ("key")** 85 × 36 × 38 deep, 3 mm wall, with the cable channel at the aft side. Glue it into the hole through sheet 1 + bottom plate and into the top ply. The extrusion slides up into it.
-- **Top ply 220 × 160 × 12**, recessed flush into the channel floor between the T-tracks. It spreads the bolt load into the foam (0.05 MPa).
+**Motor mast: aluminium extrusion in a swappable printed cassette (yes, this makes sense)**
+- **Use 30×60 with the 60 side fore-aft.** At a 40 kgf design thrust it sees ~10 MPa: safety factor ~11 and 0.05 mm deflection. 30×30 works too (SF ~3, 0.4 mm), but the single top bolt bears twice the load and the fairing barely gets smaller (166 vs 182 chord).
+- **Cut length 166 mm** (38 in the cassette + 127 below the hull), M8 tapped both ends. myaluprofil.de cuts to length and taps (+4 EUR per end on 3060). Order a spare.
+- **Top: 2 × M8 × 25 low-head A4 (DIN 7984)** in 6 mm counterbores in the cassette top, down into the two 3060 bores, with bonded seal washers. **Bottom:** the two lower bores take the pod clamp through a 10 mm printed adapter.
+- **Mast well + printed cassette.** The well is 100 × 85 × 50 deep through sheet 1 + bottom plate: cut 106 × 91, lined with 3 mm of thickened epoxy bedded around a taped dummy. The PETG cassette (≈285 g) fills it, with a pocket for the extrusion (3 mm wall) and the cable channel aft. Its 12 mm × 5 mm flange sits in a 6 mm rebate in the top ply on a 1 mm neoprene gasket, held by 6 × M5 into potted inserts. Never glue it: angled cassettes (10/20/30°) give the pinned-pod test, and a capstan cassette fits the same well.
+- **Top ply 220 × 160 × 12**, recessed flush into the channel floor between the T-tracks. It spreads the load into the foam (0.05 MPa) and carries the cassette flange.
 - **Fairing: NACA 0022, chord 182, 40 thick**, slid up to the hull. A thick, short section suits a 127 mm span and hides the cable duct. At ~11 N drag at 18 km/h it costs little. Because of that chord the mast sits at **60 % along the pod** (X 508). Further aft, the fairing runs into the prop; the viewer warns.
-- **Socket depth vs couple.** With a 50 mm floor the socket is only 38 deep, so the bottom and top plies take a ~1.8 kN couple at 40 kgf. That's fine if both plies are bonded and glassed in (bearing 6 / 9 MPa). If you want more margin, keep the floor 100 thick just around the mast: the couple drops to 0.8 kN.
-- **Seal everything airtight**: bolts, gland and socket. Any air path down the socket ventilates the prop at takeoff.
+- **Cassette depth vs couple.** With a 50 mm floor the extrusion is only 38 deep in the cassette, so the bottom and top plies take a ~1.8 kN couple at 40 kgf through the cassette and the liner. That's fine if both plies are bonded and glassed in. The extrusion bears 7.2 / 4.9 MPa on the PETG (bottom / top); the viewer warns above 15. If you want more margin, keep the floor 100 thick just around the mast: the couple drops to 0.8 kN.
+- **Seal everything airtight**: bolts, gland and the cassette gasket. Any air path down the well ventilates the prop at takeoff.
 - **Tef-Gel or Duralac** on every A4 bolt into aluminium (salt water corrosion).
 - The 3D view (layer "Motor mast…") and the **Motor mast detail** drawing show all of this, and the left panel has a "Motor mast" slider group.
 

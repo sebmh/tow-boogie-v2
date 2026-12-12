@@ -1,6 +1,6 @@
 // Parts list (BOM) for buying and building, computed from the parameters and the built model.
 // Prices are rough SEK estimates incl. VAT, excl. shipping unless noted (1 EUR ≈ 11 SEK).
-import { towBolts, bottomZ, notched, caseName } from './geom.js';
+import { towBolts, bottomZ, notched, caseName, WELL_LINER } from './geom.js';
 import { servoBoxLayout } from './servobox.js';
 
 export const STATUS = {
@@ -27,14 +27,15 @@ const r10 = (v) => Math.ceil(v / 10) * 10;
 const plyName = (d) => (d < 900 ? 'plywood (WBP / marine)' : d < 2200 ? 'G10 / FR4' : 'aluminium');
 
 export function partsList(p, m) {
-  const mt = m.mast, f = mt.fairing, pr = mt.pr, hd = m.handles, vb = m.vesc;
+  const mt = m.mast, f = mt.fairing, pr = mt.pr, wl = mt.well, hd = m.handles, vb = m.vesc;
   const cn = caseName(p), nanuk = cn === 'NANUK 925', storm = cn === 'Storm iM2300';
   const vbAt = `X ${Math.round(vb.x0)}–${Math.round(vb.x1)}`;
   const areaM2 = m.area / 1e6, planM2 = (p.L * p.widest * 0.85) / 1e6;
   const sheetLen = p.L + 20 <= 1250 ? 1250 : 2500;
   const glassM2 = areaM2 * 2 * 1.15;
   const epoxyKg = areaM2 * p.skin * 0.55 + (m.layers - 1) * planM2 * 0.25;
-  const printG = f.grams + mt.socketGrams + mt.adapterGrams;
+  const printG = f.grams + mt.socketGrams + mt.adapterGrams, testG = 3 * mt.socketGrams;
+  const spools = Math.max(2, Math.ceil((printG + testG + 550) / 1000));
   const taps = pr.bores === 2 ? 8 : 4;
   const podBolt = r5(p.podAdapterT + 16);
   const leads = r10(vb.phaseRun + 300);
@@ -50,23 +51,27 @@ export function partsList(p, m) {
       { id: 'xps', item: 'XPS foam, 50 mm', spec: `${m.layers} blanks of ${p.L + 20} × ${p.widest + 20} mm. ${sheetLen === 2500 ? '1250 mm sheets are too short: use 2500 × 600 (one blank per sheet).' : '1250 × 600 sheets are long enough.'}${p.widest + 20 > 600 ? ' Wider than a 600 sheet: glue on a side strip.' : ''}`, qty: `${m.layers}`, sek: [0, 0], status: 'have' },
       { id: 'glass', item: 'Glass cloth (≈200 g/m²)', spec: `Skin ${areaM2.toFixed(2)} m² × 2 layers + 15% overlap`, qty: `${glassM2.toFixed(1)} m²`, sek: [0, 0], status: 'have' },
       { id: 'epoxy', item: 'Epoxy (laminating + sheet glue)', spec: `≈${epoxyKg.toFixed(1)} kg: skin ${(areaM2 * p.skin * 0.55).toFixed(1)} kg + ${m.layers - 1} glue joints. Use epoxy or PU glue on XPS, never polyester.`, qty: `${epoxyKg.toFixed(1)} kg`, sek: [0, 0], status: 'have' },
-      { id: 'bot-ply', item: `Bottom plate, ${plyName(p.plateDensity)}`, spec: `${p.plateLen} × ${p.plateW} × ${p.plateT} mm, flush in the bottom from the transom. Socket hole ${Math.ceil(mt.sockA)} × ${Math.ceil(mt.sockB)} at X ${Math.round(mt.x)}.${p.plateT !== 12 && p.plateDensity < 900 ? ' You have 12 mm WBP.' : ''}`, qty: '1', sek: [0, 150], status: plyOnHand(p.plateT, p.plateDensity) },
-      { id: 'top-ply', item: `Top mast plate, ${plyName(p.plateDensity)}`, spec: `${p.topPlateL} × ${p.topPlateW} × ${p.topPlateT} mm, recessed flush in the ${notched(p, mt.x) ? 'channel floor' : 'deck'} at X ${Math.round(mt.x)}`, qty: '1', sek: [0, 80], status: plyOnHand(p.topPlateT, p.plateDensity) },
-      { id: 'filler', item: 'Microballoons / fairing filler', spec: 'Fillets around the plates and the socket, fairing the skin', qty: '1', sek: [100, 200], status: 'buy' },
+      { id: 'bot-ply', item: `Bottom plate, ${plyName(p.plateDensity)}`, spec: `${p.plateLen} × ${p.plateW} × ${p.plateT} mm, flush in the bottom from the transom. Mast well hole ${wl.cutL} × ${wl.cutW} at X ${Math.round(wl.cx - wl.cutL / 2)}–${Math.round(wl.cx + wl.cutL / 2)}.${p.plateT !== 12 && p.plateDensity < 900 ? ' You have 12 mm WBP.' : ''}`, qty: '1', sek: [0, 150], status: plyOnHand(p.plateT, p.plateDensity) },
+      { id: 'top-ply', item: `Top mast plate, ${plyName(p.plateDensity)}`, spec: `${p.topPlateL} × ${p.topPlateW} × ${p.topPlateT} mm, recessed flush in the ${notched(p, mt.x) ? 'channel floor' : 'deck'} at X ${Math.round(mt.x)}. ${wl.L + 2 * wl.f} × ${wl.W + 2 * wl.f} × ${mt.rebate} rebate for the cassette flange, ${wl.cutL} × ${wl.cutW} hole.`, qty: '1', sek: [0, 80], status: plyOnHand(p.topPlateT, p.plateDensity) },
+      { id: 'filler', item: 'Microballoons / fairing filler', spec: 'Fillets around the plates, fairing the skin', qty: '1', sek: [100, 200], status: 'buy' },
+      { id: 'silica', item: 'Colloidal silica (epoxy thickener)', spec: `${WELL_LINER} mm mast-well liner, bedded around a taped dummy cassette so the fit is exact; potting the M5 inserts`, qty: '1', sek: [100, 200], status: 'buy' },
     ] },
     { title: 'Drive & motor mast', rows: [
       { id: 'pod', item: 'Flipsky 65161 pod + prop', spec: `Ø${p.propD} prop, shaft ${p.shaftDepth} mm below the hull`, qty: '1', sek: [0, 0], status: 'have' },
-      { id: 'extrusion', item: `Aluminium extrusion ${pr.name}`, spec: `Cut to ${Math.ceil(mt.cut)} mm (socket ${Math.round(mt.socket)} + below hull ${Math.round(mt.below)}), M8 tapped both ends (+${taps} EUR), ${pr.a} mm side fore-aft. Order 2 for a spare.`, qty: '2', sek: [250, 500], status: 'buy', where: 'myaluprofil.de', url: PROFILE_URL[p.mastProfile] || 'https://www.myaluprofil.de' },
-      { id: 'mast-bolts-top', item: `M8 × ${mt.boltLen} countersunk A4 (DIN 7991)`, spec: `Down through the ${p.topPlateT} mm top ply into the extrusion bore${mt.bolts > 1 ? 's' : ''}, with bonded seal washers`, qty: `${mt.bolts}`, sek: [20, 60], status: 'buy', where: 'rostfriskruv.se', url: 'https://rostfriskruv.se' },
+      { id: 'extrusion', item: `Aluminium extrusion ${pr.name}`, spec: `Cut to ${Math.ceil(mt.cut)} mm (in the cassette ${Math.round(mt.socket)} + below hull ${Math.round(mt.below)}), M8 tapped both ends (+${taps} EUR), ${pr.a} mm side fore-aft. Order 2 for a spare.`, qty: '2', sek: [250, 500], status: 'buy', where: 'myaluprofil.de', url: PROFILE_URL[p.mastProfile] || 'https://www.myaluprofil.de' },
+      { id: 'mast-bolts-top', item: `M8 × ${mt.boltLen} low-head cap screw A4 (DIN 7984)`, spec: `In ${mt.cbore} mm counterbores in the cassette top, down into the extrusion bore${mt.bolts > 1 ? 's' : ''}, with washers and bonded seal washers`, qty: `${mt.bolts}`, sek: [20, 60], status: 'buy', where: 'rostfriskruv.se', url: 'https://rostfriskruv.se' },
       { id: 'mast-bolts-pod', item: `M8 × ${podBolt} A4 + washers`, spec: `Pod clamp / ${p.podAdapterT} mm adapter into the lower bore${mt.bolts > 1 ? 's' : ''}`, qty: `${mt.bolts}`, sek: [20, 50], status: 'buy', where: 'rostfriskruv.se', url: 'https://rostfriskruv.se' },
-      { id: 'seal-washers', item: 'Bonded seal washers M8 (Dowty)', spec: 'Under the top bolt heads: keeps air out of the socket (ventilation)', qty: `${mt.bolts + 2}`, sek: [30, 80], status: 'buy' },
+      { id: 'seal-washers', item: 'Bonded seal washers M8 (Dowty)', spec: 'Under the top bolt heads: keeps air out of the mast well (ventilation)', qty: `${mt.bolts + 2}`, sek: [30, 80], status: 'buy' },
       { id: 'tefgel', item: 'Tef-Gel or Duralac', spec: 'On every A4 bolt into aluminium (galvanic corrosion in salt water)', qty: '1', sek: [150, 250], status: 'buy' },
-      { id: 'gland-mast', item: 'IP68 cable gland, multi-hole insert', spec: `Motor leads up through the top ply (duct Ø${p.cableD} in the fairing)`, qty: '1', sek: [40, 100], status: 'buy' },
+      { id: 'gland-mast', item: 'IP68 cable gland, multi-hole insert', spec: `Motor leads up through the cassette top (duct Ø${p.cableD} in the fairing)`, qty: '1', sek: [40, 100], status: 'buy' },
       { id: 'leads', item: 'Motor lead reach', spec: `Needs ≈${leads} mm from the pod, up the mast duct, to the VESC box at ${vbAt}. Extend with soldered silicone wire + adhesive heat-shrink if short.`, qty: '3', sek: [0, 300], status: 'check' },
       { id: 'fairing', item: 'Mast fairing (PETG / ASA)', spec: `NACA 00${p.fairingTC}, chord ${Math.round(f.c)}, ${Math.round(f.thick)} thick, span ${Math.round(f.span)}, LE at X ${Math.round(f.le)}. Slides up to the hull. ≈${Math.round(f.grams)} g`, qty: '1', sek: [0, 0], status: 'print' },
-      { id: 'socket', item: 'Mast socket / key (PETG)', spec: `${Math.ceil(mt.sockA)} × ${Math.ceil(mt.sockB)} × ${Math.round(mt.socket)} deep, wall ${p.socketWall}, cable channel aft. Glued into the hull and top ply. ≈${Math.round(mt.socketGrams)} g`, qty: '1', sek: [0, 0], status: 'print' },
+      { id: 'cassette', item: 'Mast cassette, straight (PETG)', spec: `Fills the ${wl.L} × ${wl.W} well, ${Math.round(mt.depth)} tall, flange ${wl.f} × ${wl.ft}. Pocket for the extrusion ${Math.round(mt.socket)} deep (wall ${p.socketWall}) + cable channel aft. Removable: bolts in, never glued. ≈${Math.round(mt.socketGrams)} g`, qty: '1', sek: [0, 0], status: 'print' },
+      { id: 'test-cassettes', item: 'Angled test cassettes (PETG)', spec: `Same outside, pocket turned 10°, 20°, 30°: pinned-pod test with the rudder blade off. Print one side; mirror for the other. ≈${Math.round(mt.socketGrams)} g each`, qty: '3', sek: [0, 0], status: 'print' },
+      { id: 'well-fix', item: 'M5 threaded inserts + M5 × 16 countersunk A4', spec: '6 inserts potted in the top ply around the rebate; the screws hold the cassette flange down', qty: '6 + 6', sek: [60, 150], status: 'buy', where: 'rostfriskruv.se', url: 'https://rostfriskruv.se' },
+      { id: 'gasket', item: 'Closed-cell neoprene sheet, 1 mm', spec: `Gasket under the cassette flange (${wl.L + 2 * wl.f} × ${wl.W + 2 * wl.f}): keeps air away from the prop and water out of the well`, qty: '1', sek: [50, 120], status: 'buy' },
       { id: 'adapter', item: 'Pod adapter (PETG / ASA)', spec: `${p.podAdapterT} mm saddle from the extrusion to the 65161 clamp. ≈${Math.round(mt.adapterGrams)} g`, qty: '1', sek: [0, 0], status: 'print' },
-      { id: 'filament', item: 'Filament PETG / ASA, 1 kg', spec: `≈${Math.round(printG)} g for the mast parts, ≈400 g for the servo box and rudder tube, ≈150 g per test blade`, qty: '2', sek: [400, 600], status: 'buy' },
+      { id: 'filament', item: 'Filament PETG / ASA, 1 kg', spec: `≈${Math.round(printG)} g for the mast parts, ≈${Math.round(testG)} g for the test cassettes, ≈400 g for the servo box and rudder tube, ≈150 g per test blade`, qty: `${spools}`, sek: [200 * spools, 300 * spools], status: 'buy' },
     ] },
     { title: 'Rudder steering', rows: [
       { id: 'servo', item: 'DS51150 servo, 12 V, 180°', spec: '150 kg·cm, IP66. One spare.', qty: '2', sek: [600, 900], status: 'buy', where: 'AliExpress' },
@@ -118,16 +123,16 @@ export function partsList(p, m) {
 
 // Key positions and sizes to transfer onto the foam and plates.
 export function buildDims(p, m) {
-  const mt = m.mast, f = mt.fairing;
+  const mt = m.mast, f = mt.fairing, wl = mt.well;
   return [
     ['Hull', `${p.L} long, ${p.widest} wide at ${p.widestFromBow} from the bow, stern ${p.sternWidth}, ${p.thickness} thick at the bow, ${p.thickness - p.deckDrop} at the stern`],
     ['Rocker', `starts ${p.rockerFromBow} from the bow, ${Math.round(bottomZ(p, p.L))} high at the tip`],
     ['Channel', p.channelLen > 0 ? `${p.channelLen} long × ${p.channelW} wide from the transom, floor ${p.floor} above the bottom` : 'none'],
     ['Bottom plate', `${p.plateLen} × ${p.plateW} × ${p.plateT}, flush from the transom`],
     ['Prop / pod', `prop at X ${p.propX}, pod X ${p.propX + 20}–${p.propX + 20 + p.podLen}, shaft ${p.shaftDepth} below, tilted ${p.thrustDeg}°`],
-    ['Mast', `${p.mastProfile} at X ${Math.round(mt.x)} (${p.mastOnPod}% along the pod), cut ${Math.ceil(mt.cut)}, socket ${Math.round(mt.socket)} deep`],
-    ['Hull hole for the socket', `${Math.ceil(mt.sockA)} × ${Math.ceil(mt.sockB)} (X ${Math.round(mt.x + mt.pr.a / 2 + p.socketWall - mt.sockA)}–${Math.round(mt.x + mt.pr.a / 2 + p.socketWall)})`],
-    ['Top ply recess', `${p.topPlateL} × ${p.topPlateW} × ${p.topPlateT} deep, X ${Math.round(mt.plate.x0)}–${Math.round(mt.plate.x1)}`],
+    ['Mast', `${p.mastProfile} at X ${Math.round(mt.x)} (${p.mastOnPod}% along the pod), cut ${Math.ceil(mt.cut)}, ${Math.round(mt.socket)} into the cassette`],
+    ['Mast well', `${wl.L} × ${wl.W} finished, X ${Math.round(wl.x0)}–${Math.round(wl.x1)}: cut ${wl.cutL} × ${wl.cutW} through both plies, ${WELL_LINER} mm epoxy liner`],
+    ['Top ply recess', `${p.topPlateL} × ${p.topPlateW} × ${p.topPlateT} deep, X ${Math.round(mt.plate.x0)}–${Math.round(mt.plate.x1)}; flange rebate ${wl.L + 2 * wl.f} × ${wl.W + 2 * wl.f} × ${mt.rebate}`],
     ['Fairing', `chord ${Math.round(f.c)}, ${Math.round(f.thick)} thick, X ${Math.round(f.te)}–${Math.round(f.le)}, ${Math.round(f.propClear)} clear of the prop`],
     ['Rudder stock', `Ø${p.stockD} at X ${p.rudderX}, blade ${p.rudderChord} × ${p.rudderDepth}`],
     ['Battery case', `${caseName(p)} ${p.boxL} × ${p.boxW} × ${p.boxH}, X ${m.box.rear}–${p.boxFront}, on ${p.bracket} mm brackets`],

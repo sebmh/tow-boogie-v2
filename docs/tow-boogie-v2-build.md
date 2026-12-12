@@ -10,16 +10,16 @@ The short version of what to build. Dimensions are the [viewer](https://sebmh.gi
 
 ## The craft
 
-A hand-shaped XPS hull, glassed, with a single Flipsky 65161 pod on an aluminium-extrusion mast and a servo rudder. The battery is a removable NANUK module; the VESC sits in its own sealed box.
+A hand-shaped XPS hull, glassed, with a single Flipsky 65161 pod on an aluminium-extrusion mast and a servo rudder. The mast sits in a swappable printed cassette, so the steering can be changed later without touching the hull (see the [steering plan](#steering-plan)). The battery is a removable NANUK module; the VESC sits in its own sealed box.
 
-**≈24.7 kg ready to ride = hull ≈12.2 kg + battery module ≈12.5 kg** (estimates). The target of 25–30 kg is fine.
+**≈24.9 kg ready to ride = hull ≈12.4 kg + battery module ≈12.5 kg** (estimates). The target of 25–30 kg is fine.
 
 ## Modules
 
 | Module | What | Main dimensions (mm, X from the transom) |
 | --- | --- | --- |
 | Hull | 4 × 50 mm XPS, 2 layers of 200 g glass. 10 mm ply bottom plate, 12 mm ply top plate for the mast | 1300 × 580 × 200 (175 at the stern). Channel 1000 × 386, open aft, floor 50 |
-| Drive | 65161 pod on a 3060 extrusion in a printed socket, NACA 0022 printed fairing | Prop X 350, shaft 180 below. Mast X 508, cut 166 |
+| Drive | 65161 pod on a 3060 extrusion in a removable printed cassette, NACA 0022 printed fairing. The cassette bolts into a lined mast well through the hull | Prop X 350, shaft 180 below. Mast X 508, cut 166. Well 100 × 85, X 449–549 |
 | Steering | DS51150 servo, push rod and tiller inside a sealed, printed PETG servo box (servo mount and upper trunk built in). Ø15 316 stock in two iglidur bushings, FKM lip seal at the top, bore packed with marine grease; printed blade | Stock X 150, blade 110 × 120. Servo box X 35–195, servo 75 mm aft of the stock ([3D](https://sebmh.github.io/tow-boogie-v2/servo-box.html)) |
 | Battery module | NANUK 925: pack, BMS, main fuse, 2 DC sockets, charge port. Lifts out | 475 × 376 × 178 (**measure**), X 515–990, slides 91 aft |
 | VESC box | IP67 aluminium: 75200 Pro V2, BREmote RX, 12 V BEC | ≈180 × 115 × 75, X 150–330, starboard of the servo |
@@ -35,7 +35,7 @@ Along the hull:
 | 150–330 | VESC box, starboard (Y 67–182) |
 | 246–414 | Mid handle, lengthwise on the channel floor |
 | 350 | Prop (pod X 370–600) |
-| 508 | Mast; top ply X 398–618 |
+| 508 | Mast in the 100 × 85 mast well (X 449–549); top ply X 398–618 |
 | 515–990 | NANUK case on the T-tracks (X 395–995) |
 | 1000 | Widest point, 580; rocker starts |
 | 1180 | Bow handle, across the deck |
@@ -50,8 +50,26 @@ Along the hull:
 | Removable battery module | Dedicated charge connector | Connector family; bulkhead vs pigtail |
 | Battery and VESC in separate boxes | Passive cooling through the aluminium box | Pre-charge method |
 | Main fuse in the battery module | Rudder steering, DS51150 servo in a sealed box | Battery retention (≥100 kgf) |
-| External VESC/RX box | 3060 mast in a printed socket; prop 350 from the stern, 180 deep | VESC enclosure model; charge connector |
-| | | Rudder vs [capstan pivot](tow-boogie-v2-capstan-pivot.md): do the pinned-pod test first |
+| External VESC/RX box | 3060 mast in a swappable printed cassette; prop 350 from the stern, 180 deep | VESC enclosure model; charge connector |
+| Mast well + swappable cassettes | | Rudder vs [capstan pivot](tow-boogie-v2-capstan-pivot.md): test with angled cassettes first ([steering plan](#steering-plan)) |
+
+## Steering plan
+
+The mast sits in a printed **cassette** that bolts into a lined **mast well** through the hull. The well stays the same; to change the setup, unbolt the cassette and drop in another one.
+
+- **Well:** 100 × 85 finished, 50 deep (through the bottom ply and sheet 1), X 449–549. Cut 106 × 91 and line it with 3 mm of thickened epoxy.
+- **Cassette:** PETG, fills the well, with a 124 × 109 × 5 flange in a rebate in the top ply. It sits on a 1 mm neoprene gasket and is held by 6 × M5 into potted inserts. It is never glued.
+- **Mast:** the extrusion slides 38 mm up into the cassette and is held by 2 × M8 low-head screws in counterbores in the cassette top.
+
+| Stage | Cassette | Steering | What it answers |
+| --- | --- | --- | --- |
+| 1. First build | Straight | Servo rudder | The baseline. Ride it and tune the trim. |
+| 2. Pinned-pod test | 10°, 20°, 30°: the pocket is turned, the outside is the same. Mirror the print for the other side | Rudder blade off | Does a turned pod turn the boat, or just make it crab? Turning circle, heel, the slingshot with no blade aft. |
+| 3. Capstan bench test | none | Stepper and Dyneema on a plank | Holding torque, rope wear, sensor, failsafe. |
+| 4. Capstan pivot | Capstan cassette: Ø30 tube in two bushings and a lip seal; the drive box bolts to the channel floor around it | The pod turns | Only if stage 2 looks good. Nothing can sit over the drive, so the battery case has to move off the mast. See the [capstan note](tow-boogie-v2-capstan-pivot.md#3-layout-keep-the-drive-area-clear). |
+
+- At 30° the cassette wall is 7 mm (10.5 mm straight). In the viewer, set **Test cassette angle** to see it; it warns if a well size gets too thin.
+- The capstan stage keeps the well, but the tube can only sit about ±20 mm off the well centre. If you think you'll want the pivot somewhere else, decide before cutting the well.
 
 ## Things the viewer flagged
 
@@ -66,9 +84,9 @@ Along the hull:
 1. **Buy the long-lead and size-setting parts first**: NANUK 925, VESC enclosure, connectors (check Energy Pole stock), T-tracks. Talk to the battery builder about the pack size, fuse, cable and pre-charge.
 2. **Measure them** and enter the real sizes in the viewer (case, VESC box). Re-check the channel wall, slide room and warnings.
 3. **Foam**: cut 4 blanks; cut the channel through sheets 2–4 and the plate pocket under sheet 1 before gluing. Glue the stack, shape to the offsets table.
-4. **Plates**: bond in the bottom plate, the mast socket and the top ply. Pot inserts for the T-tracks, handles, VESC box and servo.
+4. **Plates and mast well**: bond in the bottom plate and the top ply. Cut the well 106 × 91 through both, and rout the 124 × 109 × 6 flange rebate in the top ply. Wrap a printed dummy cassette in packing tape, then bed a 3 mm epoxy + colloidal silica liner around it so the fit is exact. Pot the 6 M5 flange inserts, plus inserts for the T-tracks, handles, VESC box and servo.
 5. **Glass** the hull (2 × 200 g), fair it, then re-drill the inserts and the rudder trunk.
-6. **Fit**: T-tracks, case brackets, tow strap + eye, handles, rudder trunk, stock and servo, mast and pod.
+6. **Fit**: T-tracks, case brackets, tow strap + eye, handles, rudder trunk, stock and servo. Straight cassette on a 1 mm neoprene gasket (6 × M5), then the mast and pod.
 7. **Electrics**: VESC box (thermal pad, glands, RX antenna out), phase leads up the mast duct, DC leads and plugs. Battery module from the builder.
 8. **Test**: leak-test the VESC box and the module (submerge them), bench-run the motor, check the float and trim at rest against the viewer, then slide the case to tune.
 

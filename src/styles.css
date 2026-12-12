@@ -132,6 +132,7 @@ svg.tech .fair { fill: rgba(126, 200, 255, 0.16); stroke: #7ec8ff; stroke-width:
 svg.tech .alu { fill: rgba(176, 186, 198, 0.45); stroke: #c3ccd6; stroke-width: 1.2; }
 svg.tech .alu.hid { fill: rgba(176, 186, 198, 0.12); stroke-dasharray: 4 3; }
 svg.tech .sock { fill: rgba(192, 132, 252, 0.22); stroke: #c084fc; stroke-width: 1.2; }
+svg.tech .liner { fill: rgba(236, 232, 214, 0.35); stroke: #e6e0c8; stroke-width: 0.8; }
 svg.tech .cable { fill: none; stroke: #ff9f0a; stroke-width: 1.6; stroke-dasharray: 6 3; }
 svg.tech .lbl-alu { fill: #d5dde6; } svg.tech .lbl-sock { fill: #d4b0ff; } svg.tech .lbl-fair { fill: #9fd6ff; } svg.tech .lbl-cable { fill: #ffb347; }
 svg.tech .jet { fill: rgba(79, 209, 255, 0.1); stroke: var(--jet); stroke-width: 1; stroke-dasharray: 4 3; }

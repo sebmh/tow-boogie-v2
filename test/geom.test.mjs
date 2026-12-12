@@ -134,6 +134,21 @@ test('motor mast: 3060 stiffer than 3030 but needs a longer fairing; cut = socke
   assert.ok(aft.warnings.some((w) => /into the prop/.test(w)));
 });
 
+test('mast well: default takes the 30° test cassette, a small well warns, turning keeps the bores inside', async () => {
+  const { cassettePocket } = await import('../src/geom.js');
+  const m = buildModel(p), wl = m.mast.well;
+  assert.ok(wl.wall0 > wl.wallTest && wl.wallTest >= 4, 'walls at 0° and 30°');
+  assert.ok(!m.warnings.some((w) => /Mast well/.test(w)));
+  assert.ok(buildModel({ ...p, wellL: 90, wellW: 75 }).warnings.some((w) => /30° test angle/.test(w)));
+  assert.ok(buildModel({ ...p, wellL: 80 }).warnings.some((w) => /too small for the straight cassette/.test(w)));
+  // the pocket turns about the mast axis: bore spacing kept, centre fixed
+  const q = cassettePocket(p, 30), b = q.bores;
+  assert.ok(Math.abs(Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]) - m.mast.pr.a / 2) < 1e-9);
+  assert.ok(Math.abs((b[0][0] + b[1][0]) / 2 - m.mast.x) < 1e-9);
+  const { buildDims } = await import('../src/parts.js');
+  assert.match(Object.fromEntries(buildDims(p, m))['Mast well'], /^100 × 85 finished.*cut 106 × 91/);
+});
+
 test('parts list follows the parameters', async () => {
   const { partsList, partsTotals, partsMarkdown } = await import('../src/parts.js');
   const m = buildModel(p), secs = partsList(p, m), rows = secs.flatMap((s) => s.rows);

@@ -11,9 +11,9 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | Channel | 1000 long × 386 wide from the transom, floor 50 above the bottom |
 | Bottom plate | 700 × 300 × 10, flush from the transom |
 | Prop / pod | prop at X 350, pod X 370–600, shaft 180 below, tilted 2° |
-| Mast | 3060 at X 508 (60% along the pod), cut 166, socket 38 deep |
-| Hull hole for the socket | 85 × 36 (X 456–541) |
-| Top ply recess | 220 × 160 × 12 deep, X 398–618 |
+| Mast | 3060 at X 508 (60% along the pod), cut 166, 38 into the cassette |
+| Mast well | 100 × 85 finished, X 449–549: cut 106 × 91 through both plies, 3 mm epoxy liner |
+| Top ply recess | 220 × 160 × 12 deep, X 398–618; flange rebate 124 × 109 × 6 |
 | Fairing | chord 182, 40 thick, X 385–566, 15 clear of the prop |
 | Rudder stock | Ø15 at X 150, blade 110 × 120 |
 | Battery case | NANUK 925 475 × 376 × 178, X 515–990, on 5 mm brackets |
@@ -29,26 +29,30 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [x] | 4 | XPS foam, 50 mm | 4 blanks of 1320 × 600 mm. 1250 mm sheets are too short: use 2500 × 600 (one blank per sheet). | – | Have |  |
 | [x] | 5.0 m² | Glass cloth (≈200 g/m²) | Skin 2.17 m² × 2 layers + 15% overlap | – | Have |  |
 | [x] | 1.4 kg | Epoxy (laminating + sheet glue) | ≈1.4 kg: skin 1.0 kg + 3 glue joints. Use epoxy or PU glue on XPS, never polyester. | – | Have |  |
-| [ ] | 1 | Bottom plate, plywood (WBP / marine) | 700 × 300 × 10 mm, flush in the bottom from the transom. Socket hole 85 × 36 at X 508. You have 12 mm WBP. | 0–150 | Check |  |
-| [x] | 1 | Top mast plate, plywood (WBP / marine) | 220 × 160 × 12 mm, recessed flush in the channel floor at X 508 | 0–80 | Have |  |
-| [ ] | 1 | Microballoons / fairing filler | Fillets around the plates and the socket, fairing the skin | 100–200 | Buy |  |
+| [ ] | 1 | Bottom plate, plywood (WBP / marine) | 700 × 300 × 10 mm, flush in the bottom from the transom. Mast well hole 106 × 91 at X 446–552. You have 12 mm WBP. | 0–150 | Check |  |
+| [x] | 1 | Top mast plate, plywood (WBP / marine) | 220 × 160 × 12 mm, recessed flush in the channel floor at X 508. 124 × 109 × 6 rebate for the cassette flange, 106 × 91 hole. | 0–80 | Have |  |
+| [ ] | 1 | Microballoons / fairing filler | Fillets around the plates, fairing the skin | 100–200 | Buy |  |
+| [ ] | 1 | Colloidal silica (epoxy thickener) | 3 mm mast-well liner, bedded around a taped dummy cassette so the fit is exact; potting the M5 inserts | 100–200 | Buy |  |
 
 ## Drive & motor mast
 
 | ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
 |---|---|---|---|---|---|---|
 | [x] | 1 | Flipsky 65161 pod + prop | Ø150 prop, shaft 180 mm below the hull | – | Have |  |
-| [ ] | 2 | Aluminium extrusion 30×60 slot 8 B-type | Cut to 166 mm (socket 38 + below hull 127), M8 tapped both ends (+8 EUR), 60 mm side fore-aft. Order 2 for a spare. | 250–500 | Buy | [myaluprofil.de](https://www.myaluprofil.de/Aluminium-profile-30x60-groove-8-B-type.html?language=en) |
-| [ ] | 2 | M8 × 30 countersunk A4 (DIN 7991) | Down through the 12 mm top ply into the extrusion bores, with bonded seal washers | 20–60 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
+| [ ] | 2 | Aluminium extrusion 30×60 slot 8 B-type | Cut to 166 mm (in the cassette 38 + below hull 127), M8 tapped both ends (+8 EUR), 60 mm side fore-aft. Order 2 for a spare. | 250–500 | Buy | [myaluprofil.de](https://www.myaluprofil.de/Aluminium-profile-30x60-groove-8-B-type.html?language=en) |
+| [ ] | 2 | M8 × 25 low-head cap screw A4 (DIN 7984) | In 6 mm counterbores in the cassette top, down into the extrusion bores, with washers and bonded seal washers | 20–60 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
 | [ ] | 2 | M8 × 30 A4 + washers | Pod clamp / 10 mm adapter into the lower bores | 20–50 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
-| [ ] | 4 | Bonded seal washers M8 (Dowty) | Under the top bolt heads: keeps air out of the socket (ventilation) | 30–80 | Buy |  |
+| [ ] | 4 | Bonded seal washers M8 (Dowty) | Under the top bolt heads: keeps air out of the mast well (ventilation) | 30–80 | Buy |  |
 | [ ] | 1 | Tef-Gel or Duralac | On every A4 bolt into aluminium (galvanic corrosion in salt water) | 150–250 | Buy |  |
-| [ ] | 1 | IP68 cable gland, multi-hole insert | Motor leads up through the top ply (duct Ø16 in the fairing) | 40–100 | Buy |  |
+| [ ] | 1 | IP68 cable gland, multi-hole insert | Motor leads up through the cassette top (duct Ø16 in the fairing) | 40–100 | Buy |  |
 | [ ] | 3 | Motor lead reach | Needs ≈750 mm from the pod, up the mast duct, to the VESC box at X 150–330. Extend with soldered silicone wire + adhesive heat-shrink if short. | 0–300 | Check |  |
 | [ ] | 1 | Mast fairing (PETG / ASA) | NACA 0022, chord 182, 40 thick, span 137, LE at X 566. Slides up to the hull. ≈280 g | – | Print |  |
-| [ ] | 1 | Mast socket / key (PETG) | 85 × 36 × 38 deep, wall 3, cable channel aft. Glued into the hull and top ply. ≈41 g | – | Print |  |
+| [ ] | 1 | Mast cassette, straight (PETG) | Fills the 100 × 85 well, 50 tall, flange 12 × 5. Pocket for the extrusion 38 deep (wall 3) + cable channel aft. Removable: bolts in, never glued. ≈285 g | – | Print |  |
+| [ ] | 3 | Angled test cassettes (PETG) | Same outside, pocket turned 10°, 20°, 30°: pinned-pod test with the rudder blade off. Print one side; mirror for the other. ≈285 g each | – | Print |  |
+| [ ] | 6 + 6 | M5 threaded inserts + M5 × 16 countersunk A4 | 6 inserts potted in the top ply around the rebate; the screws hold the cassette flange down | 60–150 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
+| [ ] | 1 | Closed-cell neoprene sheet, 1 mm | Gasket under the cassette flange (124 × 109): keeps air away from the prop and water out of the well | 50–120 | Buy |  |
 | [ ] | 1 | Pod adapter (PETG / ASA) | 10 mm saddle from the extrusion to the 65161 clamp. ≈41 g | – | Print |  |
-| [ ] | 2 | Filament PETG / ASA, 1 kg | ≈362 g for the mast parts, ≈400 g for the servo box and rudder tube, ≈150 g per test blade | 400–600 | Buy |  |
+| [ ] | 3 | Filament PETG / ASA, 1 kg | ≈606 g for the mast parts, ≈855 g for the test cassettes, ≈400 g for the servo box and rudder tube, ≈150 g per test blade | 600–900 | Buy |  |
 
 ## Rudder steering
 
@@ -107,4 +111,4 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | ~20 | M6 A4 inserts / T-nuts + bolts | Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill. | 150–350 | Buy |  |
 | [ ] | 1 | Sikaflex 291i or 3M 4200 | Bedding the strap, glands, servo box and fittings | 150–250 | Buy |  |
 
-**Still to get:** ≈ 18,000–35,160 SEK (48 items). Total excluding what you have: ≈ 18,000–35,160 SEK.
+**Still to get:** ≈ 18,410–35,930 SEK (52 items). Total excluding what you have: ≈ 18,410–35,930 SEK.

@@ -8,6 +8,7 @@ The whole mast, fairing and pod turn about the mast axis. A NEMA 23 stepper turn
 - Nothing needs machining. The metal is bought: a Ø30 aluminium tube (mast and stock in one), shaft collars, a 10 mm flange coupling, a 608 bearing, a steel motor bracket, pins and bolts. The only metalwork is cutting the tube and drilling cross holes.
 - The same RX channel that would drive the servo drives the capstan.
 - The stern rudder and the servo box go away.
+- It drops into the **same mast well** as the first build's straight cassette, so the hull doesn't change. It is stage 4 of the [steering plan](tow-boogie-v2-build.md#steering-plan).
 
 Numbers are the [viewer](https://sebmh.github.io/tow-boogie-v2/) defaults (2026-11):
 
@@ -61,7 +62,7 @@ Ways out, when the layout is redone:
 
 | Option | Gains | Costs |
 |---|---|---|
-| **Move the pivot ~60 mm aft** (prop ~29 cm from the stern, pivot X 448) | <ul><li>The case fits ahead of the drive (rear X ~518, front X ~993).</li><li>The steering lever grows from 90 to 150 mm.</li></ul> | <ul><li>The case can't slide aft for trim any more.</li><li>The VESC box moves ~25 mm aft, out of the sector's sweep.</li><li>A little less slingshot, but still more than the rudder version (lateral-resistance centre ≈ 446 vs 421).</li></ul> |
+| **Move the pivot ~60 mm aft** (prop ~29 cm from the stern, pivot X 448) | <ul><li>The case fits ahead of the drive (rear X ~518, front X ~993).</li><li>The steering lever grows from 90 to 150 mm.</li></ul> | <ul><li>The case can't slide aft for trim any more.</li><li>The VESC box moves ~25 mm aft, out of the sector's sweep.</li><li>A little less slingshot, but still more than the rudder version (lateral-resistance centre ≈ 446 vs 421).</li><li>A new mast well: the cassette can only shift the tube about ±20 mm.</li></ul> |
 | A shorter battery case | Keeps the pivot at X 508 | A new case or pack layout |
 | A longer bow channel | Keeps the pivot and the case | Thinner bow walls, or a wider bow |
 
@@ -101,11 +102,11 @@ A round aluminium tube replaces the 3060 extrusion. It suits a pivot better:
 | Tube | 6082 aluminium **Ø30 × 3** (ID 24), one piece from the pod to ~Z 100, ~0.4 m long. <ul><li>At the 40 kgf design load (68.5 Nm at the hull bottom) the stress is ~44 MPa, against ~240 MPa yield.</li><li>The pod moves ~0.4 mm sideways under that load.</li><li>Only hand work: cut it to length and drill the cross holes.</li></ul> |
 | Fairing and pod | The NACA 0022 fairing is ~40 mm thick, so a Ø30 bore leaves ~5 mm walls. Fairing and pod adapter are printed and keyed to the tube with M5 cross bolts at the pod end, where the bending load is small. No holes in the tube near the hull. |
 | Wires | Phase wires run up inside the tube. Pot the bottom end around them (epoxy or marine sealant) so the tube stays dry inside. They leave through a grommeted side hole inside the drive box, with a service loop for ±45°. |
-| Trunk | Printed or glassed liner between the plies, epoxied. It floods below the seal, so there is no air path to the prop. |
-| Bushings | Flanged plastic bushings, 30 mm bore, 0.1–0.2 mm clearance: one in the 10 mm bottom ply, one in the 12 mm top ply, ~39 mm apart. Print PETG ones for the first tests; buy iglidur-type ones to keep. |
+| Capstan cassette | A printed cassette for the same 100 × 85 × 50 mast well. It holds both bushings and the seal, and its flange bolts into the top-ply rebate over the gasket (6 × M5), like the straight one. It floods below the seal, so there is no air path to the prop. The ~Ø54 bushing and seal boss leaves thick walls; the tube can sit up to ~20 mm off the well centre. |
+| Bushings | Flanged plastic bushings, 30 mm bore, 0.1–0.2 mm clearance: one at the bottom of the cassette (bottom-ply level), one at the top (top-ply level), ~39 mm apart. Print PETG ones for the first tests; buy iglidur-type ones to keep. |
 | Bushing load | Full thrust (~300 N) presses ~5 MPa into the bushings all the time, and the 40 kgf design load ~7 MPa. That is fine for bought plastic bushings. PETG can creep at that load, so check the play. |
 | Axial | A 30 mm shaft collar under the hull and the sector hub on top, each on a UHMW washer, trap the tube. |
-| Seal | Lip seal **30×42×7** (NBR or FKM) at the top ply, lip down, greased. |
+| Seal | Lip seal **30×42×7** (NBR or FKM) in the cassette top, lip down, greased. |
 | Top cap | Printed plug in the top of the tube holding the AS5600 magnet, glued **and** mechanically captured. |
 
 ## 5. Capstan drive
@@ -213,11 +214,11 @@ LCG stays ≈ 596–598 with the pivot at X 508.
 
 ## 9. First tests (in this order)
 
-1. **Pinned-pod test.** This answers section 2 cheaply.
-   - Build only the rotating stock, the bushings, the seal and a printed index plate with pin holes at 0, ±10, ±20 and ±30°.
-   - **Rider on the rope, pin at 0°:** does the slingshot feel the same or better?
+1. **Pinned-pod test.** This answers section 2 cheaply, on the first (rudder) build.
+   - Print angled test cassettes for the mast well: pocket turned 10°, 20° and 30° (mirror for the other side). Swap them in for the straight one. No rotating stock, bushings or seal needed.
+   - Take the rudder blade off.
+   - **Rider on the rope, straight cassette:** does the slingshot feel the same or better without the blade aft?
    - **Solo runs at fixed angles:** how big is the turning circle, how much does it crab, does it trip on a chine or heel?
-   - **Pin pulled at low speed:** does the pod trail straight?
 2. **Bench capstan.**
    - Mount the drum cage, motor and sector on a plank and run the Tic in RC-position mode.
    - Measure the skip torque with a luggage scale on a 0.5 m arm (target ~38–42 Nm).
@@ -226,7 +227,7 @@ LCG stays ≈ 596–598 with the pivot at X 508.
 3. **Closed loop on the bench.**
    - Micro and AS5600.
    - Failsafe tests: pull the RC lead, remove the magnet, cut the 24 V.
-4. **Fit to the hull.** Dock test, then water.
+4. **Fit to the hull.** Swap in the capstan cassette. Dock test: with the motor unpowered at low speed, does the pod trail straight? Then water.
 
 ## 10. Parts and cost (SEK, extra over the current setup)
 
@@ -241,7 +242,7 @@ LCG stays ≈ 596–598 with the pivot at X 508.
 | Lip seal 30×42×7, two 30 mm flanged bushings (printed first, bought later) | 100–300 |
 | 10 mm aluminium flange coupling, 608 bearing, M8 pin, anchor pins, M5 tensioner | 100–250 |
 | 2 mm Dyneema (~5 m) | 100–200 |
-| Steel NEMA 23 bracket, PETG (box, drum cage, drum, sector, fairing, pod adapter, liner, index plate), glands, O-rings, inserts, wire | 450–700 |
+| Steel NEMA 23 bracket, PETG (box, drum cage, drum, sector, fairing, pod adapter, capstan cassette), glands, O-rings, inserts, wire | 450–700 |
 | **Total** | **~2,700–4,200** |
 
 - **It replaces the rudder parts:** servos, linkage, BEC, stock, bushings, seal, servo box, fork and test blades. That is ~2,050–4,750 of the rudder's [2,250–5,150](tow-boogie-v2-rudder-steering.md#8-cost-sek-extra-over-the-current-setup), so **the two cost about the same**.
@@ -250,8 +251,8 @@ LCG stays ≈ 596–598 with the pivot at X 508.
 
 ## 11. Open decisions
 
-- **Rudder vs. capstan pivot:** decide after the pinned-pod test.
-- **Layout:** where the battery case goes: pivot ~60 mm aft, a shorter case, or a longer bow channel.
+- **Rudder vs. capstan pivot:** decide after the pinned-pod test (angled cassettes, stage 2 of the [steering plan](tow-boogie-v2-build.md#steering-plan)).
+- **Layout:** where the battery case goes: pivot ~60 mm aft, a shorter case, or a longer bow channel. Moving the pivot means moving the mast well, so decide before the well is cut if the capstan is likely.
 - **Drum support:** on the motor shaft with the outboard 608 (planned), or on its own shaft with a jaw coupling if the bench test shows trouble.
 - **Rope:** SK78 with re-tensioning, or a DM20 source.
 - **Mid handle:** where it goes once it is moved.

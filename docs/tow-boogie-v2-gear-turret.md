@@ -22,12 +22,12 @@ From the photos and text of the iFixit guide [Zerotow Boogie V3 Hull Replacement
 | Layout | The control PCB sits in an orange printed tray at one end. Under it is the ZeroTow ESC block, with screw terminals for the DC and the three phases. The steering drive is at the other end. | [8](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420993) |
 | Top plate | A printed plate with ball bearings for the shaft tops. It carries some wiring ("do not unplug the top plate") and routes the small cables in slots. It is held by friction, with no screws. | [4](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420989), [13](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420999) |
 | Gears | A 555 motor on a 5840 worm gearbox with an encoder. Stage 1: ~13T → 75T idler. Stage 2: the idler's ~14T pinion → a printed sector on the steering tube. The total ratio is ~2000:1 ([foil.zone 25396/11](https://foil.zone/t/25396/11)). | [5](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420990), [6](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420991), [10](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420995) |
-| Sector clamp | The sector is split and clamped on the tube with one M6 × 35 high-tensile bolt, done up very tight. | [5](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420990) |
+| Sector clamp | The sector has a plain round bore, split and clamped on the tube with one M6 × 35 high-tensile bolt, done up very tight. There is no key or pin: friction alone drives the tube. | [5](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420990) |
 | Gearmotor mount | A printed base plate, held by a single M4 screw. The idler's lower bearing sits in the printed floor next to it. | [8](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420993), [10](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420995) |
 | Through-hull | An oval metal base plate with concentric grooves sits under the hull. Its long threaded neck goes up through the hull skin, an orange printed spacer ring and the case floor. A red fibre washer and a castle nut inside the case clamp it all. The spacer must end flush with the case. | [11](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420996), [12](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420998), [13](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420999) |
 | Bushing | A black bushing sits in the top of the neck. The photos don't show a seal; there may be one lower down. | [12](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420998) |
-| Wires | Three phase wires (ring terminals) and a breather tube run up inside the steering tube to the ESC. The phase wires have different lengths, so they go back on the right terminals. Orange printed guides on the tube top hold them. | [7](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420992), [8](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420993), [9](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420994) |
-| Pod | The metal steering tube comes straight out of the strut top. When refitting, the strut must sit tight against the base plate ("no gap below the motor and the hull"). | [9](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420994), [13](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420999) |
+| Wires | Three phase wires (ring terminals) and a breather tube run up inside the steering tube to the ESC. The phase wires have different lengths, so they go back on the right terminals. They come out through a notch cut in the tube's top end, and orange printed guides there hold them. | [7](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420992), [8](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420993), [9](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420994) |
+| Pod | A plain metal steering tube, roughly 25 mm across by eye, comes straight out of the strut top. The chunky threaded part is the fixed neck, not the tube. When refitting, the strut must sit tight against the base plate ("no gap below the motor and the hull"). | [9](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420994), [13](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420999) |
 | Calibration | The steering homes on limit switches. Centre the pod roughly first. | [14](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s421000) |
 
 ## 2. Our version
@@ -49,7 +49,7 @@ Same concept, adapted to a rigid XPS hull with the existing mast well:
  lid top ≈ Z 152  ┌──────────────────────────────────────────────────────┐
                   │ top plate ── 608 (idler) ──────────── AS5600 ▣      │
                   │ motor ══[gearbox]13T══75T                ┌┴┐ magnet cap
-                  │                       14T═══ sector ═════╡ ╞ split collar
+                  │                       14T═══ sector ═════╡ ╞ hub: clamp + 2 pins
                   │ VESC (on the port wall) 608   base plate ┤seal├      │
  box floor Z 51–54└──────────────────────────────────────╔══nut══╗───────┘
  top ply /                                     ▓▓▓▓▓▓▓▓▓║▒     ▒║▓▓▓▓▓  turret cassette
@@ -93,18 +93,21 @@ TruDesign's table ([Ocean Chandlery](https://www.oceanchandlery.com/trudesign-co
 - **Bushings:** two 30 mm-bore sleeves with 3 mm walls in the 36 mm bore, one at the head and one at the top of the neck, ~43 mm apart.
   - At the 40 kgf design load, the lower one carries ~2 kN, about 4–5 MPa. That is the same as the capstan cassette.
   - Print the first ones; then buy iglidur sleeves or turn them from bar stock to suit the measured bore.
+  - **Turning friction** at the full 40 kgf pull is ~5–11 Nm (μ 0.1–0.2), and about half that at normal thrust. That fits under the 20 Nm limit. Space the bushings as far apart as the neck allows: 60 mm instead of 43 cuts the friction by a quarter.
 - **Seal:** lip seal 30×42×7 in the printed base plate over the nut, lip down, greased.
   - Afloat at rest, the water inside the neck sits near the outside waterline: roughly Z 35–45 (estimate), below the box floor.
   - So the seal sees splash and surge, not steady pressure.
   - The bushings below it run wet: pack them with marine grease.
 - **Vertical loads:**
   - Up (slams, lift): the fairing top bears on the skin-fitting head through a UHMW washer. This is ZeroTow's "no gap".
-  - Down (pod weight): the sector's split collar rests on a UHMW washer on the seal housing.
+  - Down (pod weight): the sector hub rests on a UHMW washer on the seal housing.
 - **Neck bending:** 68.5 Nm at the head gives ~13 MPa at the thread root. Glass-filled nylon is good for >100 MPa, and the cassette bore supports the neck along its length.
 
 ## 4. Steering tube and pod
 
 - **Tube:** 6082 Ø30 × 3, one piece from the pod to ~Z 145, ~0.35 m long. Fairing and pod adapter are as in the [capstan note §4](tow-boogie-v2-capstan-pivot.md#4-mast-stock-bushings-and-seal), cross-bolted at the pod end.
+  - **Strength** at the 40 kgf design load: ~44 MPa bending at the hull bottom against ~250 MPa yield for 6082‑T6 (≈5.7×). The pod moves ~0.4 mm sideways. Twist is 0.3° at 20 Nm, 1° at stall. A thicker or solid shaft isn't needed.
+  - **Hard-anodise it** after the slot and holes are made. Bare aluminium wears and pits under a lip seal in salt water; a hard-anodised surface suits plastic bushings and the seal. Fallback: 316 stainless Ø30 × 2 (+0.25 kg; isolate it from the aluminium pod).
 - **Phase wires** run up the tube. Pot the bottom end so the tube stays dry.
   - They leave through a side slot (~15 × 40) inside the box, above the sector, with a service loop for ±45°.
   - The top end stays free for the AS5600 magnet cap.
@@ -113,7 +116,7 @@ TruDesign's table ([Ocean Chandlery](https://www.oceanchandlery.com/trudesign-co
   1. Lift out the top plate.
   2. Unplug the three phases.
   3. Feed the plugs back into the slot.
-  4. Loosen the collar.
+  4. Back out the two grub screws and loosen the sector clamp.
   5. Drop the pod out of the bottom.
 
   Stagger the plug lengths, as ZeroTow does, so they fit down the 24 mm bore one behind the other.
@@ -128,7 +131,7 @@ Copy ZeroTow's stages, with a wider and slightly coarser final stage because pri
 | Stage 1 | Printed 13T pinion on the gearmotor → 75T on the idler. Module 1.25, centre distance 55, 15 wide. PETG is fine (the idler sees ~3 Nm). |
 | Stage 2 | The idler's 14T → a 95T-equivalent **sector**. Module 1.5, pitch radius 71, centre distance 82. **30 wide, PA‑CF** (or PETG ≥45 wide). The arc is ±55°: ±45° of travel plus stops. |
 | Idler | 75T and 14T printed as one part on a Ø8 steel shaft. Two 608s: one in the base plate, one in the top plate. |
-| Sector hub | A bought 30 mm aluminium split shaft collar set into the print. ZeroTow clamps the plastic directly, which needs a very tight bolt. Metal doesn't creep. There is no cross hole. |
+| Sector hub | Printed split clamp like ZeroTow's (M6 × 35, 12.9), **plus 2 × M6 dog-point grub screws** in captured nuts. Their dogs sit in holes drilled through one tube wall each, 180° apart. The screws drive the tube, so plastic creep can't make it slip; the clamp only takes out play. They don't reach into the bore, so the wires still pass. At 30 Nm each screw takes ~1 kN. |
 | Ratio | 75/13 × 95/14 = 39:1. **Total 54 × 39 ≈ 2,100:1** (ZeroTow ≈ 2,000:1). |
 | Speed | 3.6 rpm no-load (21°/s), ~2.6 rpm loaded. Centre to 40° takes 2–3 s, like ZeroTow (~4 rpm). If that's too slow, the 36:1 version is a drop-in: 5.5 rpm. |
 | Torque at the pod | ~24 Nm rated and ~65 Nm at stall. **Current limit 5 A ≈ 20 Nm.** The strut's cross-flow load is ~5–15 Nm. |
@@ -241,11 +244,12 @@ The box takes **X pivot−195 to pivot+55, Y ±125, up to Z ~152**. Nothing can 
 | AS5600 board + diametric magnet | ~100 |
 | [Hammond 1550WNBK](https://eu.mouser.com/ProductDetail/Hammond-Manufacturing/1550WNBK?qs=fnYUjNMxfVDhfBOiqS2uLg%3D%3D) (€67.40) + 1550NSGASKET IP67 kit | ~740 + 100–200 |
 | [TruDesign 1½" skin fitting](https://www.watski.se/trudesign-bordgenomforing-komposit-svart-1-12-11KiW) | 164 |
-| 6082 tube Ø30 × 3 (~0.35 m), 30 mm split collar, UHMW washers | 150–350 |
+| 6082 tube Ø30 × 3 (~0.35 m), UHMW washers, M6 12.9 bolt, 2 dog-point grub screws | 150–350 |
+| Hard anodising the tube | get a quote |
 | Lip seal 30×42×7, 2 bushings (printed first, bought later) | 100–300 |
 | Ø8 steel shaft, 2 × 608, 2 sealed microswitches, bonded washers, inserts | 150–250 |
 | PA‑CF + PETG (cassette, gears, base and top plates, tray) | 300–500 |
-| **Total** | **~3,400–4,200 + shipping** |
+| **Total** | **~3,400–4,200 + shipping + anodising** |
 
 - **It replaces** the servo and rudder parts ([2,250–5,150](tow-boogie-v2-rudder-steering.md#8-cost-sek-extra-over-the-current-setup)) and the separate VESC enclosure. Glands and connectors carry over.
 - **Comparison:** the capstan is ~2,700–4,200.
@@ -255,6 +259,7 @@ The box takes **X pivot−195 to pivot+55, Y ±125, up to Z ~152**. Nothing can 
 - **Pivot X vs. battery case:** see section 8. Decide before cutting the well if the turret is likely.
 - **Skin fitting:** measure the thread length (70 or 84), the true bore and the nut height before drawing the cassette.
 - **Box:** lay out the VESC, gears and gearmotor in CAD to confirm that the 1550WN fits. If not, look at a deeper or longer die-cast box.
+- **Tube surface:** hard-anodised 6082 (get a quote) or 316 stainless.
 - **Final stage:** m1.5 PA‑CF at 30 wide (planned), or m1.25 like ZeroTow. Settle it on the bench.
 - **Mid handle and T-tracks:** where they go once they move.
 

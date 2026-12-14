@@ -27,6 +27,7 @@ From the photos and text of the iFixit guide [Zerotow Boogie V3 Hull Replacement
 | Through-hull | An oval metal base plate with concentric grooves sits under the hull. Its long threaded neck goes up through the hull skin, an orange printed spacer ring and the case floor. A red fibre washer and a castle nut inside the case clamp it all. The spacer must end flush with the case. | [11](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420996), [12](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420998), [13](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420999) |
 | Bushing | A black bushing sits in the top of the neck. The photos don't show a seal; there may be one lower down. | [12](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420998) |
 | Wires | Three phase wires (ring terminals) and a breather tube run up inside the steering tube to the ESC. The phase wires have different lengths, so they go back on the right terminals. They come out through a notch cut in the tube's top end, and orange printed guides there hold them. | [7](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420992), [8](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420993), [9](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420994) |
+| Breather tube | It fed air from the inflatable hull into the drive motor to keep salt water out past its seals. It didn't work well: oil vapour came back up it and fouled the steering motor's brushes. Since August 2026 ZeroTow fills the motors with oil instead and tells owners to block the tube. | [Breather guide](https://www.ifixit.com/Guide/V3+Motor+Breather+Tube+Modification+and+Steering+Motor+Fix/252559) |
 | Pod | A plain metal steering tube, roughly 25 mm across by eye, comes straight out of the strut top. The chunky threaded part is the fixed neck, not the tube. When refitting, the strut must sit tight against the base plate ("no gap below the motor and the hull"). | [9](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420994), [13](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s420999) |
 | Calibration | The steering homes on limit switches. Centre the pod roughly first. | [14](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414#s421000) |
 
@@ -92,9 +93,10 @@ TruDesign's table ([Ocean Chandlery](https://www.oceanchandlery.com/trudesign-co
 - **Pivot position:** the Ø74 head must fit inside the 85-wide well. That allows the pivot up to about ±13 mm off the well centre in X (X ~486–512) and ±5 mm in Y.
 - **Bushings:** two 30 mm-bore sleeves with 3 mm walls in the 36 mm bore, one at the head and one at the top of the neck, ~43 mm apart.
   - At the 40 kgf design load, the lower one carries ~2 kN, about 4–5 MPa. That is the same as the capstan cassette.
-  - Print the first ones; then buy iglidur sleeves or turn them from bar stock to suit the measured bore.
+  - Print the first ones, sized to the measured bore.
+  - Bought option: [iglidur H370SM-3034-40](https://www.igus.eu/iglidur-ibh/sleeve-bearings/product-details/iglidur-h370-m?artnr=H370SM-3034-40) (30 × 34 × 40), igus's underwater grade. Fill the gap to the 36 bore with a printed 1 mm sleeve, or bed them in thickened epoxy with the tube in place so they line up. H370 conducts electricity; on the hard-anodised tube that's fine, because the anodising insulates.
   - **Turning friction** at the full 40 kgf pull is ~5–11 Nm (μ 0.1–0.2), and about half that at normal thrust. That fits under the 20 Nm limit. Space the bushings as far apart as the neck allows: 60 mm instead of 43 cuts the friction by a quarter.
-- **Seal:** lip seal 30×42×7 in the printed base plate over the nut, lip down, greased.
+- **Seal:** standard 30×42×7 NBR radial shaft seal ([Remlagret](https://www.remlagret.se/en/products/30x42x7-ba-wa-sc-dichtomatik-radialtatning-packbox-nbr-enkellapp), 127 SEK) in the printed base plate over the nut, lip down, greased. It sits in our printed part, not the skin fitting, so any 30×42×7 fits. The tube must be smooth where the lip runs: the hard-anodised surface suits it.
   - Afloat at rest, the water inside the neck sits near the outside waterline: roughly Z 35–45 (estimate), below the box floor.
   - So the seal sees splash and surge, not steady pressure.
   - The bushings below it run wet: pack them with marine grease.
@@ -120,6 +122,7 @@ TruDesign's table ([Ocean Chandlery](https://www.oceanchandlery.com/trudesign-co
   5. Drop the pod out of the bottom.
 
   Stagger the plug lengths, as ZeroTow does, so they fit down the 24 mm bore one behind the other.
+- **No breather tube.** The 65161 is a sealed IP68 motor with its own ceramic shaft seals and no breather port. The foam hull has no air pressure to feed it, and ZeroTow has dropped theirs anyway ([guide](https://www.ifixit.com/Guide/V3+Motor+Breather+Tube+Modification+and+Steering+Motor+Fix/252559)).
 
 ## 5. Gear train
 
@@ -246,10 +249,10 @@ The box takes **X pivot−195 to pivot+55, Y ±125, up to Z ~152**. Nothing can 
 | [TruDesign 1½" skin fitting](https://www.watski.se/trudesign-bordgenomforing-komposit-svart-1-12-11KiW) | 164 |
 | 6082 tube Ø30 × 3 (~0.35 m), UHMW washers, M6 12.9 bolt, 2 dog-point grub screws | 150–350 |
 | Hard anodising the tube | get a quote |
-| Lip seal 30×42×7, 2 bushings (printed first, bought later) | 100–300 |
+| Lip seal 30×42×7 (127), 2 bushings (printed first; iglidur later, price on igus shop) | 130–400 |
 | Ø8 steel shaft, 2 × 608, 2 sealed microswitches, bonded washers, inserts | 150–250 |
 | PA‑CF + PETG (cassette, gears, base and top plates, tray) | 300–500 |
-| **Total** | **~3,400–4,200 + shipping + anodising** |
+| **Total** | **~3,400–4,300 + shipping + anodising** |
 
 - **It replaces** the servo and rudder parts ([2,250–5,150](tow-boogie-v2-rudder-steering.md#8-cost-sek-extra-over-the-current-setup)) and the separate VESC enclosure. Glands and connectors carry over.
 - **Comparison:** the capstan is ~2,700–4,200.
@@ -268,5 +271,7 @@ The box takes **X pivot−195 to pivot+55, Y ±125, up to Z ~152**. Nothing can 
 - iFixit, [Zerotow Boogie V3 Hull Replacement](https://www.ifixit.com/Guide/Zerotow+Boogie+V3+Hull+Replacement/207414): photos and text for steps 1–14. The photos are not copied here.
 - Strongarm (ZeroTow) on foil.zone: V3 uses an 8000 rpm 24 V motor, a 50:1 gearbox with an encoder, and 2 gear stages, for ~2000:1 and ~4 rpm ([25396/11](https://foil.zone/t/25396/11), [/13](https://foil.zone/t/25396/13)).
 - TruDesign skin fitting dimensions: [Ocean Chandlery](https://www.oceanchandlery.com/trudesign-composite-skin-fitting-threaded-1-12-bsp.html). Swedish price and thread length: [Watski](https://www.watski.se/trudesign-bordgenomforing-komposit-svart-1-12-11KiW).
+- ZeroTow breather tube: iFixit, [V3 Motor Breather Tube Modification](https://www.ifixit.com/Guide/V3+Motor+Breather+Tube+Modification+and+Steering+Motor+Fix/252559).
+- Bushings and seal: [iglidur H370SM-3034-40](https://www.igus.eu/iglidur-ibh/sleeve-bearings/product-details/iglidur-h370-m?artnr=H370SM-3034-40), [30×42×7 seal at Remlagret](https://www.remlagret.se/en/products/30x42x7-ba-wa-sc-dichtomatik-radialtatning-packbox-nbr-enkellapp).
 - Hammond: [1550W series](https://www.hammfg.com/1550w.htm) (sizes, IP67 gasket kits), [1550WN](https://www.hammfg.com/part/1550WN) (weight).
 - NFP: [5840‑555‑EN](https://nfpshop.ch/product/36mm-worm-gear-model-nfp-5840-555-en) (12 V table). Pololu: [Jrk G2 24v13](https://www.pololu.com/product/3147).

@@ -1,6 +1,6 @@
 # Tow Boogie V2: capstan-driven pivoting pod (concept)
 
-**Status:** concept, not chosen. It is an alternative to the [servo rudder](tow-boogie-v2-rudder-steering.md) and replaces the worm-gear drive in the older [pivoting pod note](tow-boogie-v2-pivot-steering.md).
+**Status:** concept, not chosen. It is an alternative to the [servo rudder](tow-boogie-v2-rudder-steering.md) and replaces the worm-gear drive in the older [pivoting pod note](tow-boogie-v2-pivot-steering.md). The preferred pivot drive is now the [gear turret](tow-boogie-v2-gear-turret.md) (ZeroTow V3 style); the capstan stays as the zero-backlash alternative.
 
 The whole mast, fairing and pod turn about the mast axis. A NEMA 23 stepper turns them through a Dyneema capstan drive, like [Aaed Musa's capstan drive](https://www.aaedmusa.com/projects/capstandrive).
 

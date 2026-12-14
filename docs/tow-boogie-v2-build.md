@@ -6,7 +6,7 @@ The short version of what to build. Dimensions are the [viewer](https://sebmh.gi
 - Everything to buy, make and print: [Parts list](tow-boogie-v2-parts-list.md)
 - Battery, VESC box, connectors, fuse, pre-charge: [Electrical note](tow-boogie-v2-electrical.md)
 - Rudder details: [Rudder steering](tow-boogie-v2-rudder-steering.md)
-- Steering alternative: [Capstan-driven pivoting pod](tow-boogie-v2-capstan-pivot.md)
+- Pivoting pod, preferred drive: [Gear turret (ZeroTow V3 style)](tow-boogie-v2-gear-turret.md). Alternative: [Capstan-driven pivoting pod](tow-boogie-v2-capstan-pivot.md)
 
 ## The craft
 
@@ -51,7 +51,7 @@ Along the hull:
 | Battery and VESC in separate boxes | Passive cooling through the aluminium box | Pre-charge method |
 | Main fuse in the battery module | Rudder steering, DS51150 servo in a sealed box | Battery retention (≥100 kgf) |
 | External VESC/RX box | 3060 mast in a swappable printed cassette; prop 350 from the stern, 180 deep | VESC enclosure model; charge connector |
-| Mast well + swappable cassettes | | Rudder vs [capstan pivot](tow-boogie-v2-capstan-pivot.md): test with angled cassettes first ([steering plan](#steering-plan)) |
+| Mast well + swappable cassettes | | Rudder vs [gear turret](tow-boogie-v2-gear-turret.md) (or [capstan pivot](tow-boogie-v2-capstan-pivot.md)): see the [steering plan](#steering-plan) |
 
 ## Steering plan
 
@@ -65,11 +65,12 @@ The mast sits in a printed **cassette** that bolts into a lined **mast well** th
 | --- | --- | --- | --- |
 | 1. First build | Straight | Servo rudder | The baseline. Ride it and tune the trim. |
 | 2. Pinned-pod test | 10°, 20°, 30°: the pocket is turned, the outside is the same. Mirror the print for the other side | Rudder blade off | Does a turned pod turn the boat, or just make it crab? Turning circle, heel, the slingshot with no blade aft. |
-| 3. Capstan bench test | none | Stepper and Dyneema on a plank | Holding torque, rope wear, sensor, failsafe. |
-| 4. Capstan pivot | Capstan cassette: Ø30 tube in two bushings and a lip seal; the drive box bolts to the channel floor around it | The pod turns | Only if stage 2 looks good. Nothing can sit over the drive, so the battery case has to move off the mast. See the [capstan note](tow-boogie-v2-capstan-pivot.md#3-layout-keep-the-drive-area-clear). |
+| 3. Turret bench test | none | Skin fitting in a board, gearmotor, printed gears, Jrk and AS5600 | Torque at the current limit, tooth wear after 1,000 sweeps, failsafe, leak test. |
+| 4. Gear turret | Turret cassette: a TruDesign 1½" skin fitting through it, Ø30 tube in two bushings and a lip seal. One aluminium box over it holds the gears, VESC and electronics | The pod turns, as on ZeroTow V3 | The preferred pivot. Nothing can sit over the box, so the battery case has to move forward. See the [gear turret plan](tow-boogie-v2-gear-turret.md). |
+| 4 (alt). Capstan pivot | Capstan cassette: Ø30 tube in two bushings and a lip seal; the drive box bolts to the channel floor around it | The pod turns | Zero-backlash alternative. See the [capstan note](tow-boogie-v2-capstan-pivot.md#3-layout-keep-the-drive-area-clear). |
 
 - At 30° the cassette wall is 7 mm (10.5 mm straight). In the viewer, set **Test cassette angle** to see it; it warns if a well size gets too thin.
-- The capstan stage keeps the well, but the tube can only sit about ±20 mm off the well centre. If you think you'll want the pivot somewhere else, decide before cutting the well.
+- The pivot stages keep the well, but the tube can only sit about ±20 mm off the well centre (capstan), or ±13 mm in X for the turret's Ø74 skin-fitting head. If you think you'll want the pivot somewhere else, decide before cutting the well.
 
 ## Things the viewer flagged
 

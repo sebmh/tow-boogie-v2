@@ -89,7 +89,7 @@ test('uniform co-moving air and current translate the track, not water-relative 
   assert.ok(Math.abs(b.drive.inflow - a.drive.inflow) < 1e-9);
   assert.ok(Math.abs(b.energyWh - a.energyWh) < 1e-9);
   assert.ok(Math.abs(t.handling.groundSpeed - t.handling.waterSpeed - 1) < 1e-9);
-  const crosswind = createTank(DEFAULTS, 'handling', { helm: 0, windSpeed: 5 });
+  const crosswind = createTank(DEFAULTS, 'handling', { helm: 0, windSpeed: 5, launch: 'crouched' });
   assert.ok(Math.abs(advance(crosswind, 12).y) > 0.1);
 });
 
@@ -285,21 +285,22 @@ test('wing area is conserved; finite-span lift stalls, fades at the surface and 
   assert.equal(Math.abs(at(9, -0.02).fx) + Math.abs(at(9, -0.02).fz), 0);
 });
 
-test('AXIS uses projected area and its wider outline changes takeoff at identical input', () => {
-  const code = createTank(DEFAULTS, 'tow', { throttle: 60 });
-  const axis = createTank(DEFAULTS, 'tow', { throttle: 60, ...FRONT_WINGS.axis.geometry });
+test('AXIS uses projected area and its wider outline changes takeoff after identical pop-ups', () => {
+  const code = createTank(DEFAULTS, 'tow', { throttle: 55 });
+  const axis = createTank(DEFAULTS, 'tow', { throttle: 55, ...FRONT_WINGS.axis.geometry });
   const wing = axis.tow.front;
   assert.ok(Math.abs(wing.root - 0.18) < 1e-9 && Math.abs(wing.ar - 7.72) < 0.01);
   assert.ok(Math.abs(wing.chord * wing.span - 0.1713) < 1e-9);
   advance(code, 20);
   advance(axis, 20);
+  assert.ok(code.tow.stoodAt > 0 && axis.tow.stoodAt === code.tow.stoodAt);
   assert.equal(code.tow.liftOff, null);
   assert.ok(axis.tow.sustained && axis.tow.loads.foil > code.tow.loads.foil);
 });
 
 test('tow lifts off through support, repeats after reset and stays wet with insufficient wing area', () => {
   const t = createTank(DEFAULTS, 'tow');
-  assert.ok(Math.abs(t.tow.loads.buoyancy - t.tow.mass * 9.81) < 1e-8);
+  assert.ok(Math.abs(t.tow.loads.buoyancy + t.tow.loads.bodySupport - t.tow.mass * 9.81) < 1e-8);
   assert.equal(t.tow.rope.tension, 0);
   advance(t, 6);
   assert.ok(t.tow.rope.tension > 0 && t.tow.loads.planing > 0 && !t.tow.sustained);
@@ -318,7 +319,49 @@ test('tow lifts off through support, repeats after reset and stays wet with insu
   resetTank(t, 'tow', { stance: 60 });
   advance(t, 20);
   assert.ok(t.tow.loads.clearance < first.loads.clearance - 0.04);
-  assert.throws(() => resetTank(t, 'tow', { boardThickness: 50 }), /cannot float/);
+  assert.throws(() => resetTank(t, 'tow', { launch: 'crouched', boardThickness: 50 }), /cannot float/);
+});
+
+test('prone support and line geometry change during the rise, separately from flight', () => {
+  const t = createTank(DEFAULTS, 'tow', { popAfter: 6 });
+  const r = t.tow, hand = r.handHeight, reach = r.reach, inertia = r.inertia;
+  assert.equal(r.rise, 0);
+  assert.ok(r.loads.bodySupport > 0 && r.loads.immersed < 1);
+  assert.ok(Math.abs(r.rope.extension + TOW.slack / 1000) < 1e-10);
+  advance(t, 6);
+  assert.equal(r.popAt, null);
+  assert.ok(r.loads.bodyDrag > 0);
+  advance(t, 0.8);
+  assert.ok(Math.abs(r.rise - 0.5) < 1e-9 && r.handHeight > hand && r.reach < reach);
+  assert.ok(r.state.shift < 0 && r.inertia !== inertia && r.rope.tension > 0);
+  advance(t, 0.8);
+  assert.equal(r.popAt, 6);
+  assert.equal(r.stoodAt, 7.6);
+  assert.equal(r.loads.bodySupport + r.loads.bodyDrag, 0);
+  assert.equal(r.liftOff, null);
+  advance(t, 5);
+  assert.ok(r.liftOff > r.stoodAt && r.sustained);
+});
+
+test('insufficient pull or support leaves the rider prone; release during the pop-up aborts it', () => {
+  for (const options of [{ throttle: 30 }, { boardThickness: 70 }, { releaseAt: 3 }]) {
+    const t = createTank(DEFAULTS, 'tow', options);
+    assert.ok(Math.abs(t.tow.loads.buoyancy + t.tow.loads.bodySupport - t.tow.mass * 9.81) < 1e-8);
+    advance(t, 20);
+    assert.equal(t.tow.popAt, null);
+    assert.equal(t.tow.liftOff, null);
+    assert.ok(t.tow.loads.immersed > 0);
+  }
+  const t = createTank(DEFAULTS, 'handling', { releaseAt: 5 });
+  advance(t, 5);
+  assert.ok(t.tow.rise > 0 && t.tow.rise < 1 && t.tow.rope.tension === 0);
+  advance(t, 10);
+  assert.ok(t.tow.aborted && t.tow.rise === 0 && t.tow.stoodAt === null);
+  resetTank(t, 'tow', { launch: 'crouched', throttle: 60 });
+  advance(t, 20);
+  assert.equal(t.tow.popAt, null);
+  assert.equal(t.tow.liftOff, null);
+  assert.equal(t.tow.loads.immersed, 0);
 });
 
 test('manual and scheduled release match, remove both loads and allow independent coast-down', () => {

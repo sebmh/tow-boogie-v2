@@ -201,6 +201,6 @@ export function stepTank(tank) {
     throw new Error('Outside the model’s trim or heave range. Reduce loading or thrust.');
   }
   tank.state = state;
-  if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea);
+  if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea, a.time);
   evaluate(tank, state, 1 / HZ);
 }

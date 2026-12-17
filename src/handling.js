@@ -187,10 +187,10 @@ export function riderTurn(tank) {
   const rollMoment = hand.dy * rope.fz - hand.dz * rope.fy;
   loads.yawAcc = (rate - b.yawRate) * 5 + yawMoment / (tow.mass * 0.42 ** 2);
   loads.rollAcc = 32 * (clamp(lean, -0.45, 0.45) - b.roll) - 10 * b.rollRate + rollMoment / tow.inertia;
-  const air = wind(b, h.sea, 0.45);
+  const air = wind(b, h.sea, tow.airArea);
   const lateral = -Math.tan(b.roll) * loads.foil - (35 + 24 * b.speed) * b.sway;
   loads.ay = (rope.fy + lateral + air.fy) / tow.mass;
-  const extra = air.fx + 0.6 * 0.45 * b.speed * b.speed;
+  const extra = air.fx + 0.6 * tow.airArea * b.speed * b.speed;
   loads.ax += extra / tow.mass;
-  loads.angular -= extra * (tow.height + 0.85 - tow.cgHeight) / tow.inertia;
+  loads.angular -= extra * (tow.airHeight - tow.cgHeight) / tow.inertia;
 }

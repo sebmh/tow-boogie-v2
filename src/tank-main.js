@@ -114,7 +114,7 @@ const stump = [
   ['podLen', 'Pod length', 160, 300, 5, 'mm'],
 ];
 const settings = structuredClone(TESTS);
-let test = location.hash === '#handling' ? 'handling' : 'acceleration';
+let test = location.hash === '#handling' ? 'handling' : location.hash === '#tow' ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 
 function sliders(container, fields, values, change) {
@@ -275,6 +275,13 @@ function sample() {
 }
 
 const histories = { acceleration: [], tow: [], handling: [] };
+const eventTime = time => time == null ? '—' : `${time.toFixed(2)} s`;
+function posture(tow) {
+  if (tow.cfg.launch === 'crouched') return 'Crouched';
+  if (tow.stoodAt != null) return 'Standing';
+  if (tow.aborted) return tow.progress ? 'Returning prone' : 'Aborted';
+  return tow.popAt == null ? 'Prone' : `Rising ${Math.round(tow.rise * 100)}%`;
+}
 let run;
 function recordDrive() {
   const { state: a, forces: f, settings: config } = tank;
@@ -296,7 +303,8 @@ function recordDrive() {
     if (tank.tow) {
       const { liftOff, longest, peak, loads, releasedAt } = tank.tow;
       const wing = $('#wing-preset').selectedOptions[0].textContent;
-      Object.assign(run, { wing, liftOff, longest, peak, clearance: loads.clearance, releasedAt });
+      Object.assign(run, { wing, liftOff, longest, peak, clearance: loads.clearance, releasedAt,
+        posture: posture(tank.tow), popAt: tank.tow.popAt, stoodAt: tank.tow.stoodAt });
     }
     completed.unshift(run);
     completed.length = Math.min(completed.length, 2);
@@ -329,6 +337,8 @@ function report() {
   if (tank.tow) {
     const { loads, rope, flight, peak, front, tail } = tank.tow;
     rows.push(
+      ['Posture / hand height', `${posture(tank.tow)} / ${Math.round(tank.tow.handHeight * 1000)} mm`],
+      ['Body support / water drag', `${loads.bodySupport.toFixed(1)} / ${loads.bodyDrag.toFixed(1)} N`],
       ['Tension / peak', `${rope.tension.toFixed(1)} / ${peak.toFixed(1)} N`],
       ['Board buoyancy / planing', `${loads.buoyancy.toFixed(1)} / ${loads.planing.toFixed(1)} N`],
       ['Front / tail vertical', `${loads.front.fz.toFixed(1)} / ${loads.tail.fz.toFixed(1)} N`],
@@ -357,6 +367,12 @@ function report() {
     for (const [name, format] of [
       ['Metric', (_, i) => i ? 'Previous' : 'Latest'],
       ...(tank.handling ? handlingRows : []),
+      ...(completed.some(r => r.posture) ? [
+        ['End posture', r => r.posture ?? '—'],
+        ['Pop-up began', r => eventTime(r.popAt)],
+        ['Standing', r => eventTime(r.stoodAt)],
+        ['First lift-off', r => eventTime(r.liftOff)],
+      ] : []),
       ['Peak thrust', (r) => `${r.peakThrust.toFixed(1)} N`],
       ['Peak accel', (r) => `${r.peakAccel.toFixed(2)} m/s²`],
       [tank.handling ? 'Water speed' : 'Cruise estimate', (r) => `${r.speed.toFixed(2)} m/s${r.steady || tank.handling ? '' : '*'}`],
@@ -365,7 +381,6 @@ function report() {
       ...(test === 'tow' ? [
         ['Front reference', r => r.wing],
         ['Peak line pull', r => `${r.peak.toFixed(1)} N`],
-        ['First lift-off', r => r.liftOff === null ? 'None' : `${r.liftOff.toFixed(2)} s`],
         ['Longest flight', r => `${r.longest.toFixed(2)} s`],
         ['End clearance', r => `${Math.round(r.clearance * 1000)} mm`],
         ['Line release', r => r.releasedAt == null ? 'Attached' : `${r.releasedAt.toFixed(2)} s`],
@@ -427,7 +442,11 @@ function draw() {
     $('#release').disabled = released || !a.tick || a.time >= config.duration;
     $('#release').textContent = released ? 'Released' : 'Release line';
     $('#focus option[value=pair]').disabled = released;
-    $('#live').textContent = `${phase}${loads.flying ? ` · ${flight.toFixed(1)} s` : ''} · ${line}`;
+    $('#live').textContent = `${posture(tank.tow)} · ${phase}${loads.flying ? ` · ${flight.toFixed(1)} s` : ''} · ${line}`;
+    $('#posture').textContent = posture(tank.tow);
+    $('#pop-time').textContent = `${eventTime(tank.tow.popAt)} · ${eventTime(tank.tow.stoodAt)}`;
+    $('#hands').textContent = `${Math.round(tank.tow.handHeight * 1000)} mm`;
+    $('#body-water').textContent = `${loads.bodySupport.toFixed(1)} N · ${loads.bodyDrag.toFixed(1)} N`;
     $('#distance').textContent = limit || `${a.x.toFixed(1)} m travelled`;
     $('#phase').textContent = `Peak ${tank.tow.peak.toFixed(0)} N · Longest flight ${tank.tow.longest.toFixed(1)} s`;
     $('#rider-speed').textContent = `${Math.hypot(state.speed, state.sway ?? 0).toFixed(2)} m/s`;

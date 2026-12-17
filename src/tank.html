@@ -65,6 +65,12 @@
     </section>
     <section id="tow-setup" hidden>
       <h2>Rider setup</h2>
+      <label for="launch">Launch</label>
+      <select id="launch"><option value="prone">Prone → pop-up</option><option value="crouched">Crouched from rest</option></select>
+      <details id="launch-controls"><summary>Pop-up &amp; water contact</summary>
+        <p>Wait for line pull above 20 N and at least 90% support from the board and foil. Releasing during the rise aborts it. Standing does not guarantee flight.</p>
+        <div id="launch-inputs"></div>
+      </details>
       <label for="wing-preset">Front wing reference</label>
       <select id="wing-preset"></select>
       <p id="gear-summary"></p>
@@ -80,7 +86,7 @@
       </details>
       <details><summary>Board &amp; buoyancy</summary>
         <div id="board-inputs"></div>
-        <p>Elliptical waterplane. The board must float the full load at rest.</p>
+        <p>Generic, estimated elliptical board. A prone rider can share flotation with the board. Crouched starts need enough board volume for the full load.</p>
       </details>
       <details><summary>Front wing</summary><div id="front-inputs"></div></details>
       <details><summary>Stabilizer</summary><div id="tail-inputs"></div></details>
@@ -178,6 +184,10 @@
         <div>Foil lift · depth<strong id="foil-support"></strong></div>
         <div>Pitch · weight shift<strong id="balance"></strong></div>
         <div>Battery used<strong id="tow-energy"></strong></div>
+        <div>Posture<strong id="posture"></strong></div>
+        <div>Pop-up · standing<strong id="pop-time"></strong></div>
+        <div>Hands above base<strong id="hands"></strong></div>
+        <div>Body support · drag<strong id="body-water"></strong></div>
       </div>
       <div id="drive-strip" hidden>
         <div>Shaft<strong id="shaft"></strong></div>
@@ -277,7 +287,8 @@
   <p>Roll stability, lateral forces, rudder lift in the prop jet, wind loads and rider steering are provisional. One deep-water wave drives the surface, immersion and motion. The trailing wake is cosmetic. This small-angle model cannot assess capsize or breaking waves.</p>
   <h3>Tow &amp; foil</h3>
   <p>The line pulls only when stretched. The rider shifts fore and aft to correct board pitch and steer toward the requested height. Clearance measures the lowest point of the board. Flight requires a clear board and at least 80% of weight supported by the foils with the front wing immersed and unstalled; sustained means two continuous seconds.</p>
-  <p>Area and span set mean chord. Editing mean chord changes area at fixed span. Profile, stall and near-surface lift loss are estimates. The rider starts crouched on a floating board. The model excludes falls, pumping, rider joints and lateral balance. The recordings were not used to fit rider or foil properties.</p>
+  <p>The default prone rider shares flotation with the board. The pop-up waits for time, speed, tension and support, then changes reach, height, load distribution and resistance. Release or loss of speed or support during the rise returns the rider toward prone. The timing and generic board are assumptions. Crouched starts retain the earlier setup.</p>
+  <p>Area and span set mean chord. Editing mean chord changes area at fixed span. Profile, stall and near-surface lift loss are estimates. The model excludes falls, pumping and rider joint dynamics. The recordings were not used to fit rider or foil properties.</p>
   <h3>Motion &amp; support</h3>
   <p>Forward speed, CG height and bow-up pitch evolve at 240 steps/s. Weight and pitch inertia come from the viewer’s components. Buoyancy follows the submerged hull including the open channel. A speed-dependent planing term adds dynamic lift only. Damping, wetted area and drag are estimates.</p>
   <h3>Drive &amp; tests</h3>

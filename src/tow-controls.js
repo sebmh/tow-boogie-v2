@@ -2,6 +2,16 @@ import { FRONT_WINGS, MASTS, PROFILES, SHAPES, wingGeometry } from './tow.js';
 
 const $ = selector => document.querySelector(selector);
 const fields = {
+  launch: [
+    ['popAfter', 'Earliest pop-up', 0, 15, 0.5, 's'],
+    ['popSpeed', 'Minimum board speed', 0.5, 5, 0.1, 'm/s'],
+    ['popDuration', 'Pop-up duration', 1, 3, 0.1, 's'],
+    ['proneReach', 'Prone reach', 650, 1100, 10, 'mm'],
+    ['proneHand', 'Hands above deck', 70, 300, 10, 'mm'],
+    ['proneShift', 'Prone position', -120, 120, 5, 'mm'],
+    ['overhang', 'Limb depth below deck', 0, 140, 5, 'mm'],
+    ['bodyDragArea', 'Wet drag area × Cd', 0.02, 0.2, 0.005, 'm²'],
+  ],
   line: [
     ['ropeLen', 'Rest length', 3000, 12000, 100, 'mm'],
     ['slack', 'Initial slack', 0, 1500, 50, 'mm'],
@@ -47,9 +57,11 @@ const choices = [
   ['tail', 'tailShape', 'Tail outline', SHAPES], ['tail', 'tailProfile', 'Tail profile', PROFILES],
   ['foil', 'mastProfile', 'Mast profile', MASTS],
 ];
-export const towFields = [...Object.values(fields).flat(), ...choices.map(([, key, title]) => [key, title])];
+export const towFields = [['launch', 'Launch'], ...Object.values(fields).flat(), ...choices.map(([, key, title]) => [key, title])];
 
 export function towControls(cfg, sliders, reset) {
+  $('#launch').value = cfg.launch;
+  $('#launch').onchange = () => { cfg.launch = $('#launch').value; change(); };
   const preset = $('#wing-preset');
   const custom = new Option('Custom geometry', '');
   custom.disabled = true;
@@ -87,6 +99,7 @@ export function towControls(cfg, sliders, reset) {
     $(`#${key}-inputs`).append(label);
   }
   function summary() {
+    $('#launch-controls').hidden = cfg.launch !== 'prone';
     preset.value = Object.keys(FRONT_WINGS).find(key =>
       Object.entries(FRONT_WINGS[key].geometry).every(([field, value]) => cfg[field] === value)) || '';
     $('#wing-note').textContent = preset.value === 'axis'

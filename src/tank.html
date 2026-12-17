@@ -11,6 +11,7 @@
 <header>
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 13h28l-7 7H8zM7 9h14l4 4M2 25q3-3 7 0t7 0 7 0 7 0"/></svg>
   <a href="index.html">Tow Boogie V2</a><span class="slash">/</span><h1>Virtual towing tank</h1>
+  <button id="designs" aria-haspopup="dialog">Design sweep</button>
   <button id="recordings" aria-haspopup="dialog">VESC replay</button>
   <button id="notes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/></svg>Model notes</button>
   <a class="back" href="index.html">Hull viewer <span aria-hidden="true">↗</span></a>
@@ -167,6 +168,7 @@
       <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
     </div>
     <section id="telemetry">
+      <p id="checkpoint" hidden></p>
       <div class="row"><h2>Telemetry</h2><span id="phase"></span><button class="link" id="results" hidden>Resistance table →</button><button class="link" id="report" hidden>Drive data &amp; comparison →</button></div>
       <div id="metrics"></div>
       <div id="handling-strip" hidden>
@@ -199,6 +201,50 @@
     </section>
   </article>
 </main>
+<dialog id="screening" aria-labelledby="screen-title">
+  <form method="dialog"><button aria-label="Close design sweep">×</button></form>
+  <h2 id="screen-title">Design sweep</h2>
+  <p class="caution">Unvalidated estimates. No CFD or measured rider loads. Small differences may not hold on the water.</p>
+  <div class="row" id="capture">
+    <strong id="base-name"></strong>
+    <button type="button" id="recapture">Use tank as baseline</button>
+    <button type="button" id="restore-base">Restore original</button>
+  </div>
+  <p id="base-spec"></p>
+  <form id="conditions-form">
+    <fieldset id="screen-fields">
+      <legend>Calm tow from rest · 20 s limit</legend>
+      <div class="numbers">
+        <label>Rider (kg)<input name="riderMass" type="number" required min="40" max="120" value="90"></label>
+        <label>Throttle (%)<input name="throttle" type="number" required min="0" max="100" step="5"></label>
+        <label>Ramp (s)<input name="ramp" type="number" required min="1" max="8" step="0.5"></label>
+        <label>Rider travel (m)<input name="distance" type="number" required min="10" max="150" value="80"></label>
+        <label>Final flight (s)<input name="hold" type="number" required min="2" max="15" step="0.5" value="2"></label>
+        <label>Peak limit (N)<input name="pull" type="number" required min="0" max="2000" value="0"></label>
+      </div>
+      <p>Finish on foil with the line attached. Final flight must be continuous. Set peak pull to 0 for no limit.</p>
+      <details>
+        <summary id="steps-title">Design changes</summary>
+        <p>Vary one dimension at a time, in both directions. Enter 0 to keep it fixed.</p>
+        <div class="numbers" id="steps"></div>
+        <label><input id="both-wings" type="checkbox" checked> Include Code 810X and AXIS PNG 1150 for each hull, keeping profile and rear gear</label>
+      </details>
+    </fieldset>
+    <div class="row">
+      <button id="screen-run">Run sweep</button>
+      <button id="screen-stop" type="button" hidden>Stop</button>
+      <progress id="screen-progress" value="0" aria-label="Sweep progress" hidden></progress>
+      <span id="screen-status" role="status"></span>
+    </div>
+  </form>
+  <p id="screen-help"></p>
+  <div id="screen-results" role="region" aria-label="Design comparison" tabindex="0" hidden>
+    <table>
+      <thead><tr><th>Design &amp; wing</th><th>Outcome</th><th>Launch<br>s</th><th>Flight<br>s</th><th>Energy<br>Wh</th><th>Δ vs base<br>Wh</th><th>Passed</th><th>Range<br>Wh</th><th>Tank</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</dialog>
 <dialog id="replay" aria-labelledby="replay-title">
   <form method="dialog"><button aria-label="Close recordings">×</button></form>
   <h2 id="replay-title">VESC replay</h2>

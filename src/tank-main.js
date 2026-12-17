@@ -7,6 +7,8 @@ import { BEATER } from './beater.js';
 import { setupReplay } from './replay.js';
 import { TOW } from './tow.js';
 import { towControls, towFields } from './tow-controls.js';
+import { designFields } from './screening.js';
+import { setupScreening } from './screening-controls.js';
 import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse } from './handling-controls.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -37,9 +39,7 @@ setup.handling = {
 };
 const hull = [
   ['mBattery', 'Battery module', 4, 25, 0.5, 'kg'],
-  ['boxFront', 'Case front from stern', 300, 1200, 5, 'mm'],
-  ['L', 'Hull length', 1000, 1600, 10, 'mm'],
-  ['widest', 'Max width', 450, 700, 5, 'mm'],
+  designFields.boxFront, designFields.L, designFields.widest,
   ['sternWidth', 'Stern width', 350, 650, 5, 'mm'],
   ['rockerH', 'Bow rocker', 50, 190, 5, 'mm'],
   ['thickness', 'Thickness at bow', 100, 250, 5, 'mm'],
@@ -48,8 +48,7 @@ const hull = [
 const mount = [
   ['propD', 'Diameter', 100, 200, 1, 'mm'],
   ['propX', 'Prop from stern', 200, 600, 5, 'mm'],
-  ['shaftDepth', 'Shaft depth', 100, 300, 5, 'mm'],
-  ['thrustDeg', 'Thrust tilt', -4, 8, 0.5, '°'],
+  designFields.shaftDepth, designFields.thrustDeg,
 ];
 const driveInputs = {
   prop: [
@@ -88,11 +87,11 @@ const drive = [
 ];
 const board = [
   ['mBattery', 'Combined box mass', 5, 18, 0.1, 'kg'],
-  ['boxX', 'Box centre from tail', 600, 1100, 5, 'mm'],
+  designFields.boxX,
   ['boxL', 'Box length', 250, 550, 5, 'mm'],
   ['boxW', 'Box width', 200, 450, 5, 'mm'],
   ['boxH', 'Box height', 100, 250, 5, 'mm'],
-  ['widest', 'Max width', 400, 600, 5, 'mm'],
+  designFields.beaterWidth,
   ['widestFromBow', 'Widest from bow', 400, 800, 5, 'mm'],
   ['sternWidth', 'Tail width', 200, 480, 5, 'mm'],
   ['thickness', 'Board thickness', 50, 100, 5, 'mm'],
@@ -114,7 +113,7 @@ const stump = [
   ['podLen', 'Pod length', 160, 300, 5, 'mm'],
 ];
 const settings = structuredClone(TESTS);
-let test = location.hash === '#handling' ? 'handling' : location.hash === '#tow' ? 'tow' : 'acceleration';
+let test = location.hash === '#handling' ? 'handling' : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 
 function sliders(container, fields, values, change) {
@@ -150,10 +149,16 @@ function configure() {
     Object.assign(settings.acceleration, beater ? V1_DRIVE : DRIVE);
     driveControls();
   }
+  p.insertDeg = 0;
+  craftControls();
+  build();
+}
+
+function craftControls() {
+  const beater = !!p.beater;
   $('#case-picker').hidden = beater;
   $('#beater-note').hidden = !beater;
   $('#restore-drive').textContent = beater ? 'V1 defaults' : 'V2 defaults';
-  p.insertDeg = 0;
   $('#case').replaceChildren(...CASES.map((c) => new Option(c.name, c.name)));
   if (!CASES.some((c) => c.name === caseName(p))) $('#case').add(new Option('Custom case', caseName(p)));
   $('#case').value = caseName(p);
@@ -167,7 +172,6 @@ function configure() {
   sliders($('#mount'), mount, p, build);
   sliders($('#drive'), beater ? stump : drive, p, build);
   handlingControls(p, settings.handling, sliders, build, reset);
-  build();
 }
 
 function driveControls() {
@@ -479,6 +483,7 @@ function fault(error) {
 }
 
 function reset() {
+  $('#checkpoint').hidden = true;
   if (!p) return;
   if (test === 'handling') {
     const empty = !settings.handling.withRider;
@@ -523,7 +528,7 @@ function reset() {
   draw();
 }
 
-function experiment(name) {
+function experiment(name, rebuild = false) {
   test = name;
   for (const button of document.querySelectorAll('[data-test]')) button.setAttribute('aria-pressed', button.dataset.test === name);
   $('#description').textContent = setup[name].text;
@@ -540,7 +545,8 @@ function experiment(name) {
   if (powered) $('#prop').before($('#mount'));
   else $('#installation').append($('#mount'));
   $('#design').open = !powered;
-  reset();
+  if (rebuild) build();
+  else reset();
 }
 
 let frame;
@@ -610,6 +616,25 @@ setupReplay(() => {
   if (running) playback('Paused');
   return { p, config: settings.acceleration };
 });
+setupScreening(() => {
+  if (running) playback('Paused');
+  return structuredClone({ p, drive: settings.acceleration, tow: settings.tow, source: $('#source').value, viewerDiameter });
+}, (design, result) => {
+  const copy = structuredClone(design);
+  p = copy.p;
+  viewerDiameter = copy.viewerDiameter;
+  $('#source').value = copy.source;
+  settings.acceleration = copy.drive;
+  settings.tow = copy.tow;
+  driveControls();
+  towControls(settings.tow, sliders, reset);
+  craftControls();
+  experiment('tow', true);
+  if (!result || !tank || $('#play').disabled) return;
+  jumpTo(result.tick / HZ);
+  $('#checkpoint').hidden = false;
+  $('#checkpoint').textContent = `${design.label} · ${design.wing} · ${design.tow.riderMass} kg · ${result.distance.toFixed(1)} m rider travel · ${result.reason ?? `${result.energy.toFixed(2)} Wh at finish`}`;
+});
 $('#results').onclick = () => $('#table').showModal();
 $('#report').onclick = report;
 $('#restore-drive').onclick = () => preset({ ...(p.beater ? V1_DRIVE : DRIVE), propD: viewerDiameter });
@@ -632,6 +657,7 @@ try {
   towControls(settings.tow, sliders, reset);
   experiment(test);
   configure();
+  if (location.hash === '#designs') $('#designs').click();
 } catch (error) {
   fault(error);
 }

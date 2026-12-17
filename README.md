@@ -59,7 +59,24 @@ The following closures need calibration:
 - **Resistance:** pressure drag is dynamic lift times the tangent of positive chord angle. Add ITTC-style skin friction (`Re` floor 100,000, roughness allowance 0.0004), the viewer's pod, fairing and rudder drag at their own heights, and a provisional wave-making hump `0.12 × buoyancy × r² exp(1 − r²)` where `r = Fr/0.55`. Pod drag scales with submerged midsection, mast and rudder drag with wet span. These terms enter once, not as a second deduction from prop thrust.
 - **Damping:** oppose vertical and angular velocity at rates `15 + 3V/L` and `18 + 5V/L` per second, respectively, scaled by wet footprint up to full damping at 40% of length × max beam. These empirical rates affect overshoot and settling. No results are extrapolated beyond ±30° trim or ±1 m CG height; incompatible loads may also have no static float solution.
 
-### Offline bare-hull comparison (Phase 5)
+### Design sweep · exploratory fast model (Phase 6)
+
+Open **Design sweep** in the tank header or load `towing-tank.html#designs`. This is a comparison of model predictions, **not validated optimization**. CFD is deferred. No rider loads, drag corrections or wing assignments are fitted from recordings.
+
+1. Set the craft, drive and **Tow & foil** gear in the tank. The sweep snapshots these on first opening. **Use tank as baseline** replaces that snapshot with your current settings. Viewing a candidate does not replace it. **Restore original** reloads the captured configuration into Tow & foil, including the original rider weight. Switching between V1 and V2 starts a separate comparison; nothing is written to the saved viewer hull. Results last only in this page.
+2. Set rider mass (initially 90 kg, excluding gear), throttle, ramp, rider travel, minimum continuous flight at the finish and optional peak pull cap. The last is a comparison constraint, **not a safe working load**. Each design gets the same calm start, line, release schedule, battery state, controller limits and 20 s deadline. The sweep does not use the handling experiment's weather or manoeuvres.
+3. Under **Design changes**, set symmetric increments, or 0 to hold a parameter fixed. Each row changes **one** hull or installation dimension relative to the snapshot: V2 length, width, case front, shaft depth or thrust angle. V1 keeps its 54″ length and uses box centre rather than case front. Optionally cross these changes with both front wing references, preserving any custom baseline, profile, incidence and rear gear. This is not a search over interactions between every dimension.
+4. **Run sweep**. Select any design name to inspect individual runs and failure reasons. **View** loads its nominal setup into the tank and pauses at the first 240 Hz tick reaching the target or ending the attempt. Reset and run to replay from rest. The main tank distance is **craft** travel; the sweep uses **rider assembly CG** travel.
+
+**Scoring.** A pass requires reaching the requested distance before or at 20 s with no release, meeting the peak limit if set, and finishing in continuous flight for at least the requested duration (minimum 2 s). A prone rider must complete the pop-up; crouched runs keep the comparison posture. Launch is the start of the final uninterrupted qualifying flight, not first momentary lift or standing. Battery Wh includes launch and pack losses; interpolate elapsed time and energy between the steps bracketing the rider's finish line. The replay tick may therefore show slightly different energy. Δ is candidate minus baseline, only when both nominal tasks pass. Failures never count as energy savings.
+
+**Limits.** Infeasible means a starting flotation, line, gear or selected fit check failed (including case footprint, V2 channel and plug room, or mast clearance). These checks do not establish structural or installation safety. Use the viewer for detailed V2 warnings. Out of range means a design or perturbation exceeded control bounds or the dynamics left the model envelope. Failed means the simulated attempt missed a task requirement. The solver does not clip invalid designs into the search range.
+
+**Sensitivity.** In addition to nominal, perturb the static prop thrust coefficient by ±10% and, for prone launches, wet rider drag area × Cd by ±20%, one at a time. These are illustrative stress tests, not confidence intervals. The Wh range includes only passes; check the pass count. Ambiguous flags mixed outcomes, a partially emerged prop disk or a reversal in the energy difference versus the baseline under matching perturbations. No flag guarantees a robust result. The tests do not span other major uncertainties such as hull resistance, foil polars, rider balance and actual controller settings.
+
+**Repeatable example:** V2 defaults, 90 kg plus 8 kg gear, prone, 75% over 6 s, 80 m, 2 s final flight and no pull cap. Code 810X starts its finishing flight at 9.62 s and uses 11.63 Wh; AXIS PNG 1150 starts at 7.29 s and uses 11.72 Wh. Changing to 555 mm width with AXIS gives +0.069 Wh relative to the original Code baseline, but −0.014 Wh under the lower static thrust coefficient. The difference changes sign, not evidence of a real-world advantage.
+
+### Offline bare-hull comparison (Phase 5, deferred)
 
 **Status: case generator and comparison workflow, not a CFD result.** No solver or cached OpenFOAM image was available on the development host. Geometry and post-processing have numerical tests; the mesher, wall treatment and solver must still be run and inspected. No CFD or VESC-derived correction has been applied to the tank.
 
@@ -212,7 +229,8 @@ Pushing to `main` runs the tests and deploys the built page to GitHub Pages.
 ```
 src/       viewer: geom.js (model + physics), viewer.js (three.js), drawings.js (SVG), parts.js (BOM), wake.js, main.js (UI);
            tank.js (hull solver), propulsion.js (coupled drive), tow.js (rider and line), handling.js (turns and sea state),
-           tank-view.js (tracking scene), tank-main.js (experiments + telemetry), vesc.mjs and replay.js (local recordings)
+           tank-view.js (tracking scene), tank-main.js (experiments + telemetry), screening.js and screening-controls.js (design sweeps),
+           vesc.mjs and replay.js (local recordings)
            servobox.js (servo box layout + linkage), servobox-main.js (servo box page)
 test/      node:test suite
 tools/     screenshot helper; cfd.mjs and cfd/ for offline bare-hull comparisons

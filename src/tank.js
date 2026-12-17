@@ -147,7 +147,7 @@ function evaluate(tank, state, dt = 0) {
 
 export function createTank(p, test, overrides = {}) {
   const model = p.beater ? buildBeater(p) : buildCraft(p);
-  if (!model.float.ok) throw new Error('No static float solution. Check hull volume and loading.');
+  if (!model.float.ok) throw new RangeError('No static float solution. Check hull volume and loading.');
   const cgX = model.lcg / 1000, cgZ = model.zcg / 1000;
   const inertia = model.items.reduce((sum, item) => {
     const { kg, x, z, length = 0, height = 0 } = item;
@@ -215,7 +215,7 @@ export function stepTank(tank) {
   };
   if (tank.handling) advanceMotion(a, state, f, tank.handling.sea, 1 / HZ);
   if (!(Math.abs(state.pitch) < Math.PI / 6 && Math.abs(state.z) < 1 && Number.isFinite(speed))) {
-    throw new Error('Outside the model’s trim or heave range. Reduce loading or thrust.');
+    throw new RangeError('Outside the model’s trim or heave range. Reduce loading or thrust.');
   }
   tank.state = state;
   if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea, a.time);

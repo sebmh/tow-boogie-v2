@@ -148,15 +148,15 @@ export function startTow(tank) {
     let lo = 0, hi = height + 0.24;
     const supported = d => tank.p.water * (area * Math.min(height, d)
       + cfg.riderMass / 1000 * immersedBody(cfg, d - height, 0));
-    if (supported(hi) < mass) throw new Error('Board and rider cannot float this load. Increase board volume.');
+    if (supported(hi) < mass) throw new RangeError('Board and rider cannot float this load. Increase board volume.');
     for (let i = 0; i < 50; i++) {
       const mid = (lo + hi) / 2;
       if (supported(mid) < mass) lo = mid;
       else hi = mid;
     }
     draft = (lo + hi) / 2;
-  } else if (draft >= height) throw new Error('Board cannot float this load crouched. Increase volume or try prone.');
-  if (cfg.frontOffset >= cfg.fuselage) throw new Error('The mast must lie between the wings.');
+  } else if (draft >= height) throw new RangeError('Board cannot float this load crouched. Increase volume or try prone.');
+  if (cfg.frontOffset >= cfg.fuselage) throw new RangeError('The mast must lie between the wings.');
   const fraction = cfg.riderMass / mass;
   const state = { x: 0, speed: 0, vz: 0, pitch: 0, rate: 0, shift: prone ? cfg.proneShift / 1000 : 0, shiftRate: 0 };
   if (tank.handling) initMotion(state);
@@ -176,7 +176,7 @@ export function startTow(tank) {
   const { eye, hand } = endpoints(tank);
   const reach = (cfg.ropeLen - cfg.slack) / 1000;
   if (tank.handling) state.y = eye.y - hand.y;
-  if (reach <= Math.abs(eye.z - hand.z)) throw new Error('Increase line length or reduce initial slack.');
+  if (reach <= Math.abs(eye.z - hand.z)) throw new RangeError('Increase line length or reduce initial slack.');
   state.x = eye.x - hand.x - Math.sqrt(reach ** 2 - (eye.z - hand.z) ** 2);
 }
 
@@ -306,6 +306,6 @@ export function advanceRider(tow, dt, sea, time) {
   b.z += b.vz * dt;
   b.pitch += b.rate * dt;
   if (!(Math.abs(b.pitch) < Math.PI / 6 && Math.abs(b.z) < 3 && Number.isFinite(speed))) {
-    throw new Error('Rider outside the balance model. Check stance, board volume and foil setup.');
+    throw new RangeError('Rider outside the balance model. Check stance, board volume and foil setup.');
   }
 }

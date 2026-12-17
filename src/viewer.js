@@ -282,9 +282,9 @@ export class Viewer {
     return m;
   }
 
-  build(p, model) {
+  build(p, model, propeller) {
     const t0 = performance.now();
-    this.lastBuild = [p, model];
+    this.lastBuild = [p, model, propeller];
     this.clear();
     // Running states: tilt the craft to its trim and sink it to its transom draft so the water stays level.
     const run = this.state !== 'rest' && model.tow ? model.tow[this.state] : null;
@@ -399,13 +399,15 @@ export class Viewer {
     this.cylX(pod, 20 + p.podLen, 20 + p.podLen + 70, R, 0, 0, podMat, 6);
     this.cylX(pod, 0, 20, 14, 0, 0, podMat, R * 0.8);
     this.cylX(pod, -40, 0, 4, 0, 0, yellow, 18);
-    for (let i = 0; i < 3; i++) {
+    const blades = propeller?.blades ?? 3;
+    for (let i = 0; i < blades; i++) {
       const blade = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), yellow);
       blade.scale.set(5, p.propD * 0.2, p.propD / 4);
-      const a = (i * 2 * Math.PI) / 3;
+      const a = (i * 2 * Math.PI) / blades;
       blade.position.set(-12, Math.sin(a) * p.propD / 4 * 1.05, Math.cos(a) * p.propD / 4 * 1.05);
       blade.rotation.x = -a;
-      blade.rotateY(0.5);
+      if (propeller) blade.rotateZ(Math.atan2(propeller.propPitch, Math.PI * p.propD * 0.7));
+      else blade.rotateY(0.5);
       pod.add(blade);
     }
     const disk = new THREE.Mesh(new THREE.RingGeometry(p.propD / 2 - 1.5, p.propD / 2, 48), new THREE.MeshBasicMaterial({ color: '#ffd60a', side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));

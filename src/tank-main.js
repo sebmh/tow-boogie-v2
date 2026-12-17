@@ -1,6 +1,7 @@
 import { CASES, DEFAULTS, caseName } from './geom.js';
 import { loadParams } from './params.js';
 import { createTank, HZ, resetTank, stepTank, TESTS } from './tank.js';
+import { DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
 import { TankView } from './tank-view.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -14,11 +15,10 @@ const setup = {
     inputs: [['topSpeed', 'Final tow speed', 3, 8, 0.5, 'm/s']],
   },
   acceleration: {
-    text: 'Ramp throttle from zero, then hold. Speed follows thrust and resistance.',
+    text: 'Ramp the requested duty from zero, then hold. The drive and hull determine speed.',
     inputs: [
       ['throttle', 'Target throttle', 0, 100, 5, '%'],
       ['ramp', 'Ramp time', 1, 8, 0.5, 's'],
-      ['bollard', 'Static pull at 100%', 100, 350, 10, 'N'],
     ],
   },
 };
@@ -32,10 +32,41 @@ const hull = [
   ['thickness', 'Thickness at bow', 100, 250, 5, 'mm'],
   ['floor', 'Channel floor', 30, 120, 5, 'mm'],
 ];
-const drive = [
+const mount = [
+  ['propD', 'Diameter', 100, 200, 1, 'mm'],
   ['propX', 'Prop from stern', 200, 600, 5, 'mm'],
   ['shaftDepth', 'Shaft depth', 100, 300, 5, 'mm'],
   ['thrustDeg', 'Thrust tilt', -4, 8, 0.5, '°'],
+];
+const driveInputs = {
+  prop: [
+    ['propPitch', 'Pitch', 80, 240, 0.1, 'mm'],
+    ['blades', 'Blades', 2, 5, 1, ''],
+  ],
+  motor: [
+    ['kv', 'Motor Kv', 70, 160, 5, 'rpm/V'],
+    ['motorResistance', 'Motor resistance', 5, 80, 1, 'mΩ'],
+    ['lossCurrent', 'Loss at 4,000 rpm', 0, 10, 0.5, 'A'],
+    ['phaseLimit', 'VESC phase limit', 20, 200, 5, 'A'],
+    ['dcLimit', 'VESC battery limit', 10, 200, 5, 'A'],
+    ['controllerEfficiency', 'VESC efficiency', 85, 100, 1, '%'],
+  ],
+  battery: [
+    ['cells', 'Series cells', 8, 14, 1, 'S'],
+    ['capacity', 'Capacity', 10, 80, 0.5, 'Ah'],
+    ['charge', 'Starting charge', 0, 100, 5, '%'],
+    ['packResistance', 'Pack resistance', 0, 100, 1, 'mΩ'],
+    ['packLimit', 'Pack current limit', 10, 200, 5, 'A'],
+    ['minCell', 'Loaded voltage floor', 2.8, 3.5, 0.05, 'V/cell'],
+  ],
+  curve: [
+    ['staticKT', 'Static thrust coefficient', 0.1, 0.4, 0.01, ''],
+    ['profileKQ', 'Profile torque coefficient', 0.001, 0.012, 0.001, ''],
+    ['propEfficiency', 'Induced efficiency', 50, 95, 1, '%'],
+    ['ventLoss', 'Max ventilation loss', 0, 100, 5, '%'],
+  ],
+};
+const drive = [
   ['mPod', 'Motor pod & prop', 1, 5, 0.1, 'kg'],
   ['mVesc', 'VESC & leads', 0, 5, 0.1, 'kg'],
   ['mRudder', 'Rudder & servo', 0, 3, 0.1, 'kg'],
@@ -43,7 +74,7 @@ const drive = [
   ['skin', 'Glass & epoxy', 0.3, 2, 0.05, 'kg/m²'],
 ];
 const settings = structuredClone(TESTS);
-let test = 'acceleration', p, tank, view, running = false, lastTime, remainder;
+let test = 'acceleration', p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 
 function sliders(container, fields, values, change) {
   container.replaceChildren();
@@ -71,6 +102,7 @@ function sliders(container, fields, values, change) {
 
 function configure() {
   p = $('#source').value === 'viewer' ? loadParams() : { ...DEFAULTS };
+  viewerDiameter = p.propD;
   p.insertDeg = 0;
   $('#case').replaceChildren(...CASES.map((c) => new Option(c.name, c.name)));
   if (!CASES.some((c) => c.name === caseName(p))) $('#case').add(new Option('Custom case', caseName(p)));
@@ -82,7 +114,23 @@ function configure() {
     build();
   };
   sliders($('#hull'), hull, p, build);
+  sliders($('#mount'), mount, p, build);
   sliders($('#drive'), drive, p, build);
+  build();
+}
+
+function driveControls() {
+  for (const [id, fields] of Object.entries(driveInputs)) {
+    sliders($(`#${id}`), fields, settings.acceleration, id === 'prop' ? build : reset);
+  }
+}
+
+function preset(hardware) {
+  const { propD, ...values } = hardware;
+  p.propD = propD;
+  Object.assign(settings.acceleration, values);
+  sliders($('#mount'), mount, p, build);
+  driveControls();
   build();
 }
 
@@ -91,7 +139,7 @@ function build() {
   fit.hidden = true;
   try {
     tank = createTank(p, test, settings[test]);
-    view.build(tank);
+    view.build(tank, settings.acceleration);
     const { model, inertia } = tank;
     $('#summary').innerHTML = `<div>Mass<strong>${model.mass.toFixed(1)} kg</strong></div>
       <div>CG from aft<strong>${model.lcg.toFixed(0)} mm</strong></div>
@@ -106,7 +154,9 @@ function build() {
     $('#summary').replaceChildren();
     $('#metrics').replaceChildren();
     for (const id of ['live', 'distance', 'phase', 'motion', 'clock']) $(`#${id}`).textContent = '';
-    $('tbody').replaceChildren();
+    $('#table tbody').replaceChildren();
+    $('#drive-strip').hidden = true;
+    $('#report').disabled = true;
     $('#progress').value = 0;
     fault(error);
   }
@@ -119,6 +169,9 @@ const drag = ['Drag', 'N', 1, '#ff8791', () => tank.forces.drag];
 const buoyancy = ['Buoyancy', 'N', 1, '#69baff', () => tank.forces.buoyancy];
 const pitch = ['Trim', '°', 2, '#c0a5ff', trim];
 const wetted = ['Wetted area', 'm²', 3, '#62ddf2', () => tank.forces.wetted];
+const thrust = ['Thrust', 'N', 1, '#ffb572', () => tank.forces.drive.thrust];
+const power = ['DC power', 'W', 0, '#c0a5ff', () => tank.forces.drive.power];
+const energy = ['Battery used', 'Wh', 2, '#62ddf2', () => tank.state.energyWh];
 let traces;
 
 function makeTrace([name, unit, decimals, colour, value]) {
@@ -150,9 +203,87 @@ function sample() {
   for (const trace of traces) trace.sample();
   const { state: a, forces: f } = tank;
   if (test === 'resistance' && a.time > 0 && a.time % 3 === 0) {
-    const tr = $('tbody').insertRow();
+    const tr = $('#table tbody').insertRow();
     for (const v of [a.speed.toFixed(2), f.drag.toFixed(1), trim().toFixed(2), f.wetted.toFixed(3)]) tr.insertCell().textContent = v;
   }
+}
+
+const completed = [];
+let run;
+function recordDrive() {
+  const { state: a, forces: f, settings: config } = tank;
+  run.peakThrust = Math.max(run.peakThrust, f.drive.thrust);
+  run.peakAccel = Math.max(run.peakAccel, f.ax);
+  if (a.time > config.duration - 1) {
+    run.speed += a.speed / HZ;
+    run.power += f.drive.power / HZ;
+    run.steady &&= Math.abs(f.ax) < 0.1;
+  }
+  if (a.time === config.duration) {
+    run.energy = a.energyWh;
+    run.inputs = { ...p, ...config };
+    completed.unshift(run);
+    completed.length = Math.min(completed.length, 2);
+  }
+}
+
+function report() {
+  const { forces: f, state: a } = tank, d = f.drive;
+  $('#snapshot').textContent = `Snapshot at ${a.time.toFixed(2)} s · ${d.limit} · ${(d.duty * 100).toFixed(1)}% applied duty`;
+  const rows = [
+    ['Open / loaded voltage', `${d.openVoltage.toFixed(2)} / ${d.voltage.toFixed(2)} V`],
+    ['Battery / phase current', `${d.current.toFixed(1)} / ${d.phase.toFixed(1)} A`],
+    ['Charge / used', `${(d.soc * 100).toFixed(2)}% / ${a.usedAh.toFixed(3)} Ah`],
+    ['DC / shaft power', `${d.power.toFixed(0)} / ${d.shaftPower.toFixed(0)} W`],
+    ['Shaft speed / torque', `${Math.round(d.rpm)} rpm / ${d.torque.toFixed(2)} N·m`],
+    ['Inflow / advance ratio', `${d.inflow.toFixed(2)} m/s / ${d.rpm ? d.advance.toFixed(2) : '—'}`],
+    ['Prop disk immersed', `${(d.immersion * 100).toFixed(1)}%`],
+    ['Mast leading edge', d.mastGap > 0 ? 'Exposed' : 'Under wet hull'],
+    ['Ventilation loss estimate', `${(d.ventilation * tank.settings.ventLoss).toFixed(1)}%`],
+    ['Pod / mast drag', `${f.podDrag.toFixed(1)} / ${f.mastDrag.toFixed(1)} N`],
+    ['Total drag / axial thrust', `${f.drag.toFixed(1)} / ${d.thrust.toFixed(1)} N`],
+    ['Dynamic lift / buoyancy', `${f.lift.toFixed(1)} / ${f.buoyancy.toFixed(1)} N`],
+  ];
+  $('#operating-point').innerHTML = rows.map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join('');
+  const sweep = $('#sweep tbody');
+  sweep.replaceChildren();
+  for (const inflow of [0, 2, 4, 6, 8, 10, 12]) {
+    const point = drivePoint(p, tank.settings, {
+      throttle: tank.settings.throttle / 100, inflow, depth: 1, axis: 0, mastGap: 0, usedAh: 0,
+    });
+    const tr = sweep.insertRow();
+    for (const value of [inflow, Math.round(point.rpm), point.thrust.toFixed(1), point.torque.toFixed(2), Math.round(point.power)]) {
+      tr.insertCell().textContent = value;
+    }
+  }
+  $('#compare-help').textContent = completed.length ? 'Speed and DC power average the final second. * Still accelerating or decelerating (≥0.1 m/s²).' : 'Complete a run, change a setting and run again to compare.';
+  const table = $('#comparison');
+  table.replaceChildren();
+  if (completed.length) {
+    for (const [name, format] of [
+      ['Metric', (_, i) => i ? 'Previous' : 'Latest'],
+      ['Peak thrust', (r) => `${r.peakThrust.toFixed(1)} N`],
+      ['Peak accel', (r) => `${r.peakAccel.toFixed(2)} m/s²`],
+      ['Cruise estimate', (r) => `${r.speed.toFixed(2)} m/s${r.steady ? '' : '*'}`],
+      ['DC power', (r) => `${Math.round(r.power)} W`],
+      ['Battery used', (r) => `${r.energy.toFixed(2)} Wh`],
+    ]) {
+      const tr = table.insertRow();
+      for (const text of [name, ...completed.map(format)]) tr.insertCell().textContent = text;
+    }
+  }
+  const [latest, previous] = completed;
+  const changes = [];
+  if (previous) {
+    const fields = [...setup.acceleration.inputs, ...mount, ...Object.values(driveInputs).flat(), ...drive, ...hull];
+    for (const [key, label, , , , unit] of fields) {
+      const before = previous.inputs[key], after = latest.inputs[key];
+      if (before !== after) changes.push(`${label}: ${before} → ${after} ${unit}`);
+    }
+    if (caseName(previous.inputs) !== caseName(latest.inputs)) changes.push(`${caseName(previous.inputs)} → ${caseName(latest.inputs)}`);
+  }
+  $('#changes').textContent = changes.join(' · ');
+  $('#drive-data').showModal();
 }
 
 function draw() {
@@ -166,6 +297,15 @@ function draw() {
     : test === 'resistance' ? `Step ${Math.min(6, 1 + Math.floor(a.time / 3))}/6 · ${f.ax ? 'Ramp' : 'Hold'}`
     : `Vertical speed ${a.vz.toFixed(2)} m/s`;
   $('#phase').textContent = `Dynamic lift ${f.lift.toFixed(0)} N · Buoyancy ${f.buoyancy.toFixed(0)} N`;
+  if (f.drive) {
+    const d = f.drive;
+    $('#phase').textContent = `Drag ${f.drag.toFixed(1)} N · Trim ${trim().toFixed(2)}° · ${f.wetted.toFixed(3)} m² wet`;
+    $('#shaft').textContent = `${Math.round(d.rpm)} rpm · ${d.torque.toFixed(2)} N·m`;
+    $('#pack').textContent = `${d.voltage.toFixed(1)} V · ${d.current.toFixed(1)} A`;
+    $('#controller').textContent = `${d.phase.toFixed(1)} A · ${d.limit}`;
+    $('#risk').textContent = `${Math.round(d.tipDepth * 1000)} mm · ${d.immersion < 1 ? 'Partial disk' : d.ventilation > 0 ? 'Elevated' : 'Low'}`;
+    $('#risk').classList.toggle('warn', d.ventilation > 0);
+  }
   $('#motion').textContent = `CG ${Math.round(a.z * 1000)} mm · Pitch rate ${Math.round(a.rate * 1800 / Math.PI) / 10} °/s · Accel ${Math.round(f.ax * 100) / 100} m/s²`;
 }
 
@@ -192,9 +332,20 @@ function reset() {
   $('#play').disabled = false;
   $('#fault').hidden = true;
   $('#progress').max = tank.settings.duration;
+  const config = settings.acceleration;
+  const nominal = config.cells * 3.7;
+  $('#spec').textContent = `${config.cells}S · ${config.capacity} Ah · ${nominal.toFixed(1)} V · ${(nominal * config.capacity).toFixed(1)} Wh\n${config.kv} Kv · Ø${p.propD} × ${config.propPitch} mm · ${config.blades} blades`;
+  const reference = Object.entries(RUN_HARDWARE).every(([k, v]) => (k === 'propD' ? p.propD : config[k]) === v);
+  $('#reference').hidden = !reference;
+  $('#run-drive').setAttribute('aria-pressed', reference);
+  $('#restore-drive').setAttribute('aria-pressed', p.propD === viewerDiameter && Object.entries(DRIVE).every(([k, v]) => config[k] === v));
+  $('#drive-strip').hidden = test !== 'acceleration';
+  $('#report').disabled = false;
+  run = { peakThrust: 0, peakAccel: 0, speed: 0, power: 0, steady: true };
   $('#metrics').replaceChildren();
-  traces = (test === 'float' ? [height, buoyancy, pitch, wetted] : [speed, drag, pitch, wetted]).map(makeTrace);
-  $('tbody').replaceChildren();
+  traces = (test === 'float' ? [height, buoyancy, pitch, wetted]
+    : test === 'acceleration' ? [speed, thrust, power, energy] : [speed, drag, pitch, wetted]).map(makeTrace);
+  $('#table tbody').replaceChildren();
   sample();
   draw();
 }
@@ -205,6 +356,12 @@ function experiment(name) {
   $('#description').textContent = setup[name].text;
   sliders($('#settings'), setup[name].inputs, settings[name], reset);
   $('#results').hidden = name !== 'resistance';
+  $('#report').hidden = name !== 'acceleration';
+  $('#powertrain').hidden = name !== 'acceleration';
+  $('#installation').hidden = name === 'acceleration';
+  if (name === 'acceleration') $('#prop').before($('#mount'));
+  else $('#installation').append($('#mount'));
+  $('#design').open = name !== 'acceleration';
   reset();
 }
 
@@ -216,6 +373,7 @@ function animate(now) {
   try {
     while (remainder >= 1 && running) {
       stepTank(tank);
+      if (tank.forces.drive) recordDrive();
       remainder--;
       if (tank.state.tick % (HZ / 20) === 0) sample();
       if (tank.state.time >= tank.settings.duration) playback('Complete');
@@ -238,6 +396,9 @@ $('#play').onclick = () => {
 $('#reset').onclick = reset;
 $('#notes').onclick = () => $('#info').showModal();
 $('#results').onclick = () => $('#table').showModal();
+$('#report').onclick = report;
+$('#restore-drive').onclick = () => preset({ ...DRIVE, propD: viewerDiameter });
+$('#run-drive').onclick = () => preset(RUN_HARDWARE);
 $('#source').onchange = $('#revert').onclick = configure;
 for (const button of document.querySelectorAll('[data-test]')) button.onclick = () => experiment(button.dataset.test);
 const cameras = document.querySelectorAll('[data-camera]');
@@ -252,6 +413,7 @@ $('#forces').onclick = () => {
 };
 try {
   view = new TankView($('#scene'), $('#overlay'));
+  driveControls();
   experiment(test);
   configure();
 } catch (error) {

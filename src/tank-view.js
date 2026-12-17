@@ -90,9 +90,9 @@ export class TankView {
     new ResizeObserver(() => this.camera(this.mode)).observe(el);
   }
 
-  build(tank) {
+  build(tank, propeller) {
     const v = this.viewer;
-    v.build(tank.p, tank.model);
+    v.build(tank.p, tank.model, propeller);
     this.tank = tank;
     this.pose();
     this.camera(this.mode);

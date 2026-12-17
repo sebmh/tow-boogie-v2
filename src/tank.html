@@ -26,19 +26,47 @@
       <p id="description"></p>
       <div id="settings"></div>
     </section>
+    <section id="powertrain">
+      <h2>Flipsky 65161 drive</h2>
+      <div class="row" id="presets">
+        <button id="restore-drive">V2 defaults</button>
+        <button id="run-drive">Run hardware</button>
+      </div>
+      <p id="spec"></p>
+      <p id="reference" hidden>Turnigy Graphene · 4 × 6S 12 Ah, two series pairs in parallel. EASYFOIL AW-7075 prop on the selected V2 hull and mounting. The 12S attribution for later runs is inferred.</p>
+      <details id="prop-controls">
+        <summary>Propeller &amp; installation</summary>
+        <div id="mount"></div>
+        <div id="prop"></div>
+      </details>
+      <details><summary>Motor &amp; VESC</summary>
+        <p>Flipsky 75200 V2 Pro. The winding, pole pairs and controller settings are unconfirmed. RPM is mechanical.</p>
+        <div id="motor"></div>
+      </details>
+      <details><summary>Battery</summary>
+        <p>50 Ah and 150 A are V2 targets, not measured pack limits. Adjust pack mass separately under Hull &amp; loading.</p>
+        <div id="battery"></div>
+      </details>
+      <details><summary>Prop curve assumptions</summary>
+        <p>These estimates use three blades and pitch/diameter = 1 as the reference.</p>
+        <div id="curve"></div>
+      </details>
+      <p>Estimated curves, blade count and limits. Run hardware changes only pack size and prop dimensions. V2 defaults reset drive estimates and restore the viewer diameter.</p>
+    </section>
     <section>
       <h2>Craft setup</h2>
       <label for="source">Configuration</label>
       <select id="source"><option value="viewer">Saved viewer settings</option><option value="stock">Default hull</option></select>
       <div id="summary"></div>
       <p id="fit" role="status" hidden></p>
+      <details id="installation" hidden><summary>Propeller &amp; installation</summary></details>
       <details id="design" open>
         <summary>Hull &amp; loading</summary>
         <label for="case">Battery case</label>
         <select id="case"></select>
         <div id="hull"></div>
       </details>
-      <details><summary>Drive &amp; weights</summary><div id="drive"></div></details>
+      <details><summary>Component weights</summary><div id="drive"></div></details>
       <button class="link" id="revert">Restore configuration</button>
       <p>Edits reset the test, not your saved hull. The pod is locked straight.</p>
     </section>
@@ -65,8 +93,14 @@
       <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
     </div>
     <section id="telemetry">
-      <div class="row"><h2>Telemetry</h2><span id="phase"></span><button class="link" id="results" hidden>Resistance table →</button></div>
+      <div class="row"><h2>Telemetry</h2><span id="phase"></span><button class="link" id="results" hidden>Resistance table →</button><button class="link" id="report" hidden>Drive data &amp; comparison →</button></div>
       <div id="metrics"></div>
+      <div id="drive-strip" hidden>
+        <div>Shaft<strong id="shaft"></strong></div>
+        <div>Battery<strong id="pack"></strong></div>
+        <div>Phase · limit<strong id="controller"></strong></div>
+        <div>Tip depth · vent risk<strong id="risk"></strong></div>
+      </div>
       <div class="row footer"><span>Provisional model · Not measured data</span><span id="motion"></span></div>
     </section>
   </article>
@@ -74,14 +108,33 @@
 <dialog id="info">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2>Model notes</h2>
-  <p>Use these runs to compare design changes, not to predict measured performance. The tank models an empty, straight-running craft on flat water. No rider, rope, waves or steering. Check component clearances in the hull viewer before relying on a configuration.</p>
+  <p>Compare designs for an empty craft running straight on calm water. The model excludes rider, rope, waves and steering. Check component clearances in the hull viewer.</p>
   <h3>Motion &amp; support</h3>
   <p>Forward speed, CG height and bow-up pitch evolve at 240 steps/s. Weight and pitch inertia come from the viewer’s components. Buoyancy follows the submerged hull including the open channel. A speed-dependent planing term adds dynamic lift only. Damping, wetted area and drag are estimates.</p>
   <h3>Drive &amp; tests</h3>
-  <p>For acceleration, thrust is the selected static pull times throttle, falling linearly to zero at 10 m/s. This is an assumption, not a motor map. Resistance uses a carriage through the CG; drag excludes acceleration of the craft. Float height is measured above equilibrium at release.</p>
+  <p>Run hardware puts the earlier pack and prop on the V2 hull. The original Catch Surf Beater 54-inch soft-top had a forward battery box, a GONG Galaxy V1 mast stump and a shaft about 250 mm below the underside. The tank calculates resistance from the V2 geometry alone.</p>
+  <p>Throttle requests a voltage duty ceiling. At each step shaft RPM balances estimated prop torque against battery sag, DC and phase current limits and motor back EMF. Thrust falls with axial inflow and lost immersion. The 65161 winding, prop curve, losses and controller settings are assumptions, not measured data.</p>
+  <p>DC power is at the pack terminals. Battery energy includes internal losses. Only the last two completed acceleration tests are compared, until you reload. Resistance uses an unpowered carriage through the CG; drag excludes acceleration force and prop windmilling. Drop height is measured above equilibrium.</p>
+  <p>Speed is simulated through still water, not inferred from shaft RPM. Compare only valid GNSS/GLONASS ground speed (gnss_gVel with gnss_posTime), accounting for current. Never fill missing fixes with VESC speed.</p>
+  <p>Exclude July 6, 2025 from 12S calibration: 57.2 V suggests the earlier 52 V pack. The 15 later recordings are consistent with 12S, but the changeover date is unconfirmed.</p>
   <h3>Reading the scene</h3>
   <p>Drag to orbit, scroll to zoom or press 3D to recenter. The moving grid has 0.25 m cells. Arrows show force directions, with lengths scaled by the square root of force. Damping and carriage forces are omitted. Traces span the full test time and scale independently.</p>
   <p>CG height is relative to the water. Positive trim means bow up, opposite the viewer’s waterline slope. Wetted area estimates the hull skin only, excluding end faces and appendages.</p>
+</dialog>
+<dialog id="drive-data">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2>Drive data</h2>
+  <p id="snapshot"></p>
+  <dl id="operating-point"></dl>
+  <details>
+    <summary>Estimated thrust vs inflow</summary>
+    <p>Target duty, starting charge and full immersion. Independent operating points, not measured curves.</p>
+    <table id="sweep"><thead><tr><th>m/s</th><th>RPM</th><th>N</th><th>N·m</th><th>DC W</th></tr></thead><tbody></tbody></table>
+  </details>
+  <h3>Last two acceleration runs</h3>
+  <p id="compare-help"></p>
+  <table id="comparison"></table>
+  <p id="changes"></p>
 </dialog>
 <dialog id="table">
   <form method="dialog"><button aria-label="Close">×</button></form>

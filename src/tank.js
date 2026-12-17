@@ -1,8 +1,9 @@
-// Straight-line craft with optional tow. SI, CG relative to still water, positive pitch = bow up.
+// SI, CG relative to mean water, positive pitch = bow up.
 import { appendageParts, bottomZ, buildCraft, clamp, sampleXs, section } from './geom.js';
 import { DRIVE, V1_DRIVE, drivePoint, submergedFraction } from './propulsion.js';
 import { buildBeater } from './beater.js';
 import { TOW, startTow, coupleTow, advanceRider } from './tow.js';
+import { HANDLING, advanceMotion, elevation, handlingLoads, startHandling, waveFrame } from './handling.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
 export const HZ = 240;
@@ -11,6 +12,7 @@ export const TESTS = {
   resistance: { duration: 18, topSpeed: 6 },
   acceleration: { duration: 12, ramp: 4, throttle: 80, ...DRIVE },
   tow: { duration: 20, ramp: 6, throttle: 75, ...TOW },
+  handling: { duration: 20, ramp: 6, throttle: 75, ...TOW, ...HANDLING },
 };
 
 function strips(p) {
@@ -29,13 +31,14 @@ function strips(p) {
   });
 }
 
-function immersion(tank, state, sin, cos) {
+function immersion(tank, state, sin, cos, sea) {
   const { cgX, cgZ } = tank;
   const h = cgZ + (cgX * sin - state.z) / cos, m = -sin / cos;
-  let volume = 0, moment = 0, wetted = 0, footprint = 0, aft = Infinity, fore = 0;
+  let volume = 0, moment = 0, wetted = 0, footprint = 0, aft = Infinity, fore = 0, metacentric = 0;
   for (const s of tank.strips) {
     const a = s.x - s.dx / 2, b = s.x + s.dx / 2;
-    const d0 = h + a * m - s.r0, d1 = h + b * m - s.r1;
+    const level = h + elevation(sea, (s.x - cgX) * cos - (s.r - cgZ) * sin) / cos;
+    const d0 = level + a * m - s.r0, d1 = level + b * m - s.r1;
     if (d0 <= 0 && d1 <= 0) continue;
     // Interpolate entry/exit within the strip so the wetted patch moves continuously.
     const lo = d0 < 0 ? a + s.dx * d0 / (d0 - d1) : a;
@@ -44,24 +47,30 @@ function immersion(tank, state, sin, cos) {
     fore = Math.max(fore, hi);
     const dx = hi - lo, x = (lo + hi) / 2;
     const keel = s.r + (x - s.x) * (s.r1 - s.r0) / s.dx;
-    const depth = clamp(h + m * x - keel, 0, s.height);
+    const depth = clamp(level + m * x - keel, 0, s.height);
     // Integral of section width w(u) = width + 2*slope*u, minus the open channel.
     const notch = Math.max(0, depth - s.floor);
     const area = (s.width + s.slope * depth) * depth - s.cut * notch;
     const mz = (s.width / 2 + 2 * s.slope * depth / 3) * depth ** 2 - s.cut * notch * (s.floor + notch / 2);
     volume += dx * area;
+    if (tank.handling) {
+      // V * GM = waterplane second moment + V * (centre of buoyancy - CG).
+      const plane = depth < s.height ? ((s.width + 2 * s.slope * depth) ** 3 - (notch > 0 ? s.cut ** 3 : 0)) / 12 : 0;
+      metacentric += dx * (plane + (x - cgX) * sin * area + cos * ((keel - cgZ) * area + mz));
+    }
     moment += dx * ((x - cgX) * cos * area - sin * ((keel - cgZ) * area + mz));
     footprint += dx * s.width;
     wetted += dx * (s.width * s.bottom + 2 * s.side * depth + (notch > 0 ? s.cut + 2 * notch : 0));
   }
-  return { volume, arm: volume ? moment / volume : 0, wetted, footprint, aft, length: Math.max(0, fore - aft) };
+  return { volume, metacentric, arm: volume ? moment / volume : 0, wetted, footprint, aft, length: Math.max(0, fore - aft) };
 }
 
-function evaluate(tank, state) {
+function evaluate(tank, state, dt = 0) {
   const { p, model, cgX, cgZ, inertia, test, settings } = tank;
   const { speed, pitch, time } = state;
   const c = Math.cos(pitch), s = Math.sin(pitch);
-  const wet = immersion(tank, state, s, c);
+  const sea = waveFrame(tank.handling?.sea, state.x, state.y, time, state.heading);
+  const wet = immersion(tank, state, s, c, sea);
   const { length, footprint, volume, wetted } = wet;
   const weight = model.mass * G, buoyancy = p.water * G * volume;
   const q = 0.5 * p.water * speed ** 2, fr = speed / Math.sqrt(G * p.L / 1000);
@@ -73,7 +82,8 @@ function evaluate(tank, state) {
   const rz = (x, z) => (x - cgX) * s + (z - cgZ) * c;
   const pressureArm = rx(cp, rocker(cp));
   const angle = pitch + Math.atan2(rise, length);
-  const normalSpeed = state.vz + state.rate * pressureArm;
+  const heave = state.vz - (sea?.vertical || 0);
+  const normalSpeed = heave + state.rate * pressureArm;
   const incidence = Math.max(0, angle - Math.atan2(normalSpeed, speed));
   // Only the velocity-dependent Savitsky term. The actual immersed volume already
   // supplies static support. Fade in over length Froude 0.3..1; see README.
@@ -83,17 +93,17 @@ function evaluate(tank, state) {
   const re = Math.max(1e5, speed * length / 1e-6);
   const friction = q * wetted * (0.075 / (Math.log10(re) - 2) ** 2 + 0.0004);
   const wave = 0.12 * buoyancy * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
-  const powered = test === 'acceleration' || test === 'tow';
+  const powered = test === 'acceleration' || test === 'tow' || test === 'handling';
   const throttle = powered ? settings.throttle / 100 * Math.min(1, time / settings.ramp) : 0;
   const propX = p.propX / 1000, propZ = -p.shaftDepth / 1000;
   const propArm = rx(propX, propZ), propHeight = rz(propX, propZ);
   const axis = pitch + p.thrustDeg / DEG;
   const inflow = Math.max(0, (speed - state.rate * propHeight) * Math.cos(axis)
-    + (state.vz + state.rate * propArm) * Math.sin(axis));
+    + (heave + state.rate * propArm) * Math.sin(axis));
   const lead = model.mast.fairing.le / 1000;
   const drive = powered ? drivePoint(p, settings, {
-    throttle, inflow, depth: -state.z - propHeight, axis, usedAh: state.usedAh,
-    mastGap: state.z + rz(lead, rocker(lead)),
+    throttle, inflow, depth: elevation(sea, propArm) - state.z - propHeight, axis, usedAh: state.usedAh,
+    mastGap: state.z + rz(lead, rocker(lead)) - elevation(sea, rx(lead, rocker(lead))),
   }) : null;
   const thrust = drive ? drive.thrust : 0;
   const thrustX = thrust * Math.cos(axis), thrustZ = thrust * Math.sin(axis);
@@ -103,14 +113,15 @@ function evaluate(tank, state) {
   // by its own submerged fraction and acting at its own height.
   const app = appendageParts(p, speed, model.mast), density = p.water / 1000;
   const podHeight = propHeight + (20 + p.podLen / 2) / 1000 * Math.sin(axis);
-  const podDrag = density * app.pod * submergedFraction(-state.z - podHeight, p.podD / 2000);
+  const podDrag = density * app.pod * submergedFraction(elevation(sea, propArm) - state.z - podHeight, p.podD / 2000);
   const mastTop = rz(model.mast.fairing.mid / 1000, model.mast.bot / 1000);
   const mastSpan = model.mast.span * c / 1000;
-  const mastWet = mastSpan > 0 ? clamp((-state.z - mastTop + mastSpan) / mastSpan, 0, 1) : 0;
+  const mastLevel = elevation(sea, model.mast.fairing.mid / 1000 - cgX);
+  const mastWet = mastSpan > 0 ? clamp((mastLevel - state.z - mastTop + mastSpan) / mastSpan, 0, 1) : 0;
   const mastDrag = density * app.strut * mastWet;
   const rudderTop = p.beater ? 0 : rz(p.rudderX / 1000, -0.003);
-  const rudderSpan = p.beater ? 0 : p.rudderDepth * c / 1000;
-  const rudderWet = rudderSpan ? clamp((-state.z - rudderTop + rudderSpan) / rudderSpan, 0, 1) : 0;
+  const rudderSpan = p.beater ? 0 : p.rudderDepth * c * Math.cos(state.roll ?? 0) / 1000;
+  const rudderWet = rudderSpan ? clamp((elevation(sea, p.rudderX / 1000 - cgX) - state.z - rudderTop + rudderSpan) / rudderSpan, 0, 1) : 0;
   const rudderDrag = density * app.rudder * rudderWet;
   const drag = friction + wave + pressureDrag + podDrag + mastDrag + rudderDrag;
   const dragMoment = pressureDrag * rz(cp, rocker(cp)) + (wave + friction) * rz(cgX, 0) +
@@ -118,10 +129,10 @@ function evaluate(tank, state) {
     rudderDrag * (rudderTop - rudderSpan * (1 - rudderWet / 2));
   const contact = clamp(footprint / (p.L * p.widest * 1e-6 * 0.4), 0, 1);
   const transit = speed / (p.L / 1000);
-  const damping = -contact * model.mass * (15 + 3 * transit) * state.vz;
+  const damping = -contact * model.mass * (15 + 3 * transit) * heave;
   const moment = buoyancy * wet.arm + lift * pressureArm + dragMoment + driveMoment - contact * inertia * (18 + 5 * transit) * state.rate;
   const vertical = buoyancy + lift + thrustZ + damping - weight;
-  return {
+  tank.forces = {
     drag, lift, buoyancy, thrustX, thrustZ, throttle, weight, wetted, damping, moment,
     buoyancyArm: wet.arm, pressureArm, dragHeight: drag ? dragMoment / drag : 0,
     propArm, propHeight, drive, podDrag, mastDrag, rudderDrag,
@@ -129,6 +140,8 @@ function evaluate(tank, state) {
     ax: test === 'resistance' ? (time % 3 < 1 && time < settings.duration ? settings.topSpeed / 6 : 0)
       : (thrustX - drag) / model.mass,
   };
+  if (tank.tow) coupleTow(tank, dt);
+  if (tank.handling) handlingLoads(tank, wet, sea, rudderWet, mastWet, dt);
 }
 
 export function createTank(p, test, overrides = {}) {
@@ -146,7 +159,7 @@ export function createTank(p, test, overrides = {}) {
 
 export function resetTank(tank, test, overrides = {}) {
   const { cgX, cgZ, model } = tank;
-  const powered = test === 'acceleration' || test === 'tow';
+  const powered = test === 'acceleration' || test === 'tow' || test === 'handling';
   const drive = tank.p.beater ? V1_DRIVE : DRIVE;
   const settings = { ...TESTS[test], ...(powered ? drive : {}), ...overrides };
   tank.test = test;
@@ -156,17 +169,15 @@ export function resetTank(tank, test, overrides = {}) {
   const z = restZ + (test === 'float' ? settings.drop / 1000 : 0);
   tank.state = { tick: 0, time: 0, x: 0, z, pitch, speed: 0, vz: 0, rate: 0, usedAh: 0, energyWh: 0 };
   tank.tow = null;
-  tank.forces = evaluate(tank, tank.state);
-  if (test === 'tow') {
-    startTow(tank);
-    coupleTow(tank, 0);
-  }
+  tank.handling = null;
+  if (test === 'handling') startHandling(tank);
+  if (test === 'tow' || (tank.handling && settings.withRider)) startTow(tank);
+  evaluate(tank, tank.state);
 }
 
 export function releaseTow(tank) {
   tank.tow.released = true;
-  tank.forces = evaluate(tank, tank.state);
-  coupleTow(tank, 0);
+  evaluate(tank, tank.state);
 }
 
 // Fixed-step semi-implicit Euler. The carriage acts through the CG; no pitch constraint.
@@ -185,11 +196,11 @@ export function stepTank(tank) {
     usedAh, energyWh: f.drive ? a.energyWh + f.drive.openVoltage * (usedAh - a.usedAh) : 0,
     z: a.z + vz / HZ, pitch: a.pitch + rate / HZ,
   };
+  if (tank.handling) advanceMotion(a, state, f, tank.handling.sea, 1 / HZ);
   if (!(Math.abs(state.pitch) < Math.PI / 6 && Math.abs(state.z) < 1 && Number.isFinite(speed))) {
     throw new Error('Outside the model’s trim or heave range. Reduce loading or thrust.');
   }
   tank.state = state;
-  if (tank.tow) advanceRider(tank.tow, 1 / HZ);
-  tank.forces = evaluate(tank, state);
-  if (tank.tow) coupleTow(tank, 1 / HZ);
+  if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea);
+  evaluate(tank, state, 1 / HZ);
 }

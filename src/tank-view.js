@@ -1,28 +1,101 @@
 import * as THREE from 'three';
 import { Viewer } from './viewer.js';
 import { towView } from './tow-view.js';
+import { elevation, waveFrame } from './handling.js';
+
+// Run the camera in a heading-aligned frame so a turn never puts the rider
+// behind the craft on screen. The grid and the course plot stay earth-fixed.
+function trackingFrame(tank, focus) {
+  const a = tank.state, b = tank.tow?.state;
+  const mix = !b || focus === 'craft' ? 0 : focus === 'pair' ? 0.5 : 1;
+  const x = a.x + mix * ((b?.x ?? a.x) - a.x), y = (a.y ?? 0) + mix * ((b?.y ?? 0) - (a.y ?? 0));
+  const heading = (focus === 'rider' && b ? b.heading : a.heading) ?? 0;
+  const c = Math.cos(heading), s = Math.sin(heading);
+  function local(point) {
+    const dx = point.x - x, dy = (point.y ?? 0) - y;
+    return { x: dx * c + dy * s, y: dy * c - dx * s };
+  }
+  function pose(group, body, origin, cgX = 0, cgZ = 0) {
+    const at = local(origin), cp = Math.cos(body.pitch), sp = Math.sin(body.pitch);
+    const yaw = (body.heading ?? 0) - heading;
+    const matrix = group.matrix;
+    matrix.set(cp, 0, -sp, 0, sp, 0, cp, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+    matrix.multiply(new THREE.Matrix4().makeRotationX(body.roll ?? 0));
+    matrix.premultiply(new THREE.Matrix4().makeRotationY(-yaw));
+    matrix.setPosition(at.x * 1000, origin.z * 1000, at.y * 1000);
+    matrix.multiply(new THREE.Matrix4().makeTranslation(-cgX * 1000, 0, -cgZ * 1000));
+    group.matrixWorldNeedsUpdate = true;
+  }
+  return { x, y, c, s, local, pose, wave: waveFrame(tank.handling?.sea, x, y, a.time, heading) };
+}
+
+// Cosmetic crest ribbons expand from past stern positions, advected with
+// current. Sampling at simulation ticks makes the wake independent of FPS.
+function wakeSurface() {
+  const geometry = new THREE.BufferGeometry(), count = 81;
+  const positions = new THREE.BufferAttribute(new Float32Array(count * 4 * 3), 3);
+  const colours = new THREE.BufferAttribute(new Float32Array(count * 4 * 4), 4);
+  geometry.setAttribute('position', positions);
+  geometry.setAttribute('color', colours);
+  const indices = [];
+  for (let i = 0; i < count - 1; i++) {
+    for (const j of [i * 4, i * 4 + 2]) indices.push(j, j + 1, j + 4, j + 1, j + 5, j + 4);
+  }
+  geometry.setIndex(indices);
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+    side: THREE.DoubleSide, vertexColors: true, transparent: true, depthWrite: false,
+  }));
+  mesh.renderOrder = 1;
+  mesh.frustumCulled = false;
+  function update(tank, frame, track) {
+    const h = tank.handling;
+    mesh.visible = !!h && track.length > 1;
+    if (!mesh.visible) return;
+    const n = Math.min(count, track.length);
+    for (let i = 0; i < n; i++) {
+      const a = track[track.length - i - 1], age = tank.state.time - a.time;
+      const c = Math.cos(a.heading), s = Math.sin(a.heading);
+      const centre = { x: a.x + age * h.sea.cx - tank.cgX * c, y: a.y + age * h.sea.cy - tank.cgX * s };
+      const strength = Math.min(1, a.speed / 5) * (1 - i / count) ** 2;
+      for (let j = 0; j < 4; j++) {
+        const spread = (j < 2 ? -1 : 1) * (tank.p.sternWidth / 2200 + age * a.speed * 0.19 + (j % 2 ? 0.05 : -0.06) * (1 + age));
+        const at = frame.local({ x: centre.x - spread * s, y: centre.y + spread * c });
+        positions.setXYZ(i * 4 + j, at.x * 1000, elevation(frame.wave, at.x, at.y) * 1000 + 4, at.y * 1000);
+        colours.setXYZW(i * 4 + j, 0.42, 0.95, 1, strength * (j % 2 ? 0.8 : 0.02));
+      }
+    }
+    positions.needsUpdate = colours.needsUpdate = true;
+    geometry.setDrawRange(0, (n - 1) * 12);
+  }
+  return { mesh, update };
+}
 
 // A tracking camera above a fixed tank: the graduations pass the craft in world metres.
 function waterSurface() {
   const material = new THREE.ShaderMaterial({
-    uniforms: { travel: { value: 0 }, reach: { value: 0 } },
+    uniforms: { travel: { value: new THREE.Vector4() }, wave: { value: new THREE.Vector4() },
+      reach: { value: 0 }, handling: { value: 0 } },
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: `
       varying vec2 p;
+      uniform vec4 wave;
       void main() {
-        p = position.xy / 1000.;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        p = vec2(position.x, -position.y) / 1000.;
+        float z = wave.w * sin(dot(wave.xy, p) + wave.z);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, 1000. * z, 1.);
       }`,
     fragmentShader: `
       varying vec2 p;
-      uniform float travel;
+      uniform vec4 travel;
+      uniform vec4 wave;
+      uniform float handling;
       uniform float reach;
       float ticks(float v, float width) {
         float d = abs(fract(v + .5) - .5);
         return 1. - smoothstep(0., max(.0001, fwidth(v)) * width, d);
       }
       void main() {
-        vec2 at = p + vec2(travel, 0.);
+        vec2 at = mat2(travel.z, travel.w, -travel.w, travel.z) * p + travel.xy;
         float edge = abs(p.y);
         float glow = exp(-dot(p,p) * .48);
         float grid = max(ticks(at.x * 4., 1.), ticks(at.y * 4., 1.));
@@ -30,15 +103,17 @@ function waterSurface() {
         float rail = 1. - smoothstep(.002, .006, abs(edge - .68));
         float scale = step(.68, edge) * (1. - step(.715, edge)) * ticks(at.x * 20., 1.2);
         float mark = step(.68, edge) * (1. - step(.76, edge)) * ticks(at.x * 4., 2.);
-        float lines = grid * .07 + major * .1 + rail * .5 + max(scale, mark) * .65;
+        float lines = grid * .07 + major * .1 + (1. - handling) * (rail * .5 + max(scale, mark) * .65);
         vec3 water = vec3(.018, .090, .157) + glow * vec3(.006, .21, .255);
+        float phase = dot(wave.xy, p) + wave.z;
+        water += handling * vec3(.008,.065,.085) + vec3(.28,1.,1.2) * wave.w * (1. + sin(phase) + .75 * cos(phase));
         vec2 offset = vec2(max(0., abs(p.x + .06) - reach), p.y + .05) * vec2(1.7, 4.);
         water *= 1. - .8 * exp(-dot(offset,offset));
         vec3 colour = water + vec3(.22, .77, .90) * lines;
-        gl_FragColor = vec4(colour, (.6 + .28 * lines) * (1. - smoothstep(1.3, 4.8, length(vec2(max(0., abs(p.x) - reach), p.y)))));
+        gl_FragColor = vec4(colour, (.6 + .28 * lines) * (1. - smoothstep(1.3 + handling * 2., 4.8 + handling * 2., length(vec2(max(0., abs(p.x) - reach), p.y)))));
       }`,
   });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(36000, 14000), material);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(36000, 14000, 240, 96), material);
   water.rotation.x = -Math.PI / 2;
   return water;
 }
@@ -50,13 +125,13 @@ function vector(svg, name, colour, labelBelow = false) {
     <g><rect rx="5" height="23" y="-12" fill="#071725" fill-opacity=".94"/><text fill="${colour}" y="4" text-anchor="middle"></text></g>`;
   svg.append(g);
   const [outline, line, tip, dot, label] = g.children;
-  return (project, x, z, fx, fz, offset = 0) => {
-    const n = Math.hypot(fx, fz);
+  return (project, x, z, fx, fz, offset = 0, y = 0, fy = 0) => {
+    const n = Math.hypot(fx, fz, fy);
     g.style.display = n < 0.5 ? 'none' : '';
     if (n < 0.5) return;
-    const [x0, y0] = project(x, z);
+    const [x0, y0] = project(x, z, y);
     const length = 0.025 / Math.sqrt(n);
-    const [x1, y1] = project(x + fx * length, z + fz * length);
+    const [x1, y1] = project(x + fx * length, z + fz * length, y + fy * length);
     const angle = Math.atan2(y1 - y0, x1 - x0);
     const d = `M${x0} ${y0}L${x1 - 7 * Math.cos(angle)} ${y1 - 7 * Math.sin(angle)}`;
     outline.setAttribute('d', d);
@@ -80,6 +155,8 @@ export class TankView {
     v.scene.remove(v.grid);
     v.scene.background.set('#091623');
     v.scene.add(this.water = waterSurface());
+    this.wake = wakeSurface();
+    v.scene.add(this.wake.mesh);
     v.scene.add(new THREE.HemisphereLight(0xdff5ff, 0xa3d9ff, 1));
     v.controls.enablePan = false;
     v.controls.minDistance = 900;
@@ -90,6 +167,7 @@ export class TankView {
       vector(overlay, 'Lift', '#bba5ff'), vector(overlay, 'Drag', '#ff8791'),
       vector(overlay, 'Thrust', '#54efba'),
       vector(overlay, 'Line', '#ffba77'), vector(overlay, 'Foil', '#65e9fa', true),
+      vector(overlay, 'Helm', '#ff8fe4'),
     ];
     new ResizeObserver(() => this.camera(this.mode)).observe(el);
   }
@@ -109,6 +187,7 @@ export class TankView {
       v.rbox(v.groups.mast, [x - p.mastChord / 2, x + p.mastChord / 2], [-p.mastThickness / 2, p.mastThickness / 2],
         [-span, 0], p.mastThickness / 2, 0, dark);
     } else v.build(tank.p, tank.model, propeller);
+    this.blade = v.groups.rudder.getObjectByName('rudder-blade');
     this.tank = tank;
     this.reframe = true;
   }
@@ -118,8 +197,9 @@ export class TankView {
     this.rider?.dispose();
     this.rider = this.tank.tow ? towView(this.viewer, this.tank.tow) : null;
     this.focus = focus;
+    this.track = [];
     this.pose();
-    if (reframe || this.rider) this.camera(this.mode);
+    if (reframe || this.rider || this.mode === 'side') this.camera(this.mode);
     this.reframe = false;
   }
 
@@ -127,7 +207,7 @@ export class TankView {
     if (!this.tank) return;
     this.mode = mode;
     const v = this.viewer, { p } = this.tank;
-    v.el.classList.toggle('side', mode === 'side');
+    v.el.classList.toggle('side', mode === 'side' && !this.tank.handling?.sea.amplitude);
     const tow = this.tank.tow, wide = tow && this.focus === 'pair', rider = tow && this.focus === 'rider';
     const width = wide ? tow.cfg.ropeLen + 3700 : rider ? tow.cfg.boardLength + 700 : p.L + (p.towBar ?? 0) + 100;
     const target = wide || rider ? new THREE.Vector3(0, 600, 0) : new THREE.Vector3(-80, 40, 0);
@@ -154,35 +234,34 @@ export class TankView {
   }
 
   pose() {
-    const { state, cgX, cgZ, tow } = this.tank;
-    const v = this.viewer, c = Math.cos(state.pitch), s = Math.sin(state.pitch);
+    const { state, cgX, cgZ, tow, handling, forces } = this.tank;
+    const v = this.viewer;
     const pair = tow && this.focus === 'pair';
-    const anchor = pair ? (state.x + tow.state.x) / 2 : tow && this.focus === 'rider' ? tow.state.x : state.x;
-    this.anchor = anchor;
-    this.rider?.pose(tow, anchor);
-    v.root.matrix.set(
-      c, 0, -s, 1000 * (state.x - anchor - c * cgX + s * cgZ),
-      s, 0, c, 1000 * (state.z - s * cgX - c * cgZ),
-      0, 1, 0, 0,
-      0, 0, 0, 1,
-    );
-    v.root.matrixWorldNeedsUpdate = true;
-    this.water.material.uniforms.travel.value = anchor % 1;
-    this.water.material.uniforms.reach.value = pair ? tow.cfg.ropeLen / 2000 + 1 : 0;
+    const frame = this.frame = trackingFrame(this.tank, this.focus);
+    this.rider?.pose(tow, frame);
+    frame.pose(v.root, state, state, cgX, cgZ);
+    if (this.blade) this.blade.rotation.z = -(forces.helm ?? 0);
+    const uniforms = this.water.material.uniforms, wave = frame.wave;
+    uniforms.travel.value.set(frame.x % 1, frame.y % 1, frame.c, frame.s);
+    uniforms.reach.value = pair ? tow.cfg.ropeLen / 2000 + 1 : 0;
+    uniforms.handling.value = handling ? 1 : 0;
+    uniforms.wave.value.set(wave?.along ?? 0, wave?.across ?? 0, wave?.phase ?? 0, wave?.amplitude ?? 0);
+    this.wake.update(this.tank, frame, this.track);
     this.drawForces();
     v.request();
   }
 
   drawForces() {
-    if (!this.tank) return;
+    if (!this.tank || !this.frame) return;
     const { state, forces: f, tow } = this.tank;
     const { el, camera } = this.viewer;
     camera.updateMatrixWorld();
-    const project = (x, z) => {
-      const pos = new THREE.Vector3((state.x - this.anchor + x) * 1000, (state.z + z) * 1000, 0).project(camera);
+    const frame = this.frame, at = frame.local(state);
+    const project = (x, z, y) => {
+      const pos = new THREE.Vector3((at.x + x) * 1000, (state.z + z) * 1000, (at.y + y) * 1000).project(camera);
       return [(pos.x + 1) * el.clientWidth / 2, (1 - pos.y) * el.clientHeight / 2];
     };
-    const [weight, buoyancy, lift, drag, thrust, line, foil] = this.vectors;
+    const [weight, buoyancy, lift, drag, thrust, line, foil, helm] = this.vectors;
     const craft = !tow || this.focus === 'craft';
     weight(project, 0, 0, 0, craft ? -f.weight : 0, this.tank.p.beater && f.thrustX > 0 ? 30 : 0);
     buoyancy(project, f.buoyancyArm, 0, 0, craft ? f.buoyancy : 0);
@@ -190,11 +269,15 @@ export class TankView {
     drag(project, 0, f.dragHeight, craft ? -f.drag : 0, 0);
     thrust(project, f.propArm, f.propHeight, craft ? f.thrustX : 0, craft ? f.thrustZ : 0);
     const rope = tow?.rope;
+    const { p, cgX, cgZ } = this.tank;
+    helm(project, p.beater ? 0 : p.rudderX / 1000 - cgX, p.beater ? 0 : -cgZ - p.rudderDepth / 2000,
+      0, 0, 36, 0, craft ? f.rudderForce ?? 0 : 0);
     if (tow && !craft) {
-      line(project, rope.hand.x - state.x, rope.hand.z - state.z, rope.fx, rope.fz);
-      const { origin } = tow.loads, c = Math.cos(tow.state.pitch), s = Math.sin(tow.state.pitch);
-      foil(project, origin.x - state.x + tow.front.x * c + tow.mast * s,
-        origin.z - state.z + tow.front.x * s - tow.mast * c, 0, tow.loads.foil);
+      const hand = frame.local(rope.hand);
+      line(project, hand.x - at.x, rope.hand.z - state.z, rope.worldX * frame.c + rope.worldY * frame.s,
+        rope.fz, 0, hand.y - at.y, rope.worldY * frame.c - rope.worldX * frame.s);
+      const front = frame.local(tow.loads.front.point);
+      foil(project, front.x - at.x, tow.loads.front.point.z - state.z, 0, tow.loads.foil, 0, front.y - at.y);
     } else {
       line(project, 0, 0, 0, 0);
       foil(project, 0, 0, 0, 0);

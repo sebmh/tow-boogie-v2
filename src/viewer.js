@@ -488,6 +488,9 @@ export class Viewer {
     for (let i = 0; i <= n; i++) { const u = (1 - Math.cos((Math.PI * i) / n)) / 2; i ? shape.lineTo(rd.le - u * c, yt(u)) : shape.moveTo(rd.le, 0); }
     for (let i = n - 1; i > 0; i--) { const u = (1 - Math.cos((Math.PI * i) / n)) / 2; shape.lineTo(rd.le - u * c, -yt(u)); }
     const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: p.rudderDepth, bevelEnabled: false, curveSegments: 4 }), pink);
+    blade.name = 'rudder-blade';
+    blade.geometry.translate(-p.rudderX, 0, 0);
+    blade.position.x = p.rudderX;
     blade.position.z = rd.zBot;
     G.rudder.add(blade);
     const steel = mat('#cfd6dd', { metalness: 0.7, roughness: 0.3 });

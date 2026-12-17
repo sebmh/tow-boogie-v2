@@ -35,9 +35,33 @@
         <button data-test="resistance"><svg viewBox="0 0 24 24"><path d="M2 19h6v-6h7V6h7M3 6h6m-3-3 3 3-3 3"/></svg>Resistance<span>18 s</span></button>
         <button data-test="acceleration"><svg viewBox="0 0 24 24"><path d="M3 19a10 10 0 1 1 18 0M12 14l5-6M5 10l2 1m5-6v2"/><circle cx="12" cy="15" r="2"/></svg>Acceleration<span>12 s</span></button>
         <button data-test="tow"><svg viewBox="0 0 24 24"><circle cx="6" cy="4" r="2"/><path d="m6 7-2 5 5 2-2 3M6 8l5 2 11-2M2 18h10m-6 0v4m-4 0h8m5-10h7l-2 3h-4z"/></svg>Tow &amp; foil<span>20 s</span></button>
+        <button data-test="handling"><svg viewBox="0 0 24 24"><path d="M3 19V9a6 6 0 0 1 12 0v8m-5-5 5 5 5-5"/></svg>Handling &amp; waves<span>20 s</span></button>
       </div>
       <p id="description"></p>
       <div id="settings"></div>
+    </section>
+    <section id="handling-setup" hidden>
+      <h2>Manoeuvre</h2>
+      <div class="row" id="checkpoints">
+        <button id="turn-point">Mid-turn</button>
+        <button id="finish">Finish run</button>
+      </div>
+      <label for="crew">Load</label>
+      <select id="crew"><option value="tow">Tow rider</option><option value="empty">Empty craft</option></select>
+      <p id="no-rudder" hidden>V1 has no rudder. Try rider turns or a crosswind.</p>
+      <div id="steer"></div>
+      <div id="carve"></div>
+      <details><summary>Timing &amp; initial heel</summary><div id="timing"></div>
+        <p>Helm and rider turn ramp in and out over 0.75 s each. Positive turns go right. Rider angle is relative to the line.</p>
+      </details>
+      <details id="rudder-setup"><summary>Rudder geometry</summary><div id="rudder"></div>
+        <p>Check stock and prop clearances in the hull viewer.</p>
+      </details>
+      <details open><summary>Waves, wind &amp; current</summary>
+        <p>Directions point toward travel: 0° ahead, 90° right, 180° opposing. Height is crest to trough.</p>
+        <div id="conditions"></div>
+      </details>
+      <button class="link" id="calm">Straight run in calm water</button>
     </section>
     <section id="tow-setup" hidden>
       <h2>Rider setup</h2>
@@ -108,6 +132,13 @@
     <div id="stage">
       <div id="scene" role="img" aria-label="Tracking view of the test hull. Drag to orbit or scroll to zoom."></div>
       <svg id="overlay" aria-hidden="true"></svg>
+      <div id="course" hidden>
+        <span>Ground track</span>
+        <svg viewBox="0 0 154 80" role="img" aria-label="Ground track from rest. Mint: tow craft. Amber: rider. Initial travel is to the right.">
+          <path id="board-path" stroke="#ffba77"/><path id="craft-path" stroke="#57edc5"/>
+          <circle id="start-dot" r="2" fill="#9eb7c7"/><circle id="end-dot" r="3" fill="#57edc5"/>
+        </svg>
+      </div>
       <div class="tools">
         <div class="status"><span id="state" role="status">Ready</span><span class="context">Calm water · Empty craft</span></div>
         <div class="controls">
@@ -132,6 +163,16 @@
     <section id="telemetry">
       <div class="row"><h2>Telemetry</h2><span id="phase"></span><button class="link" id="results" hidden>Resistance table →</button><button class="link" id="report" hidden>Drive data &amp; comparison →</button></div>
       <div id="metrics"></div>
+      <div id="handling-strip" hidden>
+        <div>Ground speed<strong id="ground-speed"></strong></div>
+        <div>Heading · sway<strong id="heading"></strong></div>
+        <div>Water turn radius<strong id="radius"></strong></div>
+        <div>Helm · side force<strong id="helm-force"></strong></div>
+        <div>Wet blade · in jet<strong id="blade-wet"></strong></div>
+        <div>DC power · thrust<strong id="use"></strong></div>
+        <div>Line · lateral pull<strong id="side-pull"></strong></div>
+        <div>Board clearance<strong id="air-gap"></strong></div>
+      </div>
       <div id="tow-strip" hidden>
         <div>Rider speed<strong id="rider-speed"></strong></div>
         <div>Foil lift · depth<strong id="foil-support"></strong></div>
@@ -230,7 +271,10 @@
 <dialog id="info">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2>Model notes</h2>
-  <p>Compare designs running straight on calm water. Only Tow &amp; foil adds the rider and line. Waves and steering are excluded. Check component clearances in the hull viewer.</p>
+  <p>The first four tests run straight on calm water. Handling adds steering, lateral motion and sea conditions, with or without a rider. Check component clearances in the hull viewer.</p>
+  <h3>Handling &amp; waves</h3>
+  <p>The camera follows heading. The inset shows ground tracks at equal scale: mint for the craft, amber for the rider. Ground speed includes current. Water speed and radius exclude it. The comparison uses the distance and net course change during the steady command, excluding its ramps.</p>
+  <p>Roll stability, lateral forces, rudder lift in the prop jet, wind loads and rider steering are provisional. One deep-water wave drives the surface, immersion and motion. The trailing wake is cosmetic. This small-angle model cannot assess capsize or breaking waves.</p>
   <h3>Tow &amp; foil</h3>
   <p>The line pulls only when stretched. The rider shifts fore and aft to correct board pitch and steer toward the requested height. Clearance measures the lowest point of the board. Flight requires a clear board and at least 80% of weight supported by the foils with the front wing immersed and unstalled; sustained means two continuous seconds.</p>
   <p>Area and span set mean chord. Editing mean chord changes area at fixed span. Profile, stall and near-surface lift loss are estimates. The rider starts crouched on a floating board. The model excludes falls, pumping, rider joints and lateral balance. The recordings were not used to fit rider or foil properties.</p>
@@ -239,8 +283,8 @@
   <h3>Drive &amp; tests</h3>
   <p>V1 represents the Catch Surf Beater 54-inch soft-top with one forward box, a GONG Galaxy V1 mast stump and roughly 250 mm shaft depth. It uses an estimated intact board and its own masses, without V2 plates, channel, rudder or cassette. Each hull uses its own geometry for resistance. Run hardware changes the pack and prop without switching hulls.</p>
   <p>Throttle requests a voltage duty ceiling. At each step shaft RPM balances estimated prop torque against battery sag, DC and phase current limits and motor back EMF. Thrust falls with axial inflow and lost immersion. The 65161 winding, prop curve, losses and controller settings are assumptions, not measured data.</p>
-  <p>DC power is at the pack terminals. Battery energy includes internal losses. The last two completed runs are compared separately for acceleration and towing until you reload. Resistance uses an unpowered carriage through the CG; drag excludes acceleration force and prop windmilling. Drop height is measured above equilibrium.</p>
-  <p>Speed is simulated through still water, not inferred from shaft RPM. Compare only valid GNSS/GLONASS ground speed (gnss_gVel with gnss_posTime), accounting for current. Never fill missing fixes with VESC speed.</p>
+  <p>DC power is at the pack terminals. Battery energy includes internal losses. Each powered experiment keeps its last two completed runs until you reload. Resistance uses an unpowered carriage through the CG; drag excludes acceleration force and prop windmilling. Drop height is measured above equilibrium.</p>
+  <p>Compare simulated ground speed only with valid GNSS/GLONASS ground speed (gnss_gVel with gnss_posTime), accounting for current. Never fill missing fixes with VESC speed.</p>
   <p>Exclude July 6, 2025 from 12S calibration: 57.2 V suggests the earlier 52 V pack. The 15 later recordings are consistent with 12S, but the changeover date is unconfirmed. V1 uses a 17.53 mΩ short-step sag estimate from 11 recordings. On 65 steps in four held-out recordings, the mean absolute voltage-change error was 0.077 V. This does not validate capacity, hull drag or speed.</p>
   <h3>Reading the scene</h3>
   <p>Drag to orbit, scroll to zoom or press 3D to recenter. The moving grid has 0.25 m cells. Arrows show force directions, with lengths scaled by the square root of force. Damping and carriage forces are omitted. Traces span the full test time and scale independently.</p>

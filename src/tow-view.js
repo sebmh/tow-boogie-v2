@@ -73,21 +73,30 @@ export function towView(viewer, tow) {
   }
   const line = viewer.line(group, Array.from({ length: 25 }, () => [0, 0, 0]), '#ffc072');
   line.frustumCulled = false;
+  const offset = viewer.line(group, [[0, 0, 0], [0, 0, 0]], '#ffca8d');
+  offset.frustumCulled = false;
+  offset.visible = !!cfg.eyeOffset;
   return {
-    pose(tow, anchor) {
+    pose(tow, frame) {
       const { loads: { origin }, state, rope } = tow;
-      const c = Math.cos(state.pitch), s = Math.sin(state.pitch);
-      board.matrix.set(c, 0, -s, (origin.x - anchor) * 1000, s, 0, c, origin.z * 1000, 0, 1, 0, 0, 0, 0, 0, 1);
-      board.matrixWorldNeedsUpdate = true;
+      frame.pose(board, state, origin);
       body.position.x = state.shift * 1000;
       line.visible = !tow.released;
       const { eye, hand, length, extension } = rope;
       const sag = Math.sqrt(Math.max(0, -extension * length * 3 / 8));
       const points = line.geometry.attributes.position;
+      const a = frame.local(hand), b = frame.local(eye);
+      if (offset.visible) {
+        const support = offset.geometry.attributes.position;
+        const centre = frame.local(eye.centre);
+        support.setXYZ(0, centre.x * 1000, eye.centre.z * 1000, centre.y * 1000);
+        support.setXYZ(1, b.x * 1000, eye.z * 1000, b.y * 1000);
+        support.needsUpdate = true;
+      }
       for (let i = 0; i < points.count; i++) {
         const t = i / (points.count - 1);
-        points.setXYZ(i, 1000 * (hand.x + (eye.x - hand.x) * t - anchor),
-          1000 * (hand.z + (eye.z - hand.z) * t - 4 * sag * t * (1 - t)), 0);
+        points.setXYZ(i, 1000 * (a.x + (b.x - a.x) * t),
+          1000 * (hand.z + (eye.z - hand.z) * t - 4 * sag * t * (1 - t)), 1000 * (a.y + (b.y - a.y) * t));
       }
       points.needsUpdate = true;
     },

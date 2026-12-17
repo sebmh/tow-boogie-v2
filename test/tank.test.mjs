@@ -5,11 +5,111 @@ import { DRIVE, RUN_HARDWARE, drivePoint, propeller } from '../src/propulsion.js
 import { createTank, resetTank, stepTank, releaseTow, HZ } from '../src/tank.js';
 import { FRONT_WINGS, TOW, ropeLoad, wingGeometry, wingLoad } from '../src/tow.js';
 import { BEATER } from '../src/beater.js';
+import { elevation, seaState, waveFrame, HANDLING } from '../src/handling.js';
 
 function advance(tank, seconds) {
   for (let i = 0; i < seconds * HZ; i++) stepTank(tank);
   return { ...tank.state, ...tank.forces };
 }
+
+test('without disturbances handling reproduces both straight-line powered experiments on V1 and V2', () => {
+  for (const p of [DEFAULTS, BEATER]) for (const withRider of [false, true]) {
+    const options = { throttle: 75, ramp: 6 };
+    const straight = createTank(p, withRider ? 'tow' : 'acceleration', options);
+    const t = createTank(p, 'handling', { ...options, withRider, helm: 0 });
+    for (let i = 0; i < straight.settings.duration; i++) {
+      advance(straight, 1);
+      advance(t, 1);
+      for (const key of ['x', 'speed', 'z', 'pitch', 'energyWh']) {
+        assert.ok(Math.abs(straight.state[key] - t.state[key]) < 1e-10, key);
+      }
+      assert.equal(t.state.y, 0);
+      assert.equal(t.state.roll, 0);
+      assert.equal(t.state.heading, 0);
+      if (withRider) assert.ok(Math.abs(straight.tow.rope.tension - t.tow.rope.tension) < 1e-9);
+    }
+    assert.equal(t.handling.turnRadius, null);
+  }
+});
+
+test('mirrored helm turns mirror the track; held water radius shrinks with more helm', () => {
+  const turn = helm => {
+    const t = createTank(DEFAULTS, 'handling', { helm });
+    advance(t, 20);
+    return t;
+  };
+  const left = turn(-5), right = turn(5), tight = turn(10);
+  assert.ok(right.state.y > 10 && right.state.heading > 0.3);
+  assert.ok(Math.abs(left.state.y + right.state.y) < 1e-8);
+  assert.ok(Math.abs(left.state.heading + right.state.heading) < 1e-8);
+  assert.ok(Math.abs(left.handling.peakRoll - right.handling.peakRoll) < 1e-8);
+  assert.ok(tight.handling.turnRadius > 0 && tight.handling.turnRadius < right.handling.turnRadius * 0.75);
+  assert.ok(tight.handling.peakRoll > right.handling.peakRoll && Math.abs(right.state.roll) < 0.001);
+  assert.equal(right.forces.helm, 0);
+});
+
+test('wet blade and prop jet matter at launch; V1 has no blade and a dry blade has no authority', () => {
+  const start = p => createTank(p, 'handling', { withRider: false, turnStart: 0, turnDuration: 8 });
+  const t = start(DEFAULTS), shallow = start({ ...DEFAULTS, rudderDepth: 60 }), v1 = start(BEATER);
+  const jet = advance(t, 0.5), clear = advance(shallow, 0.5);
+  assert.ok(jet.wash > 0 && clear.wash === 0 && jet.speed < 0.1);
+  assert.ok(Math.abs(jet.rudderForce) > 10 * Math.abs(clear.rudderForce));
+  assert.ok(jet.induced > 0);
+  advance(t, 5);
+  advance(shallow, 5);
+  assert.ok(t.handling.radius < shallow.handling.radius);
+  t.state.z = 0.4;
+  const dry = advance(t, 1 / HZ);
+  assert.equal(dry.rudderWet, 0);
+  assert.equal(Math.abs(dry.rudderForce), 0);
+  assert.equal(advance(v1, 7).heading, 0);
+  assert.equal(v1.forces.rudderDrag, 0);
+});
+
+test('a rider carve transfers lateral tension; an offset eye also turns the craft without helm', () => {
+  const t = createTank(DEFAULTS, 'handling', { helm: 0, riderTurn: 15 });
+  advance(t, 14);
+  const { rope, state } = t.tow;
+  assert.ok(Math.abs(rope.craftFy) > 2 && Math.abs(t.state.yawRate) > 0.03);
+  assert.ok(Math.abs(state.heading - t.state.heading) > 0.01);
+  const worldY = (body, fx, fy) => fx * Math.sin(body.heading) + fy * Math.cos(body.heading);
+  assert.ok(Math.abs(worldY(state, rope.fx, rope.fy) - worldY(t.state, rope.craftFx, rope.craftFy)) < 1e-9);
+  releaseTow(t);
+  assert.equal(Math.abs(t.tow.rope.craftFy) + Math.abs(t.tow.rope.fy), 0);
+  const offset = createTank(DEFAULTS, 'handling', { helm: 0, eyeOffset: 70 });
+  assert.ok(advance(offset, 10).heading > 0.2);
+});
+
+test('uniform co-moving air and current translate the track, not water-relative propulsion', () => {
+  const base = createTank(DEFAULTS, 'handling', { helm: 0, withRider: false });
+  const t = createTank(DEFAULTS, 'handling', { helm: 0, withRider: false,
+    currentSpeed: 1, currentDir: 0, windSpeed: 1, windDir: 0 });
+  const a = advance(base, 12), b = advance(t, 12);
+  assert.ok(Math.abs(b.x - a.x - 12) < 1e-8);
+  assert.ok(Math.abs(b.drive.inflow - a.drive.inflow) < 1e-9);
+  assert.ok(Math.abs(b.energyWh - a.energyWh) < 1e-9);
+  assert.ok(Math.abs(t.handling.groundSpeed - t.handling.waterSpeed - 1) < 1e-9);
+  const crosswind = createTank(DEFAULTS, 'handling', { helm: 0, windSpeed: 5 });
+  assert.ok(Math.abs(advance(crosswind, 12).y) > 0.1);
+});
+
+test('waves share phase in moving frames, excite roll and pitch by direction and repeat after reset', () => {
+  const sea = seaState({ ...HANDLING, waveHeight: 100, currentSpeed: 0.6 });
+  const a = waveFrame(sea, 0, 0, 3);
+  const b = waveFrame(sea, 2, 1 + sea.cy * 2.5, 5.5, Math.PI / 2);
+  assert.ok(Math.abs(elevation(a, 2, 2) - elevation(b, 1)) < 1e-9);
+  const options = { helm: 0, waveHeight: 100, waveDir: 90 };
+  const beam = createTank(DEFAULTS, 'handling', options);
+  const head = createTank(DEFAULTS, 'handling', { ...options, waveDir: 180 });
+  const end = advance(beam, 12);
+  advance(head, 12);
+  assert.ok(beam.handling.peakRoll > 0.02 && head.handling.peakRoll < 1e-8);
+  assert.ok(head.handling.peakPitch > beam.handling.peakPitch * 1.3);
+  resetTank(beam, 'handling', options);
+  assert.deepEqual(advance(beam, 12), end);
+  const heel = createTank(DEFAULTS, 'handling', { helm: 0, heel: 10, throttle: 0 });
+  assert.ok(Math.abs(advance(heel, 4).roll) < 0.001);
+});
 
 test('dry drop enters water, then balances weight and moment near static float', () => {
   for (const p of [DEFAULTS, { ...DEFAULTS, ...CASES[1], mBattery: 18 }, { ...DEFAULTS, floor: 100 }]) {

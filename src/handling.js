@@ -1,0 +1,196 @@
+// Horizontal body velocities are through the water. Positions, ambient wind
+// and logged tracks use the ground frame, with +Y to the right of initial X.
+import { clamp } from './geom.js';
+
+const g = 9.81, rad = Math.PI / 180;
+export const HANDLING = {
+  withRider: true, helm: 5, turnStart: 11, turnDuration: 6, riderTurn: 0, eyeOffset: 0,
+  windSpeed: 0, windDir: 90, currentSpeed: 0, currentDir: 90,
+  waveHeight: 0, waveDir: 135, wavePeriod: 2.5, heel: 0,
+};
+
+export function seaState(cfg) {
+  const omega = 2 * Math.PI / cfg.wavePeriod, k = omega ** 2 / g;
+  const cx = cfg.currentSpeed * Math.cos(cfg.currentDir * rad), cy = cfg.currentSpeed * Math.sin(cfg.currentDir * rad);
+  const kx = k * Math.cos(cfg.waveDir * rad), ky = k * Math.sin(cfg.waveDir * rad);
+  return { cx, cy, k, kx, ky, omega, frequency: omega + kx * cx + ky * cy, amplitude: cfg.waveHeight / 2000,
+    wx: cfg.windSpeed * Math.cos(cfg.windDir * rad), wy: cfg.windSpeed * Math.sin(cfg.windDir * rad) };
+}
+
+// One deep-water component advected with the uniform current. The shader
+// consumes the same amplitude, wave vector and phase at its tracking origin.
+export function waveFrame(sea, x, y, time, heading = 0) {
+  if (!sea?.amplitude) return null;
+  const ramp = Math.min(1, time / 2);
+  const amplitude = sea.amplitude * ramp * ramp * (3 - 2 * ramp);
+  const phase = sea.kx * x + sea.ky * y - sea.frequency * time;
+  const c = Math.cos(heading), s = Math.sin(heading);
+  const along = sea.kx * c + sea.ky * s, across = sea.ky * c - sea.kx * s;
+  const slope = amplitude * Math.cos(phase);
+  return { amplitude, phase, along, across, k: sea.k, slopeY: slope * across, vertical: -sea.omega * slope };
+}
+
+export function elevation(wave, x, y = 0) {
+  return wave ? wave.amplitude * Math.sin(wave.phase + wave.along * x + wave.across * y) : 0;
+}
+
+export function ground(body, sea) {
+  const c = Math.cos(body.heading), s = Math.sin(body.heading);
+  return { x: body.speed * c - body.sway * s + sea.cx, y: body.speed * s + body.sway * c + sea.cy };
+}
+
+export function initMotion(body, roll = 0) {
+  Object.assign(body, { y: 0, sway: 0, heading: 0, yawRate: 0, roll, rollRate: 0 });
+}
+
+export function startHandling(tank) {
+  const { p, model, settings: cfg, state } = tank;
+  initMotion(state, cfg.heel * rad);
+  const beam = p.widest / 1000;
+  const rollInertia = model.items.reduce((sum, i) => sum + i.kg *
+    (((i.z - model.zcg) / 1000) ** 2 + (i.height / 1000 || 0) ** 2 / 12), 0) + model.mass * (beam * 0.21) ** 2;
+  const yawInertia = tank.inertia + model.mass * (beam * 0.21) ** 2;
+  tank.handling = { sea: seaState(cfg), rollInertia, yawInertia, peakRoll: 0, peakPitch: 0, peakYaw: 0 };
+}
+
+// Rotate the old velocity plus the applied impulse into the new body frame.
+// This accounts for yaw transport without adding fictitious propulsion.
+export function advanceMotion(body, next, loads, sea, dt) {
+  const v = ground(body, sea);
+  const yawRate = body.yawRate + loads.yawAcc * dt;
+  const rollRate = body.rollRate + loads.rollAcc * dt;
+  const angle = yawRate * dt, c = Math.cos(angle), s = Math.sin(angle);
+  const forward = next.speed, side = body.sway + loads.ay * dt;
+  next.speed = Math.max(0, forward * c + side * s);
+  next.sway = side * c - forward * s;
+  next.heading = body.heading + angle;
+  next.yawRate = yawRate;
+  next.roll = body.roll + rollRate * dt;
+  next.rollRate = rollRate;
+  const w = ground(next, sea);
+  next.x = body.x + (v.x + w.x) * dt / 2;
+  next.y = body.y + (v.y + w.y) * dt / 2;
+  if (!(Math.abs(next.roll) < 35 * rad && Math.abs(next.yawRate) < 5 && Number.isFinite(next.y))) {
+    throw new Error('Outside the handling model. Reduce helm, tow offset or disturbance.');
+  }
+}
+
+function command(cfg, time) {
+  const t = time - cfg.turnStart;
+  return clamp(Math.min(t, cfg.turnDuration - t) / 0.75, 0, 1);
+}
+
+function wind(body, sea, area) {
+  const v = ground(body, sea);
+  const dx = sea.wx - v.x, dy = sea.wy - v.y, c = Math.cos(body.heading), s = Math.sin(body.heading);
+  const scale = 0.6 * area * Math.hypot(dx, dy);
+  return { fx: scale * (dx * c + dy * s), fy: scale * (dy * c - dx * s) };
+}
+
+export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt) {
+  const { state: a, settings: cfg, forces: f, p, model, handling: h } = tank;
+  const { yawInertia, rollInertia, sea } = h;
+  const rho = p.water, u = a.speed, beam = p.widest / 1000, length = p.L / 1000;
+  const stiffness = rho * g * wet.metacentric + f.lift * beam * 0.55;
+  let roll = stiffness * ((wave?.slopeY || 0) - a.roll)
+    - 1.25 * Math.sqrt(Math.abs(stiffness) * rollInertia) * a.rollRate;
+  let yaw = 0, fy = 0;
+  function side(force, x, z) {
+    fy += force;
+    yaw += force * x;
+    roll -= force * z;
+  }
+  const slip = (x, z) => a.sway + x * a.yawRate - z * a.rollRate;
+  // Distributed lateral resistance, including yaw damping even at zero drift.
+  const keelZ = -tank.cgZ;
+  for (const x of [-0.34 * length, 0.18 * length]) {
+    const v = slip(x, keelZ);
+    side(-0.5 * rho * wet.footprint * 0.045 * Math.hypot(u, v) * v, x, keelZ);
+  }
+  const mx = model.mast.fairing.mid / 1000 - tank.cgX, mz = keelZ - p.shaftDepth / 2000;
+  const mv = slip(mx, mz);
+  const mastArea = model.mast.fairing.c * model.mast.span * mastWet / 1e6;
+  side(-0.5 * rho * mastArea * 2.2 * Math.hypot(u, mv) * mv, mx, mz);
+  side(-f.lift * Math.sin(a.roll), f.pressureArm, keelZ);
+  const lostLift = f.lift * (1 - Math.cos(a.roll));
+  f.az -= lostLift / model.mass;
+  f.moment -= lostLift * f.pressureArm;
+  f.lift -= lostLift;
+  const air = wind(a, sea, 0.085);
+  // The earlier craft model has no explicit still-air term. Apply only
+  // the incremental head/tail wind, preserving its calm resistance curve.
+  const airX = air.fx + 0.6 * 0.085 * u * u;
+  side(air.fy, 0.04, 0.13);
+  f.ax += airX / model.mass;
+  f.moment -= 0.13 * airX;
+
+  const helm = p.beater ? 0 : cfg.helm * rad * command(cfg, a.time);
+  let wash = 0, rudderForce = 0, induced = 0;
+  if (rudderWet > 0) {
+    const rd = model.rudder;
+    const span = p.rudderDepth * rudderWet / 1000, chord = p.rudderChord / 1000;
+    const x = (rd.le - 0.25 * p.rudderChord) / 1000 - tank.cgX;
+    const z = rd.zBot / 1000 + span / 2 - tank.cgZ;
+    const overlap = Math.max(0, Math.min(rd.jetTop, rd.zBot + span * 1000) - Math.max(rd.jetZ - rd.jetR, rd.zBot));
+    wash = p.rudderX < p.propX ? overlap / (span * 1000) : 0;
+    const jetArea = Math.PI * (rd.jetR / 1000) ** 2;
+    const inflow = Math.sqrt(u ** 2 + wash * 2 * f.drive.thrust / (rho * jetArea));
+    const v = slip(x, z), ar = span / chord;
+    const alpha = helm + Math.atan2(v, inflow);
+    const cl = clamp(2 * Math.PI * ar / (ar + 2.5) * alpha, -0.9, 0.9);
+    const qA = 0.5 * rho * span * chord * (inflow ** 2 + v ** 2);
+    rudderForce = -qA * cl;
+    induced = qA * cl ** 2 / (Math.PI * 0.8 * ar);
+    side(rudderForce, x, z);
+    f.ax -= induced / model.mass;
+    if (induced) f.dragHeight = (f.dragHeight * f.drag + induced * z) / (f.drag + induced);
+    f.drag += induced;
+    f.moment += induced * z;
+  }
+  const rope = tank.tow?.rope;
+  if (rope) {
+    side(-rope.craftFy, rope.eye.dx, rope.eye.dz);
+    roll -= rope.eye.dy * rope.fz;
+    yaw += rope.eye.dy * rope.craftFx;
+  }
+  Object.assign(f, { helm, rudderForce, rudderWet, wash, induced, ay: fy / model.mass,
+    rollAcc: roll / rollInertia, yawAcc: yaw / yawInertia, angular: f.moment / tank.inertia });
+  const groundV = ground(a, sea);
+  const speed = Math.hypot(u, a.sway);
+  const curvature = speed > 0.5 ? (u * f.ay - a.sway * f.ax) / speed ** 3 : 0;
+  h.waterSpeed = speed;
+  h.groundSpeed = Math.hypot(groundV.x, groundV.y);
+  h.radius = Math.abs(curvature) > 0.001 ? 1 / Math.abs(curvature) : null;
+  const elapsed = a.time - cfg.turnStart;
+  if (elapsed >= 0.75 && elapsed <= cfg.turnDuration - 0.75 && speed > 0.5) {
+    const course = a.heading + Math.atan2(a.sway, u);
+    h.firstCourse ??= course;
+    h.arc = (h.arc ?? 0) + (h.lastCourse == null ? 0 : speed * dt);
+    h.lastCourse = course;
+    const turn = Math.abs(course - h.firstCourse);
+    h.turnRadius = turn > 2 * rad ? h.arc / turn : null;
+  }
+  h.peakRoll = Math.max(h.peakRoll, Math.abs(a.roll));
+  h.peakPitch = Math.max(h.peakPitch, Math.abs(a.pitch));
+  h.peakYaw = Math.max(h.peakYaw, Math.abs(a.yawRate));
+}
+
+export function riderTurn(tank) {
+  const { tow, state, handling: h } = tank, { cfg, loads, rope, state: b } = tow;
+  const target = Math.atan2(rope.eye.y - rope.hand.y, rope.eye.x - rope.hand.x)
+    + cfg.riderTurn * rad * command(cfg, state.time);
+  const error = Math.atan2(Math.sin(target - b.heading), Math.cos(target - b.heading));
+  const rate = tow.released ? 0 : clamp(2.5 * error, -0.9, 0.9) * Math.min(1, b.speed / 2);
+  const lean = -Math.atan2(b.speed * rate, g);
+  const { hand } = rope;
+  const yawMoment = hand.dx * rope.fy - hand.dy * rope.fx;
+  const rollMoment = hand.dy * rope.fz - hand.dz * rope.fy;
+  loads.yawAcc = (rate - b.yawRate) * 5 + yawMoment / (tow.mass * 0.42 ** 2);
+  loads.rollAcc = 32 * (clamp(lean, -0.45, 0.45) - b.roll) - 10 * b.rollRate + rollMoment / tow.inertia;
+  const air = wind(b, h.sea, 0.45);
+  const lateral = -Math.tan(b.roll) * loads.foil - (35 + 24 * b.speed) * b.sway;
+  loads.ay = (rope.fy + lateral + air.fy) / tow.mass;
+  const extra = air.fx + 0.6 * 0.45 * b.speed * b.speed;
+  loads.ax += extra / tow.mass;
+  loads.angular -= extra * (tow.height + 0.85 - tow.cgHeight) / tow.inertia;
+}

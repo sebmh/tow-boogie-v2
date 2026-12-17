@@ -48,7 +48,7 @@ function vector(svg, name, colour) {
     <g><rect rx="5" height="23" y="-12" fill="#071725" fill-opacity=".94"/><text fill="${colour}" y="4" text-anchor="middle"></text></g>`;
   svg.append(g);
   const [outline, line, tip, dot, label] = g.children;
-  return (project, x, z, fx, fz) => {
+  return (project, x, z, fx, fz, offset = 0) => {
     const n = Math.hypot(fx, fz);
     g.style.display = n < 0.5 ? 'none' : '';
     if (n < 0.5) return;
@@ -66,7 +66,8 @@ function vector(svg, name, colour) {
     label.firstChild.setAttribute('x', -w / 2);
     label.firstChild.setAttribute('width', w);
     const dx = Math.abs(fx) > Math.abs(fz) ? (w / 2 + 6) * Math.sign(Math.cos(angle)) : 0;
-    label.setAttribute('transform', `translate(${x1 + dx} ${y1 + (dx ? 0 : -Math.sign(fz) * 17)})`);
+    const dy = dx ? 0 : -Math.sign(fz) * 17;
+    label.setAttribute('transform', `translate(${x1 + dx} ${y1 + dy + offset})`);
   };
 }
 
@@ -92,7 +93,19 @@ export class TankView {
 
   build(tank, propeller) {
     const v = this.viewer;
-    v.build(tank.p, tank.model, propeller);
+    if (tank.p.beater) {
+      const { p, model } = tank, { x, span } = model.mast;
+      v.clear();
+      v.addHull(model, new THREE.MeshStandardMaterial({ color: '#ff9354' }));
+      v.addPod(p, propeller);
+      const dark = new THREE.MeshStandardMaterial({ color: '#243545' });
+      const ends = [p.boxX - p.boxL / 2, p.boxX + p.boxL / 2], sides = [-p.boxW / 2, p.boxW / 2];
+      v.rbox(v.groups.box, ends, sides, [p.thickness, p.thickness + p.boxH], 16, 6, dark);
+      v.rbox(v.groups.box, ends, sides, [p.thickness + p.boxH - 32, p.thickness + p.boxH - 26],
+        16, 1, new THREE.MeshStandardMaterial({ color: '#6b8196' }));
+      v.rbox(v.groups.mast, [x - p.mastChord / 2, x + p.mastChord / 2], [-p.mastThickness / 2, p.mastThickness / 2],
+        [-span, 0], p.mastThickness / 2, 0, dark);
+    } else v.build(tank.p, tank.model, propeller);
     this.tank = tank;
     this.pose();
     this.camera(this.mode);
@@ -103,7 +116,7 @@ export class TankView {
     this.mode = mode;
     const v = this.viewer, { p } = this.tank;
     v.el.classList.toggle('side', mode === 'side');
-    const width = p.L + p.towBar + 100;
+    const width = p.L + (p.towBar ?? 0) + 100;
     v.bounds.setFromCenterAndSize(new THREE.Vector3(-70, 40, 0), new THREE.Vector3(width * 1.1, 850, p.widest));
     if (mode === 'side') {
       v.setView('side');
@@ -150,7 +163,7 @@ export class TankView {
       return [(pos.x + 1) * el.clientWidth / 2, (1 - pos.y) * el.clientHeight / 2];
     };
     const [weight, buoyancy, lift, drag, thrust] = this.vectors;
-    weight(project, 0, 0, 0, -f.weight);
+    weight(project, 0, 0, 0, -f.weight, this.tank.p.beater && f.thrustX > 0 ? 30 : 0);
     buoyancy(project, f.buoyancyArm, 0, 0, f.buoyancy);
     lift(project, f.pressureArm, 0, 0, f.lift);
     drag(project, 0, f.dragHeight, -f.drag, 0);

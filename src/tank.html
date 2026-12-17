@@ -16,6 +16,17 @@
 </header>
 <main>
   <aside aria-label="Test setup">
+    <section id="craft">
+      <label for="source">Craft configuration</label>
+      <select id="source">
+        <option value="viewer">V2 · Saved viewer settings</option>
+        <option value="stock">V2 · Default hull</option>
+        <option value="beater">V1 · Beater 54″ reference</option>
+      </select>
+      <p id="beater-note" hidden>Approximate soft-top · forward box · GONG Galaxy V1 stump · ~250 mm shaft. Shape, mass, positioning and drive losses are estimates.</p>
+      <div id="summary"></div>
+      <p id="fit" role="status" hidden></p>
+    </section>
     <section>
       <h2>Experiment</h2>
       <div id="experiments">
@@ -33,7 +44,7 @@
         <button id="run-drive">Run hardware</button>
       </div>
       <p id="spec"></p>
-      <p id="reference" hidden>Turnigy Graphene · 4 × 6S 12 Ah, two series pairs in parallel. EASYFOIL AW-7075 prop on the selected V2 hull and mounting. The 12S attribution for later runs is inferred.</p>
+      <p id="reference" hidden>Turnigy Graphene · 4 × 6S 12 Ah, two series pairs in parallel. EASYFOIL AW-7075 prop on the selected hull. The 12S attribution for later runs is inferred.</p>
       <details id="prop-controls">
         <summary>Propeller &amp; installation</summary>
         <div id="mount"></div>
@@ -51,19 +62,15 @@
         <p>These estimates use three blades and pitch/diameter = 1 as the reference.</p>
         <div id="curve"></div>
       </details>
-      <p>Estimated curves, blade count and limits. Run hardware changes only pack size and prop dimensions. V2 defaults reset drive estimates and restore the viewer diameter.</p>
+      <p>Estimated curves, blade count and limits. Run hardware changes only pack size and prop dimensions. Drive defaults follow the selected hull.</p>
     </section>
     <section>
-      <h2>Craft setup</h2>
-      <label for="source">Configuration</label>
-      <select id="source"><option value="viewer">Saved viewer settings</option><option value="stock">Default hull</option></select>
-      <div id="summary"></div>
-      <p id="fit" role="status" hidden></p>
+      <h2>Design estimates</h2>
       <details id="installation" hidden><summary>Propeller &amp; installation</summary></details>
       <details id="design" open>
         <summary>Hull &amp; loading</summary>
-        <label for="case">Battery case</label>
-        <select id="case"></select>
+        <div id="case-picker"><label for="case">Battery case</label>
+          <select id="case"></select></div>
         <div id="hull"></div>
       </details>
       <details><summary>Component weights</summary><div id="drive"></div></details>
@@ -112,7 +119,7 @@
   <h3>Motion &amp; support</h3>
   <p>Forward speed, CG height and bow-up pitch evolve at 240 steps/s. Weight and pitch inertia come from the viewer’s components. Buoyancy follows the submerged hull including the open channel. A speed-dependent planing term adds dynamic lift only. Damping, wetted area and drag are estimates.</p>
   <h3>Drive &amp; tests</h3>
-  <p>Run hardware puts the earlier pack and prop on the V2 hull. The original Catch Surf Beater 54-inch soft-top had a forward battery box, a GONG Galaxy V1 mast stump and a shaft about 250 mm below the underside. The tank calculates resistance from the V2 geometry alone.</p>
+  <p>V1 represents the Catch Surf Beater 54-inch soft-top with one forward box, a GONG Galaxy V1 mast stump and roughly 250 mm shaft depth. It uses an estimated intact board and its own masses, without V2 plates, channel, rudder or cassette. Each hull uses its own geometry for resistance. Run hardware changes the pack and prop without switching hulls.</p>
   <p>Throttle requests a voltage duty ceiling. At each step shaft RPM balances estimated prop torque against battery sag, DC and phase current limits and motor back EMF. Thrust falls with axial inflow and lost immersion. The 65161 winding, prop curve, losses and controller settings are assumptions, not measured data.</p>
   <p>DC power is at the pack terminals. Battery energy includes internal losses. Only the last two completed acceleration tests are compared, until you reload. Resistance uses an unpowered carriage through the CG; drag excludes acceleration force and prop windmilling. Drop height is measured above equilibrium.</p>
   <p>Speed is simulated through still water, not inferred from shaft RPM. Compare only valid GNSS/GLONASS ground speed (gnss_gVel with gnss_posTime), accounting for current. Never fill missing fixes with VESC speed.</p>

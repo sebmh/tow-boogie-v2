@@ -1,6 +1,7 @@
 // Straight-line, empty craft. SI, CG relative to still water, positive pitch = bow up.
 import { appendageParts, bottomZ, buildCraft, clamp, sampleXs, section } from './geom.js';
 import { DRIVE, drivePoint, submergedFraction } from './propulsion.js';
+import { buildBeater } from './beater.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
 export const HZ = 240;
@@ -104,8 +105,9 @@ function evaluate(tank, state) {
   const mastSpan = model.mast.span * c / 1000;
   const mastWet = mastSpan > 0 ? clamp((-state.z - mastTop + mastSpan) / mastSpan, 0, 1) : 0;
   const mastDrag = density * app.strut * mastWet;
-  const rudderTop = rz(p.rudderX / 1000, -0.003), rudderSpan = p.rudderDepth * c / 1000;
-  const rudderWet = clamp((-state.z - rudderTop + rudderSpan) / rudderSpan, 0, 1);
+  const rudderTop = p.beater ? 0 : rz(p.rudderX / 1000, -0.003);
+  const rudderSpan = p.beater ? 0 : p.rudderDepth * c / 1000;
+  const rudderWet = rudderSpan ? clamp((-state.z - rudderTop + rudderSpan) / rudderSpan, 0, 1) : 0;
   const rudderDrag = density * app.rudder * rudderWet;
   const drag = friction + wave + pressureDrag + podDrag + mastDrag + rudderDrag;
   const dragMoment = pressureDrag * rz(cp, rocker(cp)) + (wave + friction) * rz(cgX, 0) +
@@ -127,7 +129,7 @@ function evaluate(tank, state) {
 }
 
 export function createTank(p, test, overrides = {}) {
-  const model = buildCraft(p);
+  const model = p.beater ? buildBeater(p) : buildCraft(p);
   if (!model.float.ok) throw new Error('No static float solution. Check hull volume and loading.');
   const cgX = model.lcg / 1000, cgZ = model.zcg / 1000;
   const inertia = model.items.reduce((sum, item) => {

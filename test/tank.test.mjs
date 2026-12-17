@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DEFAULTS, CASES, appendageParts } from '../src/geom.js';
 import { DRIVE, RUN_HARDWARE, drivePoint, propeller } from '../src/propulsion.js';
 import { createTank, resetTank, stepTank, HZ } from '../src/tank.js';
+import { BEATER } from '../src/beater.js';
 
 function advance(tank, seconds) {
   for (let i = 0; i < seconds * HZ; i++) stepTank(tank);
@@ -138,4 +139,21 @@ test('run hardware on the V2 hull changes prop loading and depletes the smaller 
   assert.ok(Math.abs(result.drive.torque - standard.drive.torque) > 0.1);
   assert.ok(Math.abs(result.ax) < 0.01 && result.speed > 0);
   assert.equal(reference.model.mass, createTank(DEFAULTS, 'float').model.mass);
+});
+
+test('V1 floats on its own four masses and uses stump drag without V2 appendages', () => {
+  const t = createTank(BEATER, 'float');
+  const rest = advance(t, 6);
+  const expectedMass = BEATER.boardMass + BEATER.mBattery + BEATER.mPod + BEATER.mStump;
+  assert.ok(Math.abs(rest.buoyancy - expectedMass * 9.81) < 0.01);
+  assert.ok(Math.abs(rest.moment) < 0.01);
+  const aft = createTank({ ...BEATER, boxX: BEATER.boxX - 100 }, 'float');
+  assert.ok(advance(aft, 6).pitch > rest.pitch);
+  resetTank(t, 'resistance');
+  const tow = advance(t, 18);
+  assert.equal(tow.rudderDrag, 0);
+  assert.ok(tow.mastDrag > 0 && tow.podDrag > 0 && tow.drag > tow.podDrag + tow.mastDrag);
+  resetTank(t, 'acceleration', RUN_HARDWARE);
+  const end = advance(t, 12);
+  assert.ok(end.speed > 0 && Math.abs(end.ax) < 0.01 && end.energyWh > 0);
 });

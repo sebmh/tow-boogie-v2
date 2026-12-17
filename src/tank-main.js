@@ -3,6 +3,7 @@ import { loadParams } from './params.js';
 import { createTank, HZ, resetTank, stepTank, TESTS } from './tank.js';
 import { DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
 import { TankView } from './tank-view.js';
+import { BEATER } from './beater.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -73,6 +74,33 @@ const drive = [
   ['foamDensity', 'Foam density', 25, 45, 1, 'kg/m³'],
   ['skin', 'Glass & epoxy', 0.3, 2, 0.05, 'kg/m²'],
 ];
+const board = [
+  ['mBattery', 'Combined box mass', 5, 18, 0.1, 'kg'],
+  ['boxX', 'Box centre from tail', 600, 1100, 5, 'mm'],
+  ['boxL', 'Box length', 250, 550, 5, 'mm'],
+  ['boxW', 'Box width', 200, 450, 5, 'mm'],
+  ['boxH', 'Box height', 100, 250, 5, 'mm'],
+  ['widest', 'Max width', 400, 600, 5, 'mm'],
+  ['widestFromBow', 'Widest from bow', 400, 800, 5, 'mm'],
+  ['sternWidth', 'Tail width', 200, 480, 5, 'mm'],
+  ['thickness', 'Board thickness', 50, 100, 5, 'mm'],
+  ['rockerH', 'Bow rocker', 10, 90, 5, 'mm'],
+  ['rockerFromBow', 'Rocker from bow', 200, 650, 10, 'mm'],
+  ['noseShape', 'Nose fullness', 1.3, 4, 0.1, ''],
+  ['aftShape', 'Tail fullness', 1, 4, 0.1, ''],
+  ['bottomMergeX', 'Full bottom to X', 400, 1100, 10, 'mm'],
+  ['bottomFull', 'Bottom fullness', 1.1, 4, 0.1, ''],
+];
+const stump = [
+  ['boardMass', 'Board mass', 1, 8, 0.1, 'kg'],
+  ['mStump', 'Stump & mounting', 0.2, 4, 0.1, 'kg'],
+  ['mPod', 'Motor pod & prop', 1, 5, 0.1, 'kg'],
+  ['mastChord', 'Stump chord', 70, 180, 1, 'mm'],
+  ['mastThickness', 'Stump thickness', 10, 30, 1, 'mm'],
+  ['mastOnPod', 'Mount from pod aft', 20, 90, 1, '%'],
+  ['podD', 'Pod diameter', 60, 90, 1, 'mm'],
+  ['podLen', 'Pod length', 160, 300, 5, 'mm'],
+];
 const settings = structuredClone(TESTS);
 let test = 'acceleration', p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 
@@ -101,8 +129,17 @@ function sliders(container, fields, values, change) {
 }
 
 function configure() {
-  p = $('#source').value === 'viewer' ? loadParams() : { ...DEFAULTS };
+  const beater = $('#source').value === 'beater';
+  const switching = !!p?.beater !== beater;
+  p = beater ? { ...BEATER } : $('#source').value === 'viewer' ? loadParams() : { ...DEFAULTS };
   viewerDiameter = p.propD;
+  if (switching) {
+    Object.assign(settings.acceleration, DRIVE, beater ? { capacity: RUN_HARDWARE.capacity, propPitch: RUN_HARDWARE.propPitch } : {});
+    driveControls();
+  }
+  $('#case-picker').hidden = beater;
+  $('#beater-note').hidden = !beater;
+  $('#restore-drive').textContent = beater ? 'V1 defaults' : 'V2 defaults';
   p.insertDeg = 0;
   $('#case').replaceChildren(...CASES.map((c) => new Option(c.name, c.name)));
   if (!CASES.some((c) => c.name === caseName(p))) $('#case').add(new Option('Custom case', caseName(p)));
@@ -113,9 +150,9 @@ function configure() {
     Object.assign(p, dims);
     build();
   };
-  sliders($('#hull'), hull, p, build);
+  sliders($('#hull'), beater ? board : hull, p, build);
   sliders($('#mount'), mount, p, build);
-  sliders($('#drive'), drive, p, build);
+  sliders($('#drive'), beater ? stump : drive, p, build);
   build();
 }
 
@@ -144,7 +181,10 @@ function build() {
     $('#summary').innerHTML = `<div>Mass<strong>${model.mass.toFixed(1)} kg</strong></div>
       <div>CG from aft<strong>${model.lcg.toFixed(0)} mm</strong></div>
       <div>Pitch inertia<strong>${inertia.toFixed(2)} kg·m²</strong></div>`;
-    if (model.box.rear < 0 || p.boxFront > Math.min(p.channelLen, p.L) || p.boxW > p.channelW || model.vesc.dcGap < 0) {
+    if (p.beater && (p.boxX + p.boxL / 2 > p.L || p.rockerH > p.thickness - 10)) {
+      fit.textContent = 'Check the box footprint and rocker. Rocker is capped 10 mm below the deck.';
+      fit.hidden = false;
+    } else if (!p.beater && (model.box.rear < 0 || p.boxFront > Math.min(p.channelLen, p.L) || p.boxW > p.channelW || model.vesc.dcGap < 0)) {
       fit.textContent = 'Check case clearance: the battery extends beyond the channel or into the VESC space.';
       fit.hidden = false;
     }
@@ -275,12 +315,15 @@ function report() {
   const [latest, previous] = completed;
   const changes = [];
   if (previous) {
-    const fields = [...setup.acceleration.inputs, ...mount, ...Object.values(driveInputs).flat(), ...drive, ...hull];
+    const sameHull = previous.inputs.beater === latest.inputs.beater;
+    if (!sameHull) changes.push(latest.inputs.beater ? 'V2 → V1 Beater' : 'V1 Beater → V2');
+    const fields = [...setup.acceleration.inputs, ...mount, ...Object.values(driveInputs).flat(),
+      ...(sameHull && latest.inputs.beater ? [...board, ...stump] : [...drive, ...hull])];
     for (const [key, label, , , , unit] of fields) {
       const before = previous.inputs[key], after = latest.inputs[key];
-      if (before !== after) changes.push(`${label}: ${before} → ${after} ${unit}`);
+      if (before !== after && before !== undefined && after !== undefined) changes.push(`${label}: ${before} → ${after} ${unit}`);
     }
-    if (caseName(previous.inputs) !== caseName(latest.inputs)) changes.push(`${caseName(previous.inputs)} → ${caseName(latest.inputs)}`);
+    if (sameHull && !latest.inputs.beater && caseName(previous.inputs) !== caseName(latest.inputs)) changes.push(`${caseName(previous.inputs)} → ${caseName(latest.inputs)}`);
   }
   $('#changes').textContent = changes.join(' · ');
   $('#drive-data').showModal();
@@ -338,7 +381,7 @@ function reset() {
   const reference = Object.entries(RUN_HARDWARE).every(([k, v]) => (k === 'propD' ? p.propD : config[k]) === v);
   $('#reference').hidden = !reference;
   $('#run-drive').setAttribute('aria-pressed', reference);
-  $('#restore-drive').setAttribute('aria-pressed', p.propD === viewerDiameter && Object.entries(DRIVE).every(([k, v]) => config[k] === v));
+  $('#restore-drive').setAttribute('aria-pressed', !reference && p.propD === viewerDiameter && Object.entries(DRIVE).every(([k, v]) => config[k] === v));
   $('#drive-strip').hidden = test !== 'acceleration';
   $('#report').disabled = false;
   run = { peakThrust: 0, peakAccel: 0, speed: 0, power: 0, steady: true };
@@ -397,7 +440,7 @@ $('#reset').onclick = reset;
 $('#notes').onclick = () => $('#info').showModal();
 $('#results').onclick = () => $('#table').showModal();
 $('#report').onclick = report;
-$('#restore-drive').onclick = () => preset({ ...DRIVE, propD: viewerDiameter });
+$('#restore-drive').onclick = () => preset(p.beater ? { ...DRIVE, ...RUN_HARDWARE } : { ...DRIVE, propD: viewerDiameter });
 $('#run-drive').onclick = () => preset(RUN_HARDWARE);
 $('#source').onchange = $('#revert').onclick = configure;
 for (const button of document.querySelectorAll('[data-test]')) button.onclick = () => experiment(button.dataset.test);

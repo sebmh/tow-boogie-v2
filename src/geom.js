@@ -368,7 +368,7 @@ function beamFn(p) {
 export function appendageParts(p, V, mt = mastInfo(p)) {
   const q = 0.5 * RHO * V * V, Cf = 0.006, d = p.podD / 1000;
   const podFront = (Math.PI * d * d) / 4, podWet = Math.PI * d * (p.podLen / 1000);
-  const rudWet = 2 * (p.rudderChord / 1000) * (p.rudderDepth / 1000);
+  const rudWet = p.beater ? 0 : 2 * (p.rudderChord / 1000) * (p.rudderDepth / 1000);
   const pod = q * (0.12 * podFront + Cf * podWet), strut = fairingDrag(mt.fairing, V), rudder = q * Cf * rudWet;
   return { pod, strut, rudder, total: pod + strut + rudder };
 }

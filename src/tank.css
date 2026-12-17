@@ -50,6 +50,8 @@ input[type=range] { display: block; width: 100%; height: 16px; margin: 7px 0 0; 
 aside select { width: 100%; margin-top: 6px; font-size: 13px; }
 #summary { display: grid; grid-template-columns: repeat(3,1fr); padding: 16px 0; gap: 8px; color: var(--muted); font-size: 11px; }
 #summary strong { display: block; color: #e0edf8; font: 12px var(--mono); margin-top: 5px; }
+#craft { padding-bottom: 0; }
+#beater-note { color: #ffcc99; }
 #fit { margin: 0 0 12px; color: #ffba77; }
 summary { cursor: pointer; padding: 13px 0; font-weight: 600; }
 details[open] { padding-bottom: 16px; }

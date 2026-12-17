@@ -1,5 +1,5 @@
 import { analyzeVescCsv } from './vesc.mjs';
-import { cohort, errors, powerPairs, sagPairs } from './replay-match.js';
+import { cohort, errors, powerPairs, sagPairs, setupHistory } from './replay-match.js';
 import { V1_DRIVE } from './propulsion.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -118,7 +118,7 @@ export function setupReplay(pauseTank) {
       row.setAttribute('aria-current', file === run);
       const name = row.insertCell(), note = document.createElement('small');
       name.textContent = file.name;
-      note.textContent = group;
+      note.textContent = [group, setupHistory(file)].filter(Boolean).join(' · ');
       name.append(note);
       row.insertCell().textContent = group === 'Excluded' ? '—' : pairs.length;
       for (const field of ['measured', 'model', 'bias', 'mae']) {
@@ -230,7 +230,8 @@ export function setupReplay(pauseTank) {
     if (!run) return;
     const { summary: s, quality: q } = run;
     const pack = { likely_52v_liion: 'Likely 52 V Li-ion', presumed_12s_lipo: 'Presumed 12S LiPo', unknown: 'Unknown pack' };
-    $('#run-summary').textContent = `${pack[run.pack]} · ${cohort(run)} · ${s.peakVoltageV.toFixed(1)} V peak · ${s.fixCount} fixes · ${s.energyWh.toFixed(2)} Wh observed only (${s.observedS.toFixed(1)} of ${s.durationS.toFixed(1)} s)`;
+    $('#run-summary').textContent = [pack[run.pack], cohort(run), setupHistory(run), `${s.peakVoltageV.toFixed(1)} V peak`,
+      `${s.fixCount} fixes`, `${s.energyWh.toFixed(2)} Wh observed only (${s.observedS.toFixed(1)} of ${s.durationS.toFixed(1)} s)`].filter(Boolean).join(' · ');
     $('#quality').textContent = `${q.gaps} controller gaps · ${q.faultRows} fault rows · ${q.nonIncreasingRows} skipped times · ${q.fixGaps} GNSS gaps · ${q.jumpFixes} speed jumps · ${q.unpoweredMotionFixes} unpowered fixes (orange)`;
     event.replaceChildren(...run.events.map(e => new Option(caption(e))));
     focused = false;

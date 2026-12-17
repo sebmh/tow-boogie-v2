@@ -1,7 +1,8 @@
-// Straight-line, empty craft. SI, CG relative to still water, positive pitch = bow up.
+// Straight-line craft with optional tow. SI, CG relative to still water, positive pitch = bow up.
 import { appendageParts, bottomZ, buildCraft, clamp, sampleXs, section } from './geom.js';
 import { DRIVE, V1_DRIVE, drivePoint, submergedFraction } from './propulsion.js';
 import { buildBeater } from './beater.js';
+import { TOW, startTow, coupleTow, advanceRider } from './tow.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
 export const HZ = 240;
@@ -9,6 +10,7 @@ export const TESTS = {
   float: { duration: 6, drop: 80 },
   resistance: { duration: 18, topSpeed: 6 },
   acceleration: { duration: 12, ramp: 4, throttle: 80, ...DRIVE },
+  tow: { duration: 20, ramp: 6, throttle: 75, ...TOW },
 };
 
 function strips(p) {
@@ -81,14 +83,15 @@ function evaluate(tank, state) {
   const re = Math.max(1e5, speed * length / 1e-6);
   const friction = q * wetted * (0.075 / (Math.log10(re) - 2) ** 2 + 0.0004);
   const wave = 0.12 * buoyancy * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
-  const throttle = test === 'acceleration' ? settings.throttle / 100 * Math.min(1, time / settings.ramp) : 0;
+  const powered = test === 'acceleration' || test === 'tow';
+  const throttle = powered ? settings.throttle / 100 * Math.min(1, time / settings.ramp) : 0;
   const propX = p.propX / 1000, propZ = -p.shaftDepth / 1000;
   const propArm = rx(propX, propZ), propHeight = rz(propX, propZ);
   const axis = pitch + p.thrustDeg / DEG;
   const inflow = Math.max(0, (speed - state.rate * propHeight) * Math.cos(axis)
     + (state.vz + state.rate * propArm) * Math.sin(axis));
   const lead = model.mast.fairing.le / 1000;
-  const drive = test === 'acceleration' ? drivePoint(p, settings, {
+  const drive = powered ? drivePoint(p, settings, {
     throttle, inflow, depth: -state.z - propHeight, axis, usedAh: state.usedAh,
     mastGap: state.z + rz(lead, rocker(lead)),
   }) : null;
@@ -143,14 +146,27 @@ export function createTank(p, test, overrides = {}) {
 
 export function resetTank(tank, test, overrides = {}) {
   const { cgX, cgZ, model } = tank;
-  const settings = { ...TESTS[test], ...(tank.p.beater && test === 'acceleration' ? V1_DRIVE : {}), ...overrides };
+  const powered = test === 'acceleration' || test === 'tow';
+  const drive = tank.p.beater ? V1_DRIVE : DRIVE;
+  const settings = { ...TESTS[test], ...(powered ? drive : {}), ...overrides };
   tank.test = test;
   tank.settings = settings;
   const pitch = -Math.atan(model.float.m);
   const restZ = (cgZ - model.float.h / 1000) * Math.cos(pitch) + cgX * Math.sin(pitch);
   const z = restZ + (test === 'float' ? settings.drop / 1000 : 0);
   tank.state = { tick: 0, time: 0, x: 0, z, pitch, speed: 0, vz: 0, rate: 0, usedAh: 0, energyWh: 0 };
+  tank.tow = null;
   tank.forces = evaluate(tank, tank.state);
+  if (test === 'tow') {
+    startTow(tank);
+    coupleTow(tank, 0);
+  }
+}
+
+export function releaseTow(tank) {
+  tank.tow.released = true;
+  tank.forces = evaluate(tank, tank.state);
+  coupleTow(tank, 0);
 }
 
 // Fixed-step semi-implicit Euler. The carriage acts through the CG; no pitch constraint.
@@ -173,5 +189,7 @@ export function stepTank(tank) {
     throw new Error('Outside the model’s trim or heave range. Reduce loading or thrust.');
   }
   tank.state = state;
+  if (tank.tow) advanceRider(tank.tow, 1 / HZ);
   tank.forces = evaluate(tank, state);
+  if (tank.tow) coupleTow(tank, 1 / HZ);
 }

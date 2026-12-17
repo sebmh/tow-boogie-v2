@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeVescCsv } from '../src/vesc.mjs';
 import { sampleAt } from '../src/replay.js';
-import { cohort, errors, powerPairs, sagPairs } from '../src/replay-match.js';
+import { cohort, errors, powerPairs, sagPairs, setupHistory } from '../src/replay-match.js';
 import { BEATER } from '../src/beater.js';
 import { DRIVE, RUN_HARDWARE, drivePoint } from '../src/propulsion.js';
 import { DEFAULTS } from '../src/geom.js';
@@ -46,10 +46,14 @@ test('elapsed time crosses midnight but gaps, faults and duplicate times do not 
 test('the two development groups, held-out recordings and unknown or earlier packs stay separate', () => {
   const rows = [row(0), row(100)];
   assert.notEqual(cohort(analyze(rows, '07-15')), cohort(analyze(rows, '07-23')));
+  assert.match(setupHistory(analyze(rows, '07-15')), /prior/);
+  assert.match(setupHistory(analyze(rows, '07-23')), /Likely EASYFOIL.*possible VESC/);
+  assert.equal(setupHistory(analyze(rows, '07-23')), setupHistory(analyze(rows, '09-07')));
   assert.equal(cohort(analyze(rows, '09-07')), 'Held out');
   assert.notEqual(cohort(analyze(rows, '09-01')), 'Held out');
   for (const run of [analyze(rows, '07-06'), analyze(rows, '01-01'), analyze([row(0, { volts: 57 }), row(100)])]) {
     assert.equal(cohort(run), 'Excluded');
+    assert.equal(setupHistory(run), '');
     assert.deepEqual(sagPairs(run, 20), []);
   }
 });

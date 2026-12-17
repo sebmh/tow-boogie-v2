@@ -1,10 +1,12 @@
 import { CASES, DEFAULTS, caseName } from './geom.js';
 import { loadParams } from './params.js';
-import { createTank, HZ, resetTank, stepTank, TESTS } from './tank.js';
+import { createTank, HZ, releaseTow, resetTank, stepTank, TESTS } from './tank.js';
 import { DRIVE, V1_DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
 import { TankView } from './tank-view.js';
 import { BEATER } from './beater.js';
 import { setupReplay } from './replay.js';
+import { TOW } from './tow.js';
+import { towControls, towFields } from './tow-controls.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -23,6 +25,10 @@ const setup = {
       ['ramp', 'Ramp time', 1, 8, 0.5, 's'],
     ],
   },
+};
+setup.tow = {
+  text: 'Pull from rest. Compare board clearance, line tension and time on foil.',
+  inputs: setup.acceleration.inputs,
 };
 const hull = [
   ['mBattery', 'Battery module', 4, 25, 0.5, 'kg'],
@@ -172,11 +178,15 @@ function preset(hardware) {
   build();
 }
 
+function runSettings() {
+  return test === 'tow' ? { ...settings.acceleration, ...settings.tow } : settings[test];
+}
+
 function build() {
   const fit = $('#fit');
   fit.hidden = true;
   try {
-    tank = createTank(p, test, settings[test]);
+    tank = createTank(p, test, runSettings());
     view.build(tank, settings.acceleration);
     const { model, inertia } = tank;
     $('#summary').innerHTML = `<div>Mass<strong>${model.mass.toFixed(1)} kg</strong></div>
@@ -197,6 +207,7 @@ function build() {
     for (const id of ['live', 'distance', 'phase', 'motion', 'clock']) $(`#${id}`).textContent = '';
     $('#table tbody').replaceChildren();
     $('#drive-strip').hidden = true;
+    $('#tow-strip').hidden = true;
     $('#report').disabled = true;
     $('#progress').value = 0;
     fault(error);
@@ -213,6 +224,8 @@ const wetted = ['Wetted area', 'm²', 3, '#62ddf2', () => tank.forces.wetted];
 const thrust = ['Thrust', 'N', 1, '#ffb572', () => tank.forces.drive.thrust];
 const power = ['DC power', 'W', 0, '#c0a5ff', () => tank.forces.drive.power];
 const energy = ['Battery used', 'Wh', 2, '#62ddf2', () => tank.state.energyWh];
+const tension = ['Line tension', 'N', 1, '#ffb572', () => tank.tow.rope.tension];
+const clearance = ['Clearance', 'mm', 0, '#62ddf2', () => tank.tow.loads.clearance * 1000];
 let traces;
 
 function makeTrace([name, unit, decimals, colour, value]) {
@@ -249,7 +262,7 @@ function sample() {
   }
 }
 
-const completed = [];
+const histories = { acceleration: [], tow: [] };
 let run;
 function recordDrive() {
   const { state: a, forces: f, settings: config } = tank;
@@ -261,8 +274,14 @@ function recordDrive() {
     run.steady &&= Math.abs(f.ax) < 0.1;
   }
   if (a.time === config.duration) {
+    const completed = histories[test];
     run.energy = a.energyWh;
     run.inputs = { ...p, ...config };
+    if (tank.tow) {
+      const { liftOff, longest, peak, loads, releasedAt } = tank.tow;
+      const wing = $('#wing-preset').selectedOptions[0].textContent;
+      Object.assign(run, { wing, liftOff, longest, peak, clearance: loads.clearance, releasedAt });
+    }
     completed.unshift(run);
     completed.length = Math.min(completed.length, 2);
   }
@@ -270,6 +289,8 @@ function recordDrive() {
 
 function report() {
   const { forces: f, state: a } = tank, d = f.drive;
+  const completed = histories[test];
+  $('#run-title').textContent = tank.tow ? 'Last two tow runs' : 'Last two acceleration runs';
   $('#snapshot').textContent = `Snapshot at ${a.time.toFixed(2)} s · ${d.limit} · ${(d.duty * 100).toFixed(1)}% applied duty`;
   const rows = [
     ['Open / loaded voltage', `${d.openVoltage.toFixed(2)} / ${d.voltage.toFixed(2)} V`],
@@ -285,6 +306,17 @@ function report() {
     ['Total drag / axial thrust', `${f.drag.toFixed(1)} / ${d.thrust.toFixed(1)} N`],
     ['Dynamic lift / buoyancy', `${f.lift.toFixed(1)} / ${f.buoyancy.toFixed(1)} N`],
   ];
+  if (tank.tow) {
+    const { loads, rope, flight, peak, front, tail } = tank.tow;
+    rows.push(
+      ['Tension / peak', `${rope.tension.toFixed(1)} / ${peak.toFixed(1)} N`],
+      ['Board buoyancy / planing', `${loads.buoyancy.toFixed(1)} / ${loads.planing.toFixed(1)} N`],
+      ['Front / tail vertical', `${loads.front.fz.toFixed(1)} / ${loads.tail.fz.toFixed(1)} N`],
+      ['Effective incidence', `${loads.front.angle.toFixed(1)}° / ${loads.tail.angle.toFixed(1)}°`],
+      ['Front / tail AR', `${front.ar.toFixed(2)} / ${tail.ar.toFixed(2)}`],
+      ['Current flight', `${flight.toFixed(2)} s`],
+    );
+  }
   $('#operating-point').innerHTML = rows.map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join('');
   const sweep = $('#sweep tbody');
   sweep.replaceChildren();
@@ -308,6 +340,14 @@ function report() {
       ['Cruise estimate', (r) => `${r.speed.toFixed(2)} m/s${r.steady ? '' : '*'}`],
       ['DC power', (r) => `${Math.round(r.power)} W`],
       ['Battery used', (r) => `${r.energy.toFixed(2)} Wh`],
+      ...(tank.tow ? [
+        ['Front reference', r => r.wing],
+        ['Peak line pull', r => `${r.peak.toFixed(1)} N`],
+        ['First lift-off', r => r.liftOff === null ? 'None' : `${r.liftOff.toFixed(2)} s`],
+        ['Longest flight', r => `${r.longest.toFixed(2)} s`],
+        ['End clearance', r => `${Math.round(r.clearance * 1000)} mm`],
+        ['Line release', r => r.releasedAt == null ? 'Attached' : `${r.releasedAt.toFixed(2)} s`],
+      ] : []),
     ]) {
       const tr = table.insertRow();
       for (const text of [name, ...completed.map(format)]) tr.insertCell().textContent = text;
@@ -319,8 +359,9 @@ function report() {
     const sameHull = previous.inputs.beater === latest.inputs.beater;
     if (!sameHull) changes.push(latest.inputs.beater ? 'V2 → V1 Beater' : 'V1 Beater → V2');
     const fields = [...setup.acceleration.inputs, ...mount, ...Object.values(driveInputs).flat(),
+      ...(tank.tow ? towFields : []),
       ...(sameHull && latest.inputs.beater ? [...board, ...stump] : [...drive, ...hull])];
-    for (const [key, label, , , , unit] of fields) {
+    for (const [key, label, , , , unit = ''] of fields) {
       const before = previous.inputs[key], after = latest.inputs[key];
       if (before !== after && before !== undefined && after !== undefined) changes.push(`${label}: ${before} → ${after} ${unit}`);
     }
@@ -332,6 +373,11 @@ function report() {
 
 function draw() {
   const { state: a, forces: f, settings: config } = tank;
+  if (tank.tow?.released && view.focus === 'pair') {
+    $('#focus').value = 'rider';
+    view.focus = 'rider';
+    view.camera(view.mode);
+  }
   view.pose();
   for (const trace of traces) trace.draw();
   $('#progress').value = a.time;
@@ -350,6 +396,22 @@ function draw() {
     $('#risk').textContent = `${Math.round(d.tipDepth * 1000)} mm · ${d.immersion < 1 ? 'Partial disk' : d.ventilation > 0 ? 'Elevated' : 'Low'}`;
     $('#risk').classList.toggle('warn', d.ventilation > 0);
   }
+  if (tank.tow) {
+    const { loads, state, rope, flight, sustained, released } = tank.tow;
+    const phase = sustained ? 'Sustained flight' : loads.flying ? 'Lift-off' : loads.clearance > 0 ? 'Airborne' : 'Board wet';
+    const line = released ? 'Released' : rope.tension > 0 ? 'Taut' : 'Slack';
+    const limit = loads.front.stalled || loads.tail.stalled ? 'Stall' : loads.front.support < 1 ? 'Near surface' : '';
+    $('#release').disabled = released || !a.tick || a.time >= config.duration;
+    $('#release').textContent = released ? 'Released' : 'Release line';
+    $('#focus option[value=pair]').disabled = released;
+    $('#live').textContent = `${phase}${loads.flying ? ` · ${flight.toFixed(1)} s` : ''} · ${line}`;
+    $('#distance').textContent = limit || `${a.x.toFixed(1)} m travelled`;
+    $('#phase').textContent = `Peak ${tank.tow.peak.toFixed(0)} N · Longest flight ${tank.tow.longest.toFixed(1)} s`;
+    $('#rider-speed').textContent = `${state.speed.toFixed(2)} m/s`;
+    $('#foil-support').textContent = `${loads.foil.toFixed(0)} N · ${Math.round(loads.front.depth * 1000)} mm`;
+    $('#balance').textContent = `${(state.pitch * 180 / Math.PI).toFixed(1)}° · ${Math.round(state.shift * 1000)} mm`;
+    $('#tow-energy').textContent = `${a.energyWh.toFixed(2)} Wh`;
+  }
   $('#motion').textContent = `CG ${Math.round(a.z * 1000)} mm · Pitch rate ${Math.round(a.rate * 1800 / Math.PI) / 10} °/s · Accel ${Math.round(f.ax * 100) / 100} m/s²`;
 }
 
@@ -366,14 +428,27 @@ function fault(error) {
   $('#fault').textContent = error.message;
   $('#fault').hidden = false;
   $('#play').disabled = true;
+  $('#release').disabled = true;
+  $('#focus').disabled = true;
+  $('#report').disabled = true;
 }
 
 function reset() {
-  if (!tank) return;
-  resetTank(tank, test, settings[test]);
+  if (!p) return;
+  if (!tank) return build();
+  try {
+    if (tank.tow?.released) $('#focus').value = 'pair';
+    resetTank(tank, test, runSettings());
+    view.rig($('#focus').value);
+  } catch (error) {
+    $('#metrics').replaceChildren();
+    $('#tow-strip').hidden = $('#drive-strip').hidden = true;
+    return fault(error);
+  }
   playback('Ready');
   remainder = 0;
   $('#play').disabled = false;
+  $('#focus').disabled = false;
   $('#fault').hidden = true;
   $('#progress').max = tank.settings.duration;
   const config = settings.acceleration;
@@ -384,11 +459,13 @@ function reset() {
   $('#run-drive').setAttribute('aria-pressed', reference);
   const defaults = p.beater ? V1_DRIVE : DRIVE;
   $('#restore-drive').setAttribute('aria-pressed', p.propD === viewerDiameter && Object.entries(defaults).every(([k, v]) => config[k] === v));
-  $('#drive-strip').hidden = test !== 'acceleration';
+  $('#drive-strip').hidden = !tank.forces.drive;
+  $('#tow-strip').hidden = !tank.tow;
   $('#report').disabled = false;
   run = { peakThrust: 0, peakAccel: 0, speed: 0, power: 0, steady: true };
   $('#metrics').replaceChildren();
   traces = (test === 'float' ? [height, buoyancy, pitch, wetted]
+    : test === 'tow' ? [speed, tension, clearance, power]
     : test === 'acceleration' ? [speed, thrust, power, energy] : [speed, drag, pitch, wetted]).map(makeTrace);
   $('#table tbody').replaceChildren();
   sample();
@@ -401,12 +478,16 @@ function experiment(name) {
   $('#description').textContent = setup[name].text;
   sliders($('#settings'), setup[name].inputs, settings[name], reset);
   $('#results').hidden = name !== 'resistance';
-  $('#report').hidden = name !== 'acceleration';
-  $('#powertrain').hidden = name !== 'acceleration';
-  $('#installation').hidden = name === 'acceleration';
-  if (name === 'acceleration') $('#prop').before($('#mount'));
+  const powered = name === 'acceleration' || name === 'tow';
+  $('#report').hidden = !powered;
+  $('#powertrain').hidden = !powered;
+  $('#installation').hidden = powered;
+  $('#tow-setup').hidden = $('#tow-tools').hidden = name !== 'tow';
+  $('.context').textContent = name === 'tow' ? 'Calm water · Rider tow' : 'Calm water · Empty craft';
+  if (name === 'tow') $('#focus').value = 'pair';
+  if (powered) $('#prop').before($('#mount'));
   else $('#installation').append($('#mount'));
-  $('#design').open = name !== 'acceleration';
+  $('#design').open = !powered;
   reset();
 }
 
@@ -439,6 +520,20 @@ $('#play').onclick = () => {
   frame = requestAnimationFrame(animate);
 };
 $('#reset').onclick = reset;
+$('#release').onclick = () => {
+  releaseTow(tank);
+  draw();
+};
+$('#focus').onchange = () => {
+  view.focus = $('#focus').value;
+  view.pose();
+  view.camera(view.mode);
+};
+$('#reset-gear').onclick = () => {
+  Object.assign(settings.tow, TOW);
+  towControls(settings.tow, sliders, reset);
+  reset();
+};
 $('#notes').onclick = () => $('#info').showModal();
 setupReplay(() => {
   if (running) playback('Paused');
@@ -463,6 +558,7 @@ $('#forces').onclick = () => {
 try {
   view = new TankView($('#scene'), $('#overlay'));
   driveControls();
+  towControls(settings.tow, sliders, reset);
   experiment(test);
   configure();
 } catch (error) {

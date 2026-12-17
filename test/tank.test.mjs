@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, CASES, appendageParts } from '../src/geom.js';
 import { DRIVE, RUN_HARDWARE, drivePoint, propeller } from '../src/propulsion.js';
-import { createTank, resetTank, stepTank, HZ } from '../src/tank.js';
+import { createTank, resetTank, stepTank, releaseTow, HZ } from '../src/tank.js';
+import { FRONT_WINGS, TOW, ropeLoad, wingGeometry, wingLoad } from '../src/tow.js';
 import { BEATER } from '../src/beater.js';
 
 function advance(tank, seconds) {
@@ -156,4 +157,81 @@ test('V1 floats on its own four masses and uses stump drag without V2 appendages
   resetTank(t, 'acceleration', RUN_HARDWARE);
   const end = advance(t, 12);
   assert.ok(end.speed > 0 && Math.abs(end.ax) < 0.01 && end.energyWh > 0);
+});
+
+test('elastic line cannot push; both moments and forces cancel about a common origin', () => {
+  const eye = { x: 6.2, z: 0, dx: -0.8, dz: -0.1, u: 4, w: 0 };
+  const hand = { x: 0, z: 1, dx: 0.5, dz: 0.2, u: 3, w: 0 };
+  const load = ropeLoad(eye, hand, TOW, false);
+  assert.ok(load.tension > TOW.stiffness * load.extension);
+  assert.ok(load.fx > 0 && load.fz < 0);
+  const craft = load.craftMoment - (eye.x - eye.dx) * load.fz + (eye.z - eye.dz) * load.fx;
+  const rider = load.riderMoment + (hand.x - hand.dx) * load.fz - (hand.z - hand.dz) * load.fx;
+  assert.ok(Math.abs(craft + rider) < 1e-9);
+  assert.equal(ropeLoad({ ...eye, x: 5 }, hand, TOW, false).tension, 0);
+  assert.equal(ropeLoad(eye, { ...hand, u: 10 }, TOW, false).tension, 0);
+  assert.equal(ropeLoad(eye, hand, TOW, true).tension, 0);
+});
+
+test('wing area is conserved; finite-span lift stalls, fades at the surface and vanishes dry', () => {
+  const wing = wingGeometry(TOW, 'front');
+  assert.ok(Math.abs(wing.chord * 1000 - 99.51) < 0.01 && Math.abs(wing.ar - 8.2) < 0.03);
+  assert.ok(Math.abs(wing.chord * wing.span - wing.area) < 1e-10);
+  assert.ok(Math.abs(wing.root * wing.span * Math.PI / 4 - wing.area) < 1e-9);
+  const at = (degrees, depth) => wingLoad(wing, { u: 5, w: 0, z: -depth }, degrees * Math.PI / 180, 1000);
+  const full = at(9, 1), stalled = at(20, 1);
+  assert.ok(!full.stalled && stalled.stalled && stalled.fz < full.fz && stalled.fx < full.fx);
+  assert.equal(at(9, wing.chord / 2).fz, full.fz / 2);
+  assert.equal(Math.abs(at(9, -0.02).fx) + Math.abs(at(9, -0.02).fz), 0);
+});
+
+test('AXIS uses projected area and its wider outline changes takeoff at identical input', () => {
+  const code = createTank(DEFAULTS, 'tow', { throttle: 60 });
+  const axis = createTank(DEFAULTS, 'tow', { throttle: 60, ...FRONT_WINGS.axis.geometry });
+  const wing = axis.tow.front;
+  assert.ok(Math.abs(wing.root - 0.18) < 1e-9 && Math.abs(wing.ar - 7.72) < 0.01);
+  assert.ok(Math.abs(wing.chord * wing.span - 0.1713) < 1e-9);
+  advance(code, 20);
+  advance(axis, 20);
+  assert.equal(code.tow.liftOff, null);
+  assert.ok(axis.tow.sustained && axis.tow.loads.foil > code.tow.loads.foil);
+});
+
+test('tow lifts off through support, repeats after reset and stays wet with insufficient wing area', () => {
+  const t = createTank(DEFAULTS, 'tow');
+  assert.ok(Math.abs(t.tow.loads.buoyancy - t.tow.mass * 9.81) < 1e-8);
+  assert.equal(t.tow.rope.tension, 0);
+  advance(t, 6);
+  assert.ok(t.tow.rope.tension > 0 && t.tow.loads.planing > 0 && !t.tow.sustained);
+  const end = advance(t, 14);
+  assert.ok(t.tow.sustained && t.tow.liftOff > 6 && t.tow.longest > 5);
+  assert.ok(t.tow.loads.clearance > 0 && t.tow.loads.foil > t.tow.mass * 9.81);
+  assert.equal(t.tow.loads.buoyancy + t.tow.loads.planing, 0);
+  const first = t.tow;
+  resetTank(t, 'tow');
+  assert.deepEqual(advance(t, 20), end);
+  assert.deepEqual(t.tow.state, first.state);
+  resetTank(t, 'tow', { frontArea: 600, frontSpan: 700 });
+  advance(t, 20);
+  assert.equal(t.tow.liftOff, null);
+  assert.ok(t.tow.loads.wet > 0 && t.tow.loads.clearance < 0);
+  resetTank(t, 'tow', { stance: 60 });
+  advance(t, 20);
+  assert.ok(t.tow.loads.clearance < first.loads.clearance - 0.04);
+  assert.throws(() => resetTank(t, 'tow', { boardThickness: 50 }), /cannot float/);
+});
+
+test('manual and scheduled release match, remove both loads and allow independent coast-down', () => {
+  const t = createTank(BEATER, 'tow'), scheduled = createTank(BEATER, 'tow', { releaseAt: 12 });
+  advance(t, 12);
+  const before = t.forces, line = t.tow.rope, rider = t.tow.loads;
+  assert.ok(t.tow.sustained && line.tension > 0);
+  releaseTow(t);
+  assert.ok(Math.abs((t.forces.ax - before.ax) * t.model.mass - line.fx) < 1e-9);
+  assert.ok(Math.abs((rider.az - t.tow.loads.az) * t.tow.mass - line.fz) < 1e-9);
+  assert.ok(Math.abs(before.moment - t.forces.moment - line.craftMoment) < 1e-9);
+  assert.equal(t.tow.rope.tension, 0);
+  assert.deepEqual(advance(t, 8), advance(scheduled, 20));
+  assert.ok(t.tow.released && t.tow.rope.tension === 0 && !t.tow.sustained);
+  assert.ok(t.tow.loads.clearance < 0 && t.tow.state.speed < t.state.speed / 2);
 });

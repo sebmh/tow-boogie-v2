@@ -1,12 +1,19 @@
 import { shaftDemand } from './propulsion.js';
 
+const recordingDay = run => run.name.match(/2025-(\d\d-\d\d)(?!\d)/)?.[1];
+
 export function cohort(run) {
   if (run.pack !== 'presumed_12s_lipo') return 'Excluded';
-  const day = run.name.match(/2025-(\d\d-\d\d)(?!\d)/)?.[1];
+  const day = recordingDay(run);
   if (day >= '09-07') return 'Held out';
   if (day >= '07-23' && day <= '09-01') return 'Development · Jul 23–Sep 1';
   if (day >= '07-12' && day <= '07-15') return 'Development · Jul 12–15';
   return 'Excluded';
+}
+
+export function setupHistory(run) {
+  if (cohort(run) === 'Excluded') return '';
+  return recordingDay(run) < '07-23' ? 'Probable prior setup' : 'Likely EASYFOIL · possible VESC changes';
 }
 
 function median(values) {

@@ -3,8 +3,9 @@ import { Viewer, LAYERS, VIEWS, STATES } from './viewer.js';
 import { sideView, planView, bodyPlan, towView, forceView, wakeView, mastView, sideAt } from './drawings.js';
 import { partsList, partsTotals, partsMarkdown, partsCsv, buildDims, STATUS } from './parts.js';
 import { servoBoxSpan } from './servobox.js';
+import { loadParams, saveParams } from './params.js';
 
-const KEY = 'towboogie-hullconcept.v1', PKEY = 'towboogie-parts.v1';
+const PKEY = 'towboogie-parts.v1';
 const $ = (s) => document.querySelector(s);
 
 // [key, label, min, max, step, unit, hint]
@@ -124,15 +125,7 @@ const GROUPS = [
   ] },
 ];
 
-// Saved values that equal an older default follow the new default (only changes are saved now).
-const OLD_DEFAULTS = { channelW: [365], boxL: [462], boxW: [353], boxH: [170], boxBase: [113], mBattery: [12] };
-let p = { ...DEFAULTS };
-try {
-  for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY) || '{}'))) {
-    if (k in DEFAULTS && Number.isFinite(+v) && !OLD_DEFAULTS[k]?.includes(+v)) p[k] = +v;
-  }
-} catch { /* ignore */ }
-const saveParams = () => localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== DEFAULTS[k]))));
+let p = loadParams();
 
 const viewer = new Viewer($('#view3d'));
 let model, tab = '3d';
@@ -443,7 +436,7 @@ function update() {
   if (tab === 'draw') renderDrawings();
   if (tab === 'off') renderOffsets();
   if (tab === 'parts') renderParts();
-  saveParams();
+  saveParams(p);
   $('#build-ms').textContent = `rebuilt in ${(performance.now() - t0).toFixed(0)} ms (3D ${ms3d.toFixed(0)} ms)`;
 }
 

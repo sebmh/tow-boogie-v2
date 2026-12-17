@@ -322,16 +322,16 @@ export function massItems(p, m) {
   const plateVol = p.plateW * p.plateLen * p.plateT, hd = handles(p), mt = m.mast || mastInfo(p);
   const foamZ = m.foamVol > 0 ? (m.vz - (plateVol * p.plateT) / 2 - mt.topVol * (mt.top - p.topPlateT / 2)) / m.foamVol : p.thickness / 2;
   return [
-    { name: 'Foam (XPS)', kg: ((m.foamVol * p.foamDensity) / 1e9), x: m.foamX, z: foamZ },
-    { name: 'Skin (glass + epoxy)', kg: (m.area / 1e6) * p.skin, x: m.areaX, z: 0.45 * p.thickness },
-    { name: 'Bottom plate', kg: (plateVol * p.plateDensity) / 1e9, x: p.plateLen / 2, z: p.plateT / 2 },
-    { name: 'Battery module (case + pack)', kg: p.mBattery, x: p.boxFront - p.boxL / 2, z: p.floor + p.bracket + 0.45 * p.boxH, battery: true },
-    { name: 'Motor pod + prop', kg: p.mPod, x: p.propX + 20 + p.podLen / 2, z: -0.85 * p.shaftDepth },
+    { name: 'Foam (XPS)', kg: ((m.foamVol * p.foamDensity) / 1e9), x: m.foamX, z: foamZ, length: p.L, height: p.thickness },
+    { name: 'Skin (glass + epoxy)', kg: (m.area / 1e6) * p.skin, x: m.areaX, z: 0.45 * p.thickness, length: p.L, height: p.thickness },
+    { name: 'Bottom plate', kg: (plateVol * p.plateDensity) / 1e9, x: p.plateLen / 2, z: p.plateT / 2, length: p.plateLen, height: p.plateT },
+    { name: 'Battery module (case + pack)', kg: p.mBattery, x: p.boxFront - p.boxL / 2, z: p.floor + p.bracket + 0.45 * p.boxH, battery: true, length: p.boxL, height: p.boxH },
+    { name: 'Motor pod + prop', kg: p.mPod, x: p.propX + 20 + p.podLen / 2, z: -0.85 * p.shaftDepth, length: p.podLen, height: p.podD },
     { name: 'Mast extrusion', kg: mt.extKg, x: mt.x, z: (mt.top - p.topPlateT + mt.extBot) / 2 },
     { name: 'Printed fairing + pod adapter', kg: (mt.fairing.grams + mt.adapterGrams) / 1000, x: mt.fairing.mid, z: mt.bot - mt.span / 2 },
     { name: 'Mast cassette (printed)', kg: mt.socketGrams / 1000, x: mt.well.cx, z: (mt.bot + mt.top) / 2 },
     { name: 'Top ply plate', kg: mt.topKg, x: mt.x, z: mt.top - p.topPlateT / 2 },
-    { name: 'VESC box + DC leads', kg: p.mVesc, x: p.vescX, z: vescBox(p).z0 + p.vescH / 2 },
+    { name: 'VESC box + DC leads', kg: p.mVesc, x: p.vescX, z: vescBox(p).z0 + p.vescH / 2, length: p.vescL, height: p.vescH },
     { name: 'Rudder + servo', kg: p.mRudder, x: p.rudderX, z: p.floor + 20 },
     { name: 'Tow strap + eye', kg: p.mTow, x: (p.towMount - p.towBar) / 2, z: p.plateT + p.towT / 2 },
     { name: 'Bow handle', kg: p.mHandle, x: p.bowHandleX, z: hd.bow.zb },
@@ -811,7 +811,7 @@ export function floatAt(p, mass, lcg, xs) {
   return { h, m, trimDeg: (Math.atan(m) * 180) / Math.PI, ok: Math.abs(r1) < Vt * 1e-3 && Math.abs(r2) < Vt * 2 };
 }
 
-export function buildModel(p) {
+export function buildCraft(p) {
   const xs = sampleXs(p, 5);
   const mesh = hullMesh(p);
   const full = integrate(p, xs, undefined, undefined, true);
@@ -828,9 +828,6 @@ export function buildModel(p) {
   model.float = floatAt(p, model.mass, model.lcg, sampleXs(p, 10));
   model.rudder = rudderInfo(p);
   model.handles = handles(p);
-  model.beamAt = beamFn(p);
-  model.propHull = propHullFn(p);
-  model.tow = towSim(p, model);
 
   // Channel walls (thinnest point along the box and along the whole channel)
   const walls = (x0, x1) => {
@@ -857,6 +854,14 @@ export function buildModel(p) {
   const vb = vescBox(p), dx = mast.ductX < vb.x0 ? vb.x0 - mast.ductX : mast.ductX > vb.x1 ? mast.ductX - vb.x1 : 0;
   model.vesc = { ...vb, phaseRun: mast.span + mast.depth + dx + Math.abs(p.vescY), dcGap: boxRear - vb.x1 };
   model.layers = Math.ceil((p.thickness - 1e-6) / 50);
+  return model;
+}
+
+export function buildModel(p) {
+  const model = buildCraft(p);
+  model.beamAt = beamFn(p);
+  model.propHull = propHullFn(p);
+  model.tow = towSim(p, model);
   model.warnings = warnings(p, model);
   return model;
 }

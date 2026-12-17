@@ -1,10 +1,10 @@
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const css = await readFile('src/styles.css', 'utf8');
 await mkdir('dist', { recursive: true });
 
-async function page(entry, shell, out) {
+async function page(entry, shell, out, stylesheet = 'src/styles.css') {
+  const css = await readFile(stylesheet, 'utf8');
   const res = await build({
     entryPoints: [entry],
     bundle: true,
@@ -25,3 +25,4 @@ async function page(entry, shell, out) {
 // index.html is the same hull page, so the servo-box page's back link works from dist/ too.
 await page('src/main.js', 'src/index.html', ['dist/tow-boogie-v2-hull-concept.html', 'dist/index.html']);
 await page('src/servobox-main.js', 'src/servobox.html', 'dist/servo-box.html');
+await page('src/tank-main.js', 'src/tank.html', 'dist/towing-tank.html', 'src/tank.css');

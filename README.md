@@ -59,6 +59,50 @@ The following closures need calibration:
 - **Resistance:** pressure drag is dynamic lift times the tangent of positive chord angle. Add ITTC-style skin friction (`Re` floor 100,000, roughness allowance 0.0004), the viewer's pod, fairing and rudder drag at their own heights, and a provisional wave-making hump `0.12 × buoyancy × r² exp(1 − r²)` where `r = Fr/0.55`. Pod drag scales with submerged midsection, mast and rudder drag with wet span. These terms enter once, not as a second deduction from prop thrust.
 - **Damping:** oppose vertical and angular velocity at rates `15 + 3V/L` and `18 + 5V/L` per second, respectively, scaled by wet footprint up to full damping at 40% of length × max beam. These empirical rates affect overshoot and settling. No results are extrapolated beyond ±30° trim or ±1 m CG height; incompatible loads may also have no static float solution.
 
+### Offline bare-hull comparison (Phase 5)
+
+**Status: case generator and comparison workflow, not a CFD result.** No solver or cached OpenFOAM image was available on the development host. Geometry and post-processing have numerical tests; the mesher, wall treatment and solver must still be run and inspected. No CFD or VESC-derived correction has been applied to the tank.
+
+Use Node as for the rest of the project. Generate a **new** directory for each condition. No cloud account, image pull or solver installation is part of these commands.
+
+```sh
+mkdir -p cfd-runs
+node tools/cfd.mjs generate cfd-runs/v1-3-coarse v1 3 coarse
+node tools/cfd.mjs generate cfd-runs/v2-3-coarse v2 3 coarse
+```
+
+Arguments: output directory, `v1` (estimated Beater) or `v2` (design defaults), water speed **1–8 m/s**, and `coarse`, `medium`, `fine` or `halfCo`. These are repository defaults, not browser storage. `case.json` contains SI properties, the five fast-model predictions and an input digest. Generation refuses existing output. Generated meshes and histories do not belong in Git.
+
+On a suitably provisioned machine with **OpenFOAM Foundation 10** already installed, source its environment. Use `interFoam` from this release (not a date-numbered OpenCFD release). Run a single centre case first. Check the logs and fields before spending time on the four perturbations. The runner is serial, writes logs inside each pose, refuses used directories and stops on utility failure, an open or self-intersecting surface or a failed mesh check.
+
+```sh
+caseRoot=cfd-runs/v2-3-coarse
+sh tools/cfd/run.sh "$caseRoot/centre"
+node tools/cfd.mjs compare "$caseRoot"
+for pose in lower higher down up; do
+  sh tools/cfd/run.sh "$caseRoot/$pose" || break
+done
+node tools/cfd.mjs compare "$caseRoot"
+```
+
+**Matched condition.** `bareHullReference()` runs the same 240 Hz resistance sweep to the requested speed without pod, mast or rudder forces **or their moments**. It checks settling, then evaluates fixed poses with zero heave and pitch rates, so no artificial damping force enters the reference. Both models use the installed mass and CG; only the bare hull displaces water. No propulsion, line, rider, appendage, strap, box or carved installation detail is present in the CFD surface. Do not compare directly with the browser's total drag. Both hulls keep their own hydrostatics and weights.
+
+The exporter uses `model.mesh`, converts mm to m, removes two collapsed bow triangles and splits the V2 deck triangle at the end of the open channel so every edge has two opposite uses. It checks positive signed volume. X points toward the bow, Z up, the undisturbed surface is Z = 0 and the CG is `(0, 0, cgHeightM)`. The mesh rotates **bow up** about the CG before translation. `centre` uses the fast model's attitude. The four other solves perturb it by ±10 mm CG height or ±1° trim at the same speed. These are **captive** runs, not moving-mesh predictions of free trim.
+
+**Case physics.** Air/water VOF, gravity 9.81 m/s², 1000 and 1.2 kg/m³ water and air, kinematic viscosities 1e−6 and 1.5e−5 m²/s, surface tension 0.072 N/m. Both phases enter at `−speed` along X with a split at Z = 0. The outlet and open top use zero reduced pressure; sides and bottom use symmetry. Domain X −9.6…3.2 m, Y ±3.2 m, Z −2.4…1.6 m. Start from uniform flow and a flat interface; allow at least 16 hull transit times. `snappyHexMesh` refines the interface region and hull. The initial k–ω SST closure uses 1% inlet turbulence, 40 mm length scale and wall functions, **without prism layers**. This is a screening mesh; check `y+`, wet near-wall resolution, the narrow channel, waterline, wake and air entrainment before trusting pressure or viscous resistance. Open boundaries can reflect waves. Check domain size separately.
+
+**Reading the output.** `compare` reads Foundation 10 `postProcessing/hullLoads/0/forces.dat`, not a user-supplied speed or drag estimate. It requires a completed solver log, passing mesh check, matching input digest and CG, valid pressure/viscous pairs and a continuous final window. The force object integrates reconstructed `p` in Pa (not `p_rgh`) and viscous stress on the entire hull including the air side. Do **not** multiply by density again or add buoyancy separately. Resistance is `−Fx`, support `Fz`, bow-up moment `−My` about CG. Weight is subtracted only when solving for equilibrium. The fast model omits explicit hull air drag, a residual difference.
+
+`results` reports matched-pose means, component drag, half-window drift and CFD-minus-fast differences. Integration uses physical time, including interpolation at the ends of the final four `L/U` transits. The two adjacent halves must agree within 3% of mean resistance, 2% of weight for support, and 0.5% of weight × length for moment. These are **screening tolerances**, not confidence bounds. Exit 2 indicates drift; inspect the histories, residuals, interface and mass conservation, and lengthen or refine a fresh run. Missing centre data, invalid or truncated histories and changed case inputs fail rather than returning an estimate.
+
+Only five stationary poses allow a local coupled heave/trim estimate. Central differences give the Jacobian of `(Fz − mg, −My)` with respect to height and trim. Solve the linearized balance and interpolate resistance. Reject non-restoring, ill-conditioned or out-of-stencil solutions (`|Δz|/10 mm + |Δtrim|/1° > 1`). `localEquilibrium` is an interpolation, not a simulated motion or an independently validated trim. Check a new captive solve at the inferred pose before using it.
+
+**Resolution and uncertainty.** Repeat at identical hull and speed on `medium`, `fine`, then `halfCo` and pass all four directories to `node tools/cfd.mjs compare`. Nominal hull cells are 12.5, 8.33 and 6.25 mm; `halfCo` repeats medium with both Courant limits and maximum timestep halved. `sensitivity` reports signed changes for available stationary pairs. Inspect whether successive drag and trim differences decrease, check timestep sensitivity independently and report any oscillation. A small stationarity drift alone does not establish grid convergence. Refine further if discrepancies are comparable to the design effect.
+
+For optimization, first compare displacement, transition and planing conditions separately (e.g. 2, 3 and 5 m/s). At **3 m/s the fast model alone** gives V1 24.82 N at −2.14° and V2 28.94 N at −0.83°. Holding V2 trim fixed and moving height ±10 mm changes its prediction to 23.76–36.53 N. This is pose sensitivity, not a CFD error bar or a hull ranking at equal mass. Preserve per-hull differences, mesh/time sensitivity and the input hash. Do not fit V1 residuals to V2, tune against mixed-load recordings, or promote a design until the effect exceeds numerical and model uncertainty.
+
+Reference conventions: [Foundation v10 DTCHull tutorial](https://github.com/OpenFOAM/OpenFOAM-10/tree/master/tutorials/multiphase/interFoam/RAS/DTCHull), [interFoam fields](https://github.com/OpenFOAM/OpenFOAM-10/blob/master/applications/solvers/multiphase/interFoam/createFields.H) and [forces output](https://github.com/OpenFOAM/OpenFOAM-10/blob/master/src/functionObjects/forces/forces/forces.C).
+
 ### Handling, stability and water
 
 Open `towing-tank.html#handling` to start directly in this experiment. The link selects the test only; it does not store or transmit any configuration.
@@ -171,7 +215,7 @@ src/       viewer: geom.js (model + physics), viewer.js (three.js), drawings.js 
            tank-view.js (tracking scene), tank-main.js (experiments + telemetry), vesc.mjs and replay.js (local recordings)
            servobox.js (servo box layout + linkage), servobox-main.js (servo box page)
 test/      node:test suite
-tools/     screenshot helper
+tools/     screenshot helper; cfd.mjs and cfd/ for offline bare-hull comparisons
 docs/      notes, parts list, images
 archive/   first viewer, built from the original station/offset spec (superseded)
 ```

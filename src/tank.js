@@ -111,7 +111,8 @@ function evaluate(tank, state, dt = 0) {
 
   // The drive produces gross thrust. Count each appendage here only, scaled
   // by its own submerged fraction and acting at its own height.
-  const app = appendageParts(p, speed, model.mast), density = p.water / 1000;
+  const app = tank.bareHull ? { pod: 0, strut: 0, rudder: 0 } : appendageParts(p, speed, model.mast);
+  const density = p.water / 1000;
   const podHeight = propHeight + (20 + p.podLen / 2) / 1000 * Math.sin(axis);
   const podDrag = density * app.pod * submergedFraction(elevation(sea, propArm) - state.z - podHeight, p.podD / 2000);
   const mastTop = rz(model.mast.fairing.mid / 1000, model.mast.bot / 1000);
@@ -178,6 +179,22 @@ export function resetTank(tank, test, overrides = {}) {
 export function releaseTow(tank) {
   tank.tow.released = true;
   evaluate(tank, tank.state);
+}
+
+// Captive comparison: keep the installed mass/CG, but omit all appendage
+// forces, including their pitch moments, throughout the resistance sweep.
+export function bareHullReference(p, speed) {
+  const tank = createTank(p, 'resistance', { topSpeed: speed });
+  tank.bareHull = true;
+  for (let i = 0; i < tank.settings.duration * HZ; i++) stepTank(tank);
+  const { z, pitch, vz, rate } = tank.state;
+  if (Math.abs(vz) > 0.001 || Math.abs(rate) > 0.001) throw new Error('Bare hull has not settled at the requested speed.');
+  function captive(cgHeightM, trimDeg) {
+    evaluate(tank, { ...tank.state, z: cgHeightM, pitch: trimDeg / DEG, rate: 0, vz: 0 });
+    const f = tank.forces;
+    return { cgHeightM, trimDeg, resistanceN: f.drag, supportN: f.buoyancy + f.lift, bowUpNm: f.moment };
+  }
+  return { model: tank.model, cgX: tank.cgX, cgZ: tank.cgZ, equilibrium: captive(z, pitch * DEG), captive };
 }
 
 // Fixed-step semi-implicit Euler. The carriage acts through the CG; no pitch constraint.

@@ -26,7 +26,8 @@ header { height: 62px; padding: 0 24px; gap: 14px; border-bottom: 1px solid var(
 .slash { color: #506373; }
 h1 { font-size: 17px; font-weight: 620; letter-spacing: -.3px; }
 #notes, .back { color: #c2d1dd; font-size: 13px; }
-#notes { margin-left: auto; background: none; border: none; }
+#notes { background: none; border: none; }
+#recordings { margin-left: auto; font-size: 13px; color: var(--mint); }
 .back { padding-left: 22px; border-left: 1px solid var(--line); }
 main { display: grid; height: calc(100dvh - 62px); grid-template-columns: 300px minmax(0, 1fr); }
 aside { overflow: auto; background: var(--panel); border-right: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -127,6 +128,39 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
 #comparison td:first-child { text-align: left; }
 #comparison tr:first-child, #changes { color: var(--mint); }
 #drive-data p { font-size: 12px; }
+#replay { width: min(96vw, 1020px); padding: 20px 24px; font-size: 13px; }
+#replay button:not(form button) { float: none; font-size: 13px; padding: 8px 12px; justify-content: center; }
+#replay .row { flex-wrap: wrap; }
+#recording { flex: 1; min-width: 120px; max-width: 100%; }
+#intro { max-width: 550px; margin: 40px auto; }
+#intro h3 { font-size: 20px; }
+#import, #replay-play { color: #06231f; font-weight: 650; background: var(--mint); }
+#import-status, #sample-info { color: #ffca8d; white-space: pre-line; overflow-wrap: anywhere; }
+#channels { background: var(--bg); border-radius: 7px; padding: 0 12px; }
+.channel { display: grid; grid-template-columns: 120px minmax(0,1fr); align-items: center; padding: 6px 0; }
+.channel + .channel { border-top: 1px solid var(--line); }
+.channel span { color: var(--muted); font-size: 12px; }
+.channel strong { display: block; color: var(--ink); font: 16px/1.6 var(--mono); }
+.channel div { position: relative; }
+.channel div::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--cursor); width: 1px; background: #fff9; pointer-events: none; }
+.channel canvas { display: block; width: 100%; height: clamp(45px, 7vh, 84px); cursor: crosshair; }
+#replay-controls { margin: 12px 0; }
+#replay-play { width: 76px; }
+#seek { flex: 1; min-width: 72px; margin: 0; }
+#event-controls { align-items: end; margin-top: 14px; }
+#event-controls label { min-width: 0; }
+#event-controls label:first-child { flex: 1 1 220px; }
+#event-controls select { display: block; width: 100%; margin-top: 5px; }
+#zoom[aria-pressed=true] { color: var(--mint); border-color: var(--mint); }
+#replay .footer { margin-bottom: 0; color: var(--muted); }
+#matches label { display: grid; gap: 4px; min-width: 0; }
+#comparison-type { min-width: 0; width: 100%; }
+#pole-pairs { font: inherit; padding: 8px; width: 130px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+#scores { overflow: auto; }
+#scores table { font-size: 12px; }
+#scores td:first-child, #scores th:first-child { text-align: left; font-family: system-ui, sans-serif; overflow-wrap: anywhere; min-width: 160px; }
+#scores small { display: block; color: var(--muted); font-size: 11px; }
+#scores [aria-current=true], #match-result { color: var(--mint); }
 @media (max-width: 1200px) {
   #drive-strip { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 6px; }
   #drive-strip div:nth-child(odd) { padding-left: 0; }
@@ -157,7 +191,13 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 560px) {
   .logo, #notes svg, #phase { display: none; }
-  #notes, .back { font-size: 11px; padding: 4px; }
+  header { height: auto; min-height: 54px; flex-wrap: wrap; gap: 4px; padding: 6px 8px; }
+  #notes, #recordings, .back { font-size: 11px; padding: 4px; }
+  #replay { padding: 12px; }
+  #channels { padding: 0 6px; }
+  .channel { grid-template-columns: 92px minmax(0,1fr); }
+  .channel strong { font-size: 13px; }
+  #elapsed { width: 100%; order: 1; text-align: center; }
   #metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .metric:nth-child(odd) { padding-left: 0; border: 0; }
   .metric svg { height: 26px; }

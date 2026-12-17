@@ -11,6 +11,7 @@
 <header>
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 13h28l-7 7H8zM7 9h14l4 4M2 25q3-3 7 0t7 0 7 0 7 0"/></svg>
   <a href="index.html">Tow Boogie V2</a><span class="slash">/</span><h1>Virtual towing tank</h1>
+  <button id="recordings" aria-haspopup="dialog">VESC replay</button>
   <button id="notes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/></svg>Model notes</button>
   <a class="back" href="index.html">Hull viewer <span aria-hidden="true">↗</span></a>
 </header>
@@ -55,7 +56,7 @@
         <div id="motor"></div>
       </details>
       <details><summary>Battery</summary>
-        <p>50 Ah and 150 A are V2 targets, not measured pack limits. Adjust pack mass separately under Hull &amp; loading.</p>
+        <p>50 Ah and 150 A are V2 targets. V1’s 17.53 mΩ estimates short-term sag including wiring, not cell resistance. Adjust mass separately under Hull &amp; loading.</p>
         <div id="battery"></div>
       </details>
       <details><summary>Prop curve assumptions</summary>
@@ -112,6 +113,85 @@
     </section>
   </article>
 </main>
+<dialog id="replay" aria-labelledby="replay-title">
+  <form method="dialog"><button aria-label="Close recordings">×</button></form>
+  <h2 id="replay-title">VESC replay</h2>
+  <div class="row">
+    <button id="import">Open CSV files</button>
+    <input id="csv" type="file" multiple accept=".csv,text/csv" hidden>
+    <select id="recording" aria-label="Recording" hidden></select>
+    <button id="clear-recordings" hidden>Clear all</button>
+  </div>
+  <p id="import-status" role="status"></p>
+  <div id="intro">
+    <h3>Review a run from the water</h3>
+    <p>Choose one or more semicolon-separated VESC Tool recordings. Keep the original dates in the filenames to separate battery packs and held-out runs.</p>
+    <p>Scrub through satellite speed, DC power, battery current and electrical RPM. Check the suggested events against what happened on the water.</p>
+  </div>
+  <div id="review" hidden>
+    <p id="run-summary"></p>
+    <div id="channels"></div>
+    <div class="row" id="replay-controls">
+      <button id="replay-play">Play</button>
+      <input type="range" id="seek" aria-label="Recording time in seconds" step=".001" min="0" value="0">
+      <output id="elapsed" for="seek"></output>
+      <select id="replay-rate" aria-label="Recording playback rate">
+        <option>0.25×</option><option selected>1×</option><option>4×</option><option>16×</option>
+      </select>
+    </div>
+    <p id="sample-info"></p>
+    <div class="row" id="event-controls">
+      <label>Event<select id="event"></select></label>
+      <button id="zoom" aria-pressed="false">Focus event</button>
+      <label>Reviewed label<select id="label">
+        <option value="">Not reviewed</option>
+        <option value="uncertain">Uncertain</option>
+        <option value="idle">Idle</option>
+        <option value="empty">Empty craft</option>
+        <option value="start">Tow start</option>
+        <option value="fall">Fall / abort</option>
+        <option value="release">Tow release</option>
+        <option value="liftoff">Foil lift-off</option>
+        <option value="tow">Sustained foiling</option>
+        <option value="flare">Prop unloading</option>
+      </select></label>
+      <label>Confidence<select id="confidence" disabled>
+        <option value="none">Unset</option><option value="low">Low</option>
+        <option value="medium">Medium</option><option value="high">High</option>
+      </select></label>
+    </div>
+    <p id="evidence"></p>
+    <details id="matches">
+      <summary>Measured vs model</summary>
+      <div class="row">
+        <label>Compare
+          <select id="comparison-type">
+            <option value="sag">12S voltage sag</option>
+            <option value="power">V1 prop hypothesis · DC power</option>
+          </select>
+        </label>
+        <label id="pole-setting" hidden>Assumed pole pairs
+          <input id="pole-pairs" type="number" min="1" max="50" step="1" placeholder="Unknown">
+        </label>
+      </div>
+      <p id="match-method"></p>
+      <p id="match-result"></p>
+      <div id="scores">
+        <table>
+          <thead><tr><th>Recording</th><th>Matches</th><th>Measured</th><th>Model</th><th>Bias</th><th>MAE</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p>Per-file means. Bias = model − measured. MAE = mean absolute error. No fitting. Keep September 7 onward for evaluation only. Historical propellers are unknown; the two development groups have different ERPM at similar speed and power.</p>
+    </details>
+    <details>
+      <summary>Signal quality</summary>
+      <p id="quality"></p>
+      <p>Dots show valid GNSS ground speed at fix time. The cursor shows speed only at the aligned sample. Current can change speed through water. Unpowered motion is not a powered speed result.</p>
+    </details>
+  </div>
+  <p class="footer">Files and reviews stay in this tab. Clearing or reloading removes them. No uploads.</p>
+</dialog>
 <dialog id="info">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2>Model notes</h2>
@@ -123,7 +203,7 @@
   <p>Throttle requests a voltage duty ceiling. At each step shaft RPM balances estimated prop torque against battery sag, DC and phase current limits and motor back EMF. Thrust falls with axial inflow and lost immersion. The 65161 winding, prop curve, losses and controller settings are assumptions, not measured data.</p>
   <p>DC power is at the pack terminals. Battery energy includes internal losses. Only the last two completed acceleration tests are compared, until you reload. Resistance uses an unpowered carriage through the CG; drag excludes acceleration force and prop windmilling. Drop height is measured above equilibrium.</p>
   <p>Speed is simulated through still water, not inferred from shaft RPM. Compare only valid GNSS/GLONASS ground speed (gnss_gVel with gnss_posTime), accounting for current. Never fill missing fixes with VESC speed.</p>
-  <p>Exclude July 6, 2025 from 12S calibration: 57.2 V suggests the earlier 52 V pack. The 15 later recordings are consistent with 12S, but the changeover date is unconfirmed.</p>
+  <p>Exclude July 6, 2025 from 12S calibration: 57.2 V suggests the earlier 52 V pack. The 15 later recordings are consistent with 12S, but the changeover date is unconfirmed. V1 uses a 17.53 mΩ short-step sag estimate from 11 recordings. On 65 steps in four held-out recordings, the mean absolute voltage-change error was 0.077 V. This does not validate capacity, hull drag or speed.</p>
   <h3>Reading the scene</h3>
   <p>Drag to orbit, scroll to zoom or press 3D to recenter. The moving grid has 0.25 m cells. Arrows show force directions, with lengths scaled by the square root of force. Damping and carriage forces are omitted. Traces span the full test time and scale independently.</p>
   <p>CG height is relative to the water. Positive trim means bow up, opposite the viewer’s waterline slope. Wetted area estimates the hull skin only, excluding end faces and appendages.</p>

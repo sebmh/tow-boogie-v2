@@ -13,6 +13,11 @@ export const DRIVE = {
 // Measured-run hardware, not a model of the previous hull. The winding,
 // prop blade count and electrical settings are deliberately not inferred.
 export const RUN_HARDWARE = { cells: 12, capacity: 24, propD: 153, propPitch: 152.4 };
+// Short-step pack-to-controller response, including wiring. Not cell ESR.
+export const V1_DRIVE = {
+  ...DRIVE, cells: RUN_HARDWARE.cells, capacity: RUN_HARDWARE.capacity,
+  propPitch: RUN_HARDWARE.propPitch, packResistance: 17.53,
+};
 
 export function submergedFraction(depth, radius) {
   const h = clamp(depth / radius, -1, 1);
@@ -35,6 +40,17 @@ export function propeller(p, config, rpm, inflow, immersion, ventilation) {
   return { thrust, torque, advance, shaftPower: 2 * Math.PI * n * torque };
 }
 
+// Demand at a specified shaft speed, before checking available pack voltage
+// and controller limits. Replay uses this direction of the model only.
+export function shaftDemand(p, config, rpm, inflow, immersion, ventilation) {
+  const prop = propeller(p, config, rpm, inflow, immersion, ventilation);
+  const kt = 60 / (2 * Math.PI * config.kv);
+  const phase = prop.torque / kt + config.lossCurrent * rpm / 4000;
+  const motorVoltage = rpm / config.kv + phase * config.motorResistance / 1000;
+  const demand = motorVoltage * phase / (config.controllerEfficiency / 100);
+  return { ...prop, rpm, phase, motorVoltage, demand };
+}
+
 export function drivePoint(p, config, { throttle, inflow, depth, axis, mastGap, usedAh }) {
   const radius = p.propD / 2000 * Math.cos(axis);
   const immersion = submergedFraction(depth, radius);
@@ -45,14 +61,11 @@ export function drivePoint(p, config, { throttle, inflow, depth, axis, mastGap, 
   const ventilation = clamp(1 - tipDepth / (radius * 0.6 * (1 + exposure)), 0, 1);
   const soc = Math.max(0, config.capacity * config.charge / 100 - usedAh) / config.capacity;
   const openVoltage = config.cells * (3.2 + soc);
-  const packR = config.packResistance / 1000, motorR = config.motorResistance / 1000;
+  const packR = config.packResistance / 1000;
   const floor = config.minCell * config.cells;
-  const kt = 60 / (2 * Math.PI * config.kv);
   const point = (rpm) => {
-    const prop = propeller(p, config, rpm, inflow, immersion, ventilation);
-    const phase = prop.torque / kt + config.lossCurrent * rpm / 4000;
-    const motorVoltage = rpm / config.kv + phase * motorR;
-    const demand = motorVoltage * phase / (config.controllerEfficiency / 100);
+    const shaft = shaftDemand(p, config, rpm, inflow, immersion, ventilation);
+    const { phase, motorVoltage, demand } = shaft;
     // Low-current root of Pdc = I (Voc - I R). Reject points past maximum
     // deliverable power, even if phase and DC current limits are high.
     const disc = openVoltage ** 2 - 4 * packR * demand;
@@ -63,7 +76,7 @@ export function drivePoint(p, config, { throttle, inflow, depth, axis, mastGap, 
       : current > config.dcLimit ? 'VESC battery'
       : disc < 0 || voltage < floor ? 'Pack voltage'
       : motorVoltage > throttle * voltage ? 'Duty' : null;
-    return { ...prop, rpm, phase, voltage, current, duty: motorVoltage / voltage, power: voltage * current, limit };
+    return { ...shaft, voltage, current, duty: motorVoltage / voltage, power: voltage * current, limit };
   };
 
   let low = point(0), high = openVoltage * config.kv;

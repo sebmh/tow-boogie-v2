@@ -1,9 +1,10 @@
 import { CASES, DEFAULTS, caseName } from './geom.js';
 import { loadParams } from './params.js';
 import { createTank, HZ, resetTank, stepTank, TESTS } from './tank.js';
-import { DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
+import { DRIVE, V1_DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
 import { TankView } from './tank-view.js';
 import { BEATER } from './beater.js';
+import { setupReplay } from './replay.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -56,7 +57,7 @@ const driveInputs = {
     ['cells', 'Series cells', 8, 14, 1, 'S'],
     ['capacity', 'Capacity', 10, 80, 0.5, 'Ah'],
     ['charge', 'Starting charge', 0, 100, 5, '%'],
-    ['packResistance', 'Pack resistance', 0, 100, 1, 'mΩ'],
+    ['packResistance', 'Pack to VESC', 0, 100, 0.01, 'mΩ'],
     ['packLimit', 'Pack current limit', 10, 200, 5, 'A'],
     ['minCell', 'Loaded voltage floor', 2.8, 3.5, 0.05, 'V/cell'],
   ],
@@ -134,7 +135,7 @@ function configure() {
   p = beater ? { ...BEATER } : $('#source').value === 'viewer' ? loadParams() : { ...DEFAULTS };
   viewerDiameter = p.propD;
   if (switching) {
-    Object.assign(settings.acceleration, DRIVE, beater ? { capacity: RUN_HARDWARE.capacity, propPitch: RUN_HARDWARE.propPitch } : {});
+    Object.assign(settings.acceleration, beater ? V1_DRIVE : DRIVE);
     driveControls();
   }
   $('#case-picker').hidden = beater;
@@ -381,7 +382,8 @@ function reset() {
   const reference = Object.entries(RUN_HARDWARE).every(([k, v]) => (k === 'propD' ? p.propD : config[k]) === v);
   $('#reference').hidden = !reference;
   $('#run-drive').setAttribute('aria-pressed', reference);
-  $('#restore-drive').setAttribute('aria-pressed', !reference && p.propD === viewerDiameter && Object.entries(DRIVE).every(([k, v]) => config[k] === v));
+  const defaults = p.beater ? V1_DRIVE : DRIVE;
+  $('#restore-drive').setAttribute('aria-pressed', p.propD === viewerDiameter && Object.entries(defaults).every(([k, v]) => config[k] === v));
   $('#drive-strip').hidden = test !== 'acceleration';
   $('#report').disabled = false;
   run = { peakThrust: 0, peakAccel: 0, speed: 0, power: 0, steady: true };
@@ -438,9 +440,13 @@ $('#play').onclick = () => {
 };
 $('#reset').onclick = reset;
 $('#notes').onclick = () => $('#info').showModal();
+setupReplay(() => {
+  if (running) playback('Paused');
+  return { p, config: settings.acceleration };
+});
 $('#results').onclick = () => $('#table').showModal();
 $('#report').onclick = report;
-$('#restore-drive').onclick = () => preset(p.beater ? { ...DRIVE, ...RUN_HARDWARE } : { ...DRIVE, propD: viewerDiameter });
+$('#restore-drive').onclick = () => preset({ ...(p.beater ? V1_DRIVE : DRIVE), propD: viewerDiameter });
 $('#run-drive').onclick = () => preset(RUN_HARDWARE);
 $('#source').onchange = $('#revert').onclick = configure;
 for (const button of document.querySelectorAll('[data-test]')) button.onclick = () => experiment(button.dataset.test);

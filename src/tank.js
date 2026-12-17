@@ -1,6 +1,6 @@
 // Straight-line, empty craft. SI, CG relative to still water, positive pitch = bow up.
 import { appendageParts, bottomZ, buildCraft, clamp, sampleXs, section } from './geom.js';
-import { DRIVE, drivePoint, submergedFraction } from './propulsion.js';
+import { DRIVE, V1_DRIVE, drivePoint, submergedFraction } from './propulsion.js';
 import { buildBeater } from './beater.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
@@ -143,7 +143,7 @@ export function createTank(p, test, overrides = {}) {
 
 export function resetTank(tank, test, overrides = {}) {
   const { cgX, cgZ, model } = tank;
-  const settings = { ...TESTS[test], ...overrides };
+  const settings = { ...TESTS[test], ...(tank.p.beater && test === 'acceleration' ? V1_DRIVE : {}), ...overrides };
   tank.test = test;
   tank.settings = settings;
   const pitch = -Math.atan(model.float.m);

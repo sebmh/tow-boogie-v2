@@ -311,7 +311,7 @@ function renderDrawings() {
 }
 
 // ---------- main update ----------
-function update() {
+function update(persist = true) {
   const t0 = performance.now();
   model = buildModel(p);
   const ms3d = viewer.build(p, model);
@@ -320,7 +320,7 @@ function update() {
   if (tab === 'draw') renderDrawings();
   if (tab === 'off') renderOffsets();
   if (tab === 'parts') renderParts();
-  saveParams(p);
+  if (persist) saveParams(p);
   $('#build-ms').textContent = `rebuilt in ${(performance.now() - t0).toFixed(0)} ms (3D ${ms3d.toFixed(0)} ms)`;
 }
 
@@ -374,5 +374,5 @@ $('#share').addEventListener('click', async () => {
 window.addEventListener('resize', () => { if (tab === 'draw') renderDrawings(); });
 
 renderParams();
-update();
+update(false);
 window.__hc = { get p() { return p; }, get model() { return model; }, get viewer() { return viewer; }, set: (o) => { Object.assign(p, o); syncInputs(); update(); }, setState };

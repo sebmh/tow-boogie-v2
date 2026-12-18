@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS } from '../src/geom.js';
+import { V2_1300, loadParams, saveParams } from '../src/params.js';
 import { BEATER } from '../src/beater.js';
 import { createTank, HZ } from '../src/tank.js';
 import { drivePlayback, recordDrive } from '../src/drive-record.js';
@@ -23,11 +24,26 @@ test('local V2 snapshots preserve loading and mounts, refuse replacement and nev
   saveDesign({ ...draft, name: 'Wide' }, storage);
   const copies = readDesigns(storage);
   assert.deepEqual(copies.map(d => [d.name, d.p.widest, d.p.mBattery, d.mount.podYaw]),
-    [['Original', 580, 14, -1], ['Wide', 630, 14, 2]]);
+    [['Original', 600, 14, -1], ['Wide', 650, 14, 2]]);
   assert.equal(data.get('towboogie-hullconcept.v1'), '{"widest":610}');
   assert.throws(() => saveDesign(design('Invalid', { L: NaN }), storage), /Invalid V2/);
   assert.throws(() => saveDesign({ ...draft, p: BEATER }, storage), /Invalid V2/);
   assert.equal(readDesigns(storage).length, 2);
+});
+
+test('empty viewer settings follow stock; edited pre-1250 hulls keep their omitted dimensions on reload', () => {
+  let raw = JSON.stringify({ _diff: true });
+  const storage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+  assert.deepEqual(loadParams(storage), DEFAULTS);
+  raw = JSON.stringify({ _diff: true, widest: 610, mBattery: 14 });
+  const custom = loadParams(storage);
+  assert.deepEqual(custom, { ...V2_1300, widest: 610, mBattery: 14 });
+  saveParams(custom, storage);
+  assert.deepEqual(loadParams(storage), custom);
+  saveParams({ ...DEFAULTS, widest: 610 }, storage);
+  assert.deepEqual(loadParams(storage), { ...DEFAULTS, widest: 610 });
+  saveParams(DEFAULTS, storage);
+  assert.deepEqual(loadParams(storage), DEFAULTS);
 });
 
 test('a saved trailing tab stays archived, never becoming a wedge when another variant is saved', () => {

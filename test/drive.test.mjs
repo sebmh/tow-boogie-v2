@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
 import { riderView } from '../src/rider-view.js';
 import { DEFAULTS } from '../src/geom.js';
+import { V2_1300 } from '../src/params.js';
 import { BEATER } from '../src/beater.js';
 import { createTank, HZ, releaseTow, stepTank } from '../src/tank.js';
 import { FRONT_WINGS, TOW } from '../src/tow.js';
@@ -92,13 +93,13 @@ test('both wings develop dynamic support, kneel, squat, stand and only then reac
   assert.ok(early.tow.aborted && !early.tow.progress && early.tow.stoodAt == null && !early.tow.rope.tension);
 });
 
-test('Swell full-power launches retain the extended-bar behavior and expose the stern-eye Code lake limit', () => {
-  for (const towBar of [180, 0]) for (const lake of [false, true]) for (const [wing, fast] of [['code', false], ['axis', false], ['code', true]]) {
-    const t = createTank({ ...DEFAULTS, towBar }, 'manual', { lake, ...FRONT_WINGS[wing].geometry });
+test('Swell launches on stock V2 while retaining the previous hull’s Code lake limit', () => {
+  for (const p of [DEFAULTS, V2_1300, { ...V2_1300, towBar: 180 }]) for (const lake of [false, true]) for (const [wing, fast] of [['code', false], ['axis', false], ['code', true]]) {
+    const t = createTank(p, 'manual', { lake, ...FRONT_WINGS[wing].geometry });
     const accelerate = () => {
       while (t.state.time < 14) stepTank(t, fast ? { level: Math.min(1, t.state.time + 1 / HZ) } : { throttle: 1 });
     };
-    if (!towBar && lake && wing === 'code' && !fast) {
+    if (p === V2_1300 && lake && wing === 'code' && !fast) {
       assert.throws(accelerate, /Standing board deeply submerged/);
       continue;
     }

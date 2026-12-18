@@ -6,9 +6,9 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 
 | | |
 |---|---|
-| Hull | 1300 long, 580 wide at 300 from the bow, stern 500, 200 thick at the bow, 175 at the stern |
-| Rocker | starts 300 from the bow, 150 high at the tip |
-| Channel | 1000 long × 386 wide from the transom, floor 50 above the bottom |
+| Hull | 1250 long, 600 wide at 190 from the bow, stern 600, 200 thick at the bow, 185 at the stern |
+| Rocker | starts 210 from the bow, 165 high at the tip |
+| Channel | 990 long × 386 wide from the transom, floor 50 above the bottom |
 | Bottom plate | 700 × 300 × 10, flush from the transom |
 | Prop / pod | prop at X 350, pod X 370–600, shaft 180 below, tilted 2° |
 | Mast | 3060 at X 508 (60% along the pod), cut 166, 38 into the cassette |
@@ -16,19 +16,19 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | Top ply recess | 220 × 160 × 12 deep, X 398–618; flange rebate 124 × 109 × 6 |
 | Fairing | chord 182, 40 thick, X 385–566, 15 clear of the prop |
 | Rudder stock | Ø15 at X 150, blade 110 × 120 |
-| Battery case | NANUK 925 475 × 376 × 178, X 515–990, on 5 mm brackets |
-| VESC box | 180 × 115 × 75, X 150–330, Y 68 to 183, 185 mm to the case |
-| T-tracks | 2 × 600 at ±100, X 395–995 |
+| Battery case | NANUK 925 475 × 376 × 178, X 500–975, on 5 mm brackets |
+| VESC box | 180 × 115 × 75, X 150–330, Y 68 to 183, 170 mm to the case |
+| T-tracks | 2 × 600 at ±100, X 385–985 |
 | Tow eye | Flush at X 0, Y 0, Z 14; backing 40 × 8 to X 110 |
-| Handles | bow at X 1180 (across), mid at X 330 (lengthwise) |
+| Handles | bow at X 1130 (across), mid at X 330 (lengthwise) |
 
 ## Hull & laminate
 
 | ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
 |---|---|---|---|---|---|---|
-| [x] | 4 | XPS foam, 50 mm | 4 blanks of 1320 × 600 mm. 1250 mm sheets are too short: use 2500 × 600 (one blank per sheet). | – | Have |  |
-| [x] | 5.0 m² | Glass cloth (≈200 g/m²) | Skin 2.17 m² × 2 layers + 15% overlap | – | Have |  |
-| [x] | 1.4 kg | Epoxy (laminating + sheet glue) | ≈1.4 kg: skin 1.0 kg + 3 glue joints. Use epoxy or PU glue on XPS, never polyester. | – | Have |  |
+| [x] | 4 | XPS foam, 50 mm | 4 blanks of 1270 × 620 mm. 1250 mm sheets are too short: use 2500 × 600 (one blank per sheet). Wider than a 600 sheet: glue on a side strip. | – | Have |  |
+| [x] | 5.3 m² | Glass cloth (≈200 g/m²) | Skin 2.31 m² × 2 layers + 15% overlap | – | Have |  |
+| [x] | 1.5 kg | Epoxy (laminating + sheet glue) | ≈1.5 kg: skin 1.0 kg + 3 glue joints. Use epoxy or PU glue on XPS, never polyester. | – | Have |  |
 | [ ] | 1 | Bottom plate, plywood (WBP / marine) | 700 × 300 × 10 mm, flush in the bottom from the transom. Mast well hole 106 × 91 at X 446–552. You have 12 mm WBP. | 0–150 | Check |  |
 | [x] | 1 | Top mast plate, plywood (WBP / marine) | 220 × 160 × 12 mm, recessed flush in the channel floor at X 508. 124 × 109 × 6 rebate for the cassette flange, 106 × 91 hole. | 0–80 | Have |  |
 | [ ] | 1 | Microballoons / fairing filler | Fillets around the plates, fairing the skin | 100–200 | Buy |  |
@@ -77,7 +77,7 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 
 | ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
 |---|---|---|---|---|---|---|
-| [ ] | 1 | NANUK 925 case (empty, no foam) | 475 × 376 × 178 mm outside, front at X 990. IP67. Measure it: NANUK sheets give 356–376 wide. Inside 432 × 300 × 163. Fallback: your Storm iM2300 (preset). | 2000–3200 | Buy | [stegar.se](https://stegar.se/products/nanuk-925) |
+| [ ] | 1 | NANUK 925 case (empty, no foam) | 475 × 376 × 178 mm outside, front at X 975. IP67. Measure it: NANUK sheets give 356–376 wide. Inside 432 × 300 × 163. Fallback: your Storm iM2300 (preset). | 2000–3200 | Buy | [stegar.se](https://stegar.se/products/nanuk-925) |
 | [ ] | 1 | Battery pack 12S ≈50 Ah, pro-built | ≈2.2 kWh, 50.4 V max, BMS ≥150 A continuous (V1 draws 100–110 A), temperature sensing. Must fit inside the case with the fuse and wiring (e.g. 12S15P 3.5 Ah 18650 ≈ 290 × 235 × 75). 12.5 kg modelled for case + pack. Price is a rough guess: get quotes. | 10000–18000 | Quote |  |
 | [ ] | 1 | Main fuse, DC-rated above 50.4 V, bolt-down | In the case, close to battery +. 58 V or 80 V DC MEGA type, not a 32 V Maxi/ANL. Builder sets the rating and checks interrupt capacity. | 150–400 | Quote |  |
 | [ ] | 2 + 2 | Amphenol Energy Pole 200 A, socket + plug, + and − | Sockets in the case aft wall: 10176857-002LF (+ orange), 10176857-001LF (− black). Plugs on the VESC leads: AU10178271-1A000LF (+), AU10178270-1A000LF (−). IP67 mated. Check stock/MOQ (new part), unmated IP, caps, crimp and cable size. Alternative: SurLok Plus Gen 2.5, 10.3 mm. | 600–1200 | Check | [Mouser](https://www.mouser.se/ProductDetail/649-10176857-001LF) |
@@ -96,18 +96,18 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | [ ] | 1 | Matek BEC12S-PRO | 12 V for the servo, inside the VESC box | 250–400 | Buy |  |
 | [ ] | 1 | Thermal pad, 1–2 mm, ≥6 W/mK | VESC heat plate to the box wall. Passive first, log the VESC temperature; water cold plate only if needed. | 100–250 | Buy |  |
 | [ ] | 4–5 | IP68 cable glands for the VESC box | DC in ×2 (8 AWG), phase leads (multi-hole insert), servo lead, RX antenna | 200–400 | Buy |  |
-| [ ] | 2 | Silicone wire 8 AWG, red + black | ≈440 mm each, VESC box to the case plugs. Battery builder confirms the gauge for 150 A. | 100–250 | Buy |  |
+| [ ] | 2 | Silicone wire 8 AWG, red + black | ≈420 mm each, VESC box to the case plugs. Battery builder confirms the gauge for 150 A. | 100–250 | Buy |  |
 
 ## Fittings & hardware
 
 | ✓ | Qty | Item | Spec | ≈ SEK | Status | Where |
 |---|---|---|---|---|---|---|
-| [ ] | 2 | Aluminium T-track (M6 / M8 slot) | 600 mm each, 200 c-c, X 395–995 in the channel floor | 200–400 | Buy |  |
+| [ ] | 2 | Aluminium T-track (M6 / M8 slot) | 600 mm each, 200 c-c, X 385–985 in the channel floor | 200–400 | Buy |  |
 | [ ] | 4 | Case brackets to the T-tracks | 5 mm under the case, slide fore-aft for trim | 50–150 | Print |  |
 | [ ] | 1 | Tow backing, A4 flat bar 40 × 8 | 110 mm inboard on the bottom plate, flush at the transom | 100–250 | Buy |  |
 | [ ] | 3 | M8 A4 bolts + nyloc + large washers | Backing through the bottom plate at X 20, 58, 95 | 40–80 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
 | [ ] | 1 | Recessed stern eyelet | Centreline X 0, Z 14, tied to backing. Verify tow rating, sealing and line clearance. | 80–200 | Check |  |
-| [ ] | 2 | Carry handles, Ø20 bar | ≈300 mm per handle (grip 120, clearance 45), feet 168 apart. Bow at X 1180 across, mid at X 330 lengthwise. | 100–250 | Make |  |
+| [ ] | 2 | Carry handles, Ø20 bar | ≈300 mm per handle (grip 120, clearance 45), feet 168 apart. Bow at X 1130 across, mid at X 330 lengthwise. | 100–250 | Make |  |
 | [ ] | ~20 | M6 A4 inserts / T-nuts + bolts | Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill. | 150–350 | Buy |  |
 | [ ] | 1 | Sikaflex 291i or 3M 4200 | Bedding the strap, glands, servo box and fittings | 150–250 | Buy |  |
 

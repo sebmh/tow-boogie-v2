@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS } from '../src/geom.js';
+import { V2_1300 } from '../src/params.js';
 import { BEATER } from '../src/beater.js';
 import { createTank, HZ, stepTank, TESTS } from '../src/tank.js';
 import { compareLab, labRun, labSettings, sampleDesign, scenarios, shortlist, summarizeLab } from '../src/stability-lab.js';
 
 // Historical 90 kg Stability Lab fixture, including its original tow lever.
-const base = { p: { ...DEFAULTS, towBar: 180 }, drive: TESTS.acceleration, tow: TESTS.tow };
+const base = { p: { ...V2_1300, towBar: 180 }, drive: TESTS.acceleration, tow: TESTS.tow };
 const task = { count: 1, seed: 647, finalists: 1, riderMass: 90, throttle: 70, distance: 60, yaw: true, wedge: true };
 const [baseline, neutral, port, starboard, wedge, reference] = shortlist(base, task).designs;
 

@@ -5,15 +5,15 @@ import { servoBoxSpan } from './servobox.js';
 
 export const DEFAULTS = {
   // Plan outline (deck edge)
-  L: 1300, widest: 580, widestFromBow: 300, sternWidth: 500, noseShape: 2.0, aftShape: 2.0,
+  L: 1250, widest: 600, widestFromBow: 190, sternWidth: 600, noseShape: 2.0, aftShape: 3.8,
   // Bottom outline + rocker
-  bottomMergeX: 650, bottomFull: 2.0, rockerFromBow: 300, rockerH: 150, rockerShape: 2.0,
+  bottomMergeX: 650, bottomFull: 4, rockerFromBow: 210, rockerH: 165, rockerShape: 1.3,
   // Thickness (deck line is straight: thickest at the bow, lower at the stern)
-  thickness: 200, deckDrop: 25,
+  thickness: 200, deckDrop: 15,
   // Channel for the battery box, open to the transom
-  channelLen: 1000, channelW: 386, floor: 50,
+  channelLen: 990, channelW: 386, floor: 50,
   // Removable battery module: NANUK 925 exterior incl. latches (see CASES), rounded shell
-  boxL: 475, boxW: 376, boxH: 178, boxBase: 118, boxFront: 990, bracket: 5, boxR: 30, boxEdgeR: 12,
+  boxL: 475, boxW: 376, boxH: 178, boxBase: 118, boxFront: 975, bracket: 5, boxR: 30, boxEdgeR: 12,
   // Sealed aluminium VESC box (75200 Pro V2 + receiver + BEC) on the channel floor beside the servo box,
   // far enough aft that the case keeps its slide room behind it (DC plugs need plugClear).
   // Centre X / Y; plugClear = room behind the battery case for the DC plugs and cable bend.
@@ -21,7 +21,7 @@ export const DEFAULTS = {
   // Bottom reinforcement plate, flush in the bottom from the transom forward
   plateW: 300, plateLen: 700, plateT: 10, plateDensity: 680,
   // T-tracks in the channel floor
-  trackSpacing: 200, trackLen: 600, trackFront: 995,
+  trackSpacing: 200, trackLen: 600, trackFront: 985,
   // Motor pod (Flipsky 65161) and prop
   propX: 350, propD: 150, shaftDepth: 180, podLen: 230, podD: 74, thrustDeg: 2,
   // Motor mast: aluminium extrusion (profile code 3030 / 3060 / 4040, long side fore-aft) in a printed NACA fairing.
@@ -39,7 +39,7 @@ export const DEFAULTS = {
   // Flush transom eyelet with inboard backing on the bottom plate. Positive lengths retain the old bar.
   towBar: 0, towMount: 110, towW: 40, towT: 8,
   // Carry handles: bow handle across the deck, mid handle along X on the channel floor
-  bowHandleX: 1180, midHandleX: 330, handleGrip: 120, handleClear: 45,
+  bowHandleX: 1130, midHandleX: 330, handleGrip: 120, handleClear: 45,
   // Masses (kg) for the static float check
   mBattery: 12.5, mPod: 2.5, mVesc: 1.8, mRudder: 1.0, mTow: 0.5, mHandle: 0.15,
   foamDensity: 33, skin: 0.8, water: 1000,

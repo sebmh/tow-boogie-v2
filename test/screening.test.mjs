@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS } from '../src/geom.js';
+import { V2_1300 } from '../src/params.js';
 import { BEATER } from '../src/beater.js';
 import { V1_DRIVE } from '../src/propulsion.js';
 import { createTank, stepTank, TESTS } from '../src/tank.js';
@@ -60,12 +61,13 @@ test('failure, release and constraint violations never receive comparable energy
 });
 
 test('paired sensitivity flags energy reversals and conditional feasibility without imputing failed runs', () => {
-  const [code, , , narrowAxis] = candidates(base, task, { widest: 25 }, true);
+  const historical = { ...base, p: V2_1300 };
+  const [code, , , narrowAxis] = candidates(historical, task, { widest: 25 }, true);
   const screen = d => probes(d.tow).map(q => runTask(d, task, q));
   const runs = screen(code);
   const comparison = summarizeDesign(screen(narrowAxis), runs);
   assert.ok(comparison.ambiguous && comparison.reversal && comparison.delta > 0);
-  const [slow] = candidates(base, { ...task, throttle: 65 }, {}, false);
+  const [slow] = candidates(historical, { ...task, throttle: 65 }, {}, false);
   const conditional = screen(slow);
   const result = summarizeDesign(conditional, conditional);
   assert.ok(result.ambiguous && result.passed > 0 && result.passed < conditional.length);

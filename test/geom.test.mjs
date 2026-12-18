@@ -26,18 +26,19 @@ test('stern eye is flush regardless of backing width; positive extensions retain
 });
 
 test('outline hits the described widths and rocker', () => {
-  assert.equal(topHalf(p, 1000) * 2, 580);
-  assert.equal(topHalf(p, 0) * 2, 500);
-  assert.equal(topHalf(p, 1300), 0);
-  assert.equal(bottomZ(p, 1000), 0);
-  assert.equal(bottomZ(p, 1300), 150);
-  assert.equal(deckZ(p, 1300), 200);
-  for (let x = 0; x <= 1300; x += 5) {
+  assert.equal(topHalf(p, 1060) * 2, 600);
+  assert.equal(topHalf(p, 0) * 2, 600);
+  assert.equal(topHalf(p, 1250), 0);
+  assert.equal(bottomZ(p, 1040), 0);
+  assert.equal(bottomZ(p, 1250), 165);
+  assert.equal(deckZ(p, 1250), 200);
+  assert.equal(deckZ(p, 0), 185);
+  for (let x = 0; x <= p.L; x += 5) {
     assert.ok(bottomHalf(p, x) <= topHalf(p, x) + 1e-9, `bottom inside top at ${x}`);
     assert.ok(bottomZ(p, x) < deckZ(p, x), `bottom below deck at ${x}`);
     if (x <= 650) assert.equal(bottomHalf(p, x), topHalf(p, x));
   }
-  assert.ok(bottomHalf(p, 1000) < topHalf(p, 1000) - 50, 'bottom narrower than top at the bow');
+  assert.ok(bottomHalf(p, 1100) < topHalf(p, 1100) - 50, 'bottom narrower than top at the bow');
 });
 
 test('channel section is a valid CCW polygon with walls inside the hull', () => {
@@ -66,6 +67,11 @@ test('mesh is closed except at the bow tip and has outward normals on the bottom
 
 test('model volume, mass and float are sane', () => {
   const m = buildModel(p);
+  assert.equal(m.box.rear, 500);
+  assert.equal(m.wallAll.at, 990);
+  assert.ok(m.wallAll.min > 80 && p.channelLen - p.boxFront === 15);
+  assert.ok(m.handles.bow.halfDeck > m.handles.span && m.handles.bow.x === 1130);
+  assert.deepEqual(m.warnings.filter(w => !w.includes('(info)')), []);
   assert.ok(m.vol > 50e6 && m.vol < 120e6, `vol ${m.vol / 1e6} L`);
   assert.ok(m.float.ok, 'float converged');
   assert.ok(m.float.h > 10 && m.float.h < 120);

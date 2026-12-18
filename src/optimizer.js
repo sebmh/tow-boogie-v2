@@ -1,4 +1,5 @@
 import { DEFAULTS } from './geom.js';
+import { isStockHull } from './params.js';
 import { BEATER } from './beater.js';
 import { HZ } from './tank.js';
 import { RAILS } from './rails.js';
@@ -125,7 +126,7 @@ export function optimize(base, task, progress = () => {}) {
   const controls = [stock];
   if (!base.p.beater) {
     const mount = base.mount ?? {};
-    const same = Object.keys(DEFAULTS).every(k => draft[k] === DEFAULTS[k]) &&
+    const same = isStockHull(draft) &&
       Object.keys(mount).every(k => mount[k] === RAILS[k]);
     if (same) stock.label += ' = draft';
     else controls.push(control('Draft V2', draft, mount));

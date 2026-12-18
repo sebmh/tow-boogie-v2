@@ -3,15 +3,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DEFAULTS, buildModel, deckZ } from './geom.js';
+import { buildModel, deckZ } from './geom.js';
+import { loadParams } from './params.js';
 import { partsList, STATUS } from './parts.js';
 import { servoBoxLayout, linkage, servoFor, SERVO } from './servobox.js';
 
-const KEY = 'towboogie-hullconcept.v1';
-const p = { ...DEFAULTS };
-try {
-  for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY) || '{}'))) if (k in DEFAULTS && typeof v === typeof DEFAULTS[k]) p[k] = v;
-} catch { /* defaults */ }
+const p = loadParams();
 const L = servoBoxLayout(p);
 const m = buildModel(p);
 const { box, trunk, tube, tiller, servo, horn, post, fork, blade, stock } = L;

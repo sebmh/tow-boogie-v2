@@ -1,6 +1,6 @@
 # Tow Boogie V2 – build summary
 
-The short version of what to build. Dimensions are the [viewer](https://sebmh.github.io/tow-boogie-v2/) defaults (2026-11). Change them there, then re-export the parts list.
+The short version of the 1250 mm [viewer](https://sebmh.github.io/tow-boogie-v2/) defaults. Change them there, then re-export the parts list.
 
 - Shape and reasoning: [Hull concept note](tow-boogie-v2-hull-concept.md)
 - Everything to buy, make and print: [Parts list](tow-boogie-v2-parts-list.md)
@@ -18,12 +18,12 @@ A hand-shaped XPS hull, glassed, with a single Flipsky 65161 pod on an aluminium
 
 | Module | What | Main dimensions (mm, X from the transom) |
 | --- | --- | --- |
-| Hull | 4 × 50 mm XPS, 2 layers of 200 g glass. 10 mm ply bottom plate, 12 mm ply top plate for the mast | 1300 × 580 × 200 (175 at the stern). Channel 1000 × 386, open aft, floor 50 |
+| Hull | 4 × 50 mm XPS, 2 layers of 200 g glass. 10 mm ply bottom plate, 12 mm ply top plate for the mast | 1250 × 600 × 200 (600 wide, 185 thick at the stern). Channel 990 × 386, open aft, floor 50 |
 | Drive | 65161 pod on a 3060 extrusion in a removable printed cassette, NACA 0022 printed fairing. The cassette bolts into a lined mast well through the hull | Prop X 350, shaft 180 below. Mast X 508, cut 166. Well 100 × 85, X 449–549 |
 | Steering | DS51150 servo, push rod and tiller inside a sealed, printed PETG servo box (servo mount and upper trunk built in). Ø15 316 stock in two iglidur bushings, FKM lip seal at the top, bore packed with marine grease; printed blade | Stock X 150, blade 110 × 120. Servo box X 35–195, servo 75 mm aft of the stock ([3D](https://sebmh.github.io/tow-boogie-v2/servo-box.html)) |
-| Battery module | NANUK 925: pack, BMS, main fuse, 2 DC sockets, charge port. Lifts out | 475 × 376 × 178 (**measure**), X 515–990, slides 91 aft |
+| Battery module | NANUK 925: pack, BMS, main fuse, 2 DC sockets, charge port. Lifts out | 475 × 376 × 178 (**measure**), X 500–975, slides 76 aft |
 | VESC box | IP67 aluminium: 75200 Pro V2, BREmote RX, 12 V BEC | ≈180 × 115 × 75, X 150–330, starboard of the servo |
-| Fittings | 2 T-tracks + case brackets, recessed stern eyelet with inboard backing, 2 handles, potted inserts | Tracks X 395–995 at ±100. Eye X 0, Y 0, Z 14. Handles: bow across at X 1180, mid lengthwise at X 330 |
+| Fittings | 2 T-tracks + case brackets, recessed stern eyelet with inboard backing, 2 handles, potted inserts | Tracks X 385–985 at ±100. Eye X 0, Y 0, Z 14. Handles: bow across at X 1130, mid lengthwise at X 330 |
 
 Along the hull:
 
@@ -36,16 +36,17 @@ Along the hull:
 | 246–414 | Mid handle, lengthwise on the channel floor |
 | 350 | Prop (pod X 370–600) |
 | 508 | Mast in the 100 × 85 mast well (X 449–549); top ply X 398–618 |
-| 515–990 | NANUK case on the T-tracks (X 395–995) |
-| 1000 | Widest point, 580; rocker starts |
-| 1180 | Bow handle, across the deck |
+| 500–975 | NANUK case on the T-tracks (X 385–985) |
+| 1040 | Rocker starts, rising 165 over 210 |
+| 1060 | End of full-width deck, 600 |
+| 1130 | Bow handle, across the deck |
 
 ## Decision status
 
 | Firm | Strong direction | Open |
 | --- | --- | --- |
 | Single motor + single VESC | NANUK 925 battery case | Thickness 200 vs 150 (200 recommended) |
-| Flipsky 65161 pod, 75200 Pro V2 | ≈150 A+ design margin | Wall at the front of the channel (32 mm): move "bottom = deck" to X 750, or shorten the channel |
+| Flipsky 65161 pod, 75200 Pro V2 | ≈150 A+ design margin | Confirm stock, laminate and case tolerances |
 | 12S ≈50 Ah pro-built battery | 200 A-class single-pole connectors (Energy Pole or SurLok) | Cells, pack size, BMS, fuse, cable size |
 | Removable battery module | Dedicated charge connector | Connector family; bulkhead vs pigtail |
 | Battery and VESC in separate boxes | Passive cooling through the aluminium box | Pre-charge method |
@@ -74,7 +75,7 @@ The mast sits in a printed **cassette** that bolts into a lined **mast well** th
 
 ## Things the viewer flagged
 
-- The NANUK is 23 mm wider than the Storm, so the channel is 386 wide and the wall near X 1000 is only **32 mm**. Measure the case first.
+- The 386 mm channel leaves an estimated **84 mm** minimum wall at X 990. The 1270 × 620 mm blanks include trimming allowance and need more than a 600-wide sheet. Measure the case first.
 - The VESC box must sit **beside the servo**, not right behind the case. Its DC plugs need about 90 mm there, which would leave the case only 5 mm of slide.
 - Submerged, the case pulls up with ≈14.5 kgf. Use a quick release rated **≥100 kgf** for slamming and capsizes.
 - The NANUK handle is hidden by the channel wall. Add a **lift strap** on the lid.
@@ -87,7 +88,7 @@ The mast sits in a printed **cassette** that bolts into a lined **mast well** th
 3. **Foam**: cut 4 blanks; cut the channel through sheets 2–4 and the plate pocket under sheet 1 before gluing. Glue the stack, shape to the offsets table.
 4. **Plates and mast well**: bond in the bottom plate and the top ply. Cut the well 106 × 91 through both, and rout the 124 × 109 × 6 flange rebate in the top ply. Wrap a printed dummy cassette in packing tape, then bed a 3 mm epoxy + colloidal silica liner around it so the fit is exact. Pot the 6 M5 flange inserts, plus inserts for the T-tracks, handles, VESC box and servo.
 5. **Glass** the hull (2 × 200 g), fair it, then re-drill the inserts and the rudder trunk.
-6. **Fit**: T-tracks, case brackets, backed stern eyelet, handles, rudder trunk, stock and servo. Straight cassette on a 1 mm neoprene gasket (6 × M5), then the mast and pod. The eyelet is a packaging assumption, not a rated load detail. Check anchorage, sealing and line clearance. The simulator's flush-eye hard right exceeds its heel limit on both wings.
+6. **Fit**: T-tracks, case brackets, backed stern eyelet, handles, rudder trunk, stock and servo. Straight cassette on a 1 mm neoprene gasket (6 × M5), then the mast and pod. The eyelet is a packaging assumption, not a rated load detail. Check anchorage, sealing and line clearance. Simulated hard-right heel is sensitive to throttle.
 7. **Electrics**: VESC box (thermal pad, glands, RX antenna out), phase leads up the mast duct, DC leads and plugs. Battery module from the builder.
 8. **Test**: leak-test the VESC box and the module (submerge them), bench-run the motor, check the float and trim at rest against the viewer, then slide the case to tune.
 

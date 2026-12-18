@@ -1,5 +1,5 @@
 import { CASES, DEFAULTS, caseName } from './geom.js';
-import { loadParams } from './params.js';
+import { isStockHull, loadParams } from './params.js';
 import { createTank, cutThrottle, HZ, releaseTow, riderFall, resetTank, stepTank, TESTS } from './tank.js';
 import { DRIVE, V1_DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
 import { TankView } from './tank-view.js';
@@ -189,6 +189,7 @@ $('#test-hull').onclick = () => {
 };
 
 function configure() {
+  if (['candidate', 'draft'].includes($('#source').value)) $('#source').value = 'stock';
   const beater = $('#source').value === 'beater';
   const switching = !!p?.beater !== beater;
   const saved = studio.selected();
@@ -589,6 +590,12 @@ function fault(error, duringRun = false) {
 function reset() {
   $('#checkpoint').hidden = true;
   if (!p) return;
+  const source = $('#source');
+  if (source.value === 'stock' || source.value === 'draft') {
+    const stock = isStockHull(p) &&
+      Object.entries(installation()).every(([k, v]) => settings.handling[k] === v);
+    source.value = stock ? 'stock' : 'draft';
+  }
   recording = null;
   view.ghost = null;
   document.body.classList.toggle('lake', test === 'manual' && scene.value === 'lake');
@@ -1040,6 +1047,7 @@ try {
   });
   driveControls();
   experiment(test);
+  if (isStockHull(loadParams())) $('#source').value = 'stock';
   configure();
   if (test === 'manual' && tank) $('[data-camera=follow]').click();
   if (location.hash === '#studio') studio.open(true);

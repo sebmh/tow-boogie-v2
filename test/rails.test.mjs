@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, clipBelow, polyArea, section } from '../src/geom.js';
+import { V2_1300 } from '../src/params.js';
 import { BEATER } from '../src/beater.js';
 import { createTank, resetTank, stepTank, releaseTow, riderFall, cutThrottle } from '../src/tank.js';
 import { boxLimit, heeledImmersion, orientation, rightingPoint, surfaceLoads } from '../src/rails.js';
@@ -88,7 +89,7 @@ test('shaft torque reverses independently of the thrust lever and vanishes witho
 });
 
 test('fixed-trim cross curves refloat each angle; optional dry case is counted once and changes righting', () => {
-  for (const p of [BEATER, { ...DEFAULTS, vescY: 0 }]) {
+  for (const p of [BEATER, { ...V2_1300, vescY: 0 }, { ...DEFAULTS, vescY: 0 }]) {
     const hull = createTank(p, 'handling', centred);
     const sealed = createTank(p, 'handling', { ...centred, sealedBox: true });
     const at = (tank, roll) => rightingPoint(tank, roll);
@@ -100,13 +101,14 @@ test('fixed-trim cross curves refloat each angle; optional dry case is counted o
     const sunk = { pitch: 0, roll: 1, z: -1 };
     const extra = heeledImmersion(sealed, sunk, null).volume - heeledImmersion(hull, sunk, null).volume;
     close(extra, p.boxL * p.boxH * p.boxW * 1e-9);
-    assert.ok(at(sealed, 1.1).moment < r.moment);
+    // At 1.1 rad the broader stern still carries most of the load. Compare nearer beam ends.
+    assert.ok(at(sealed, 1.5).moment < at(hull, 1.5).moment);
     assert.ok(Math.abs(at(hull, 1.5).moment) < Math.abs(r.moment));
   }
 });
 
 test('high heel may recover without inversion, while outward buoyancy, ventilation and beam ends are separate', () => {
-  const t = until(createTank({ ...DEFAULTS, towBar: 180 }, 'handling', wideCarve(1, 75)), 17);
+  const t = until(createTank({ ...V2_1300, towBar: 180 }, 'handling', wideCarve(1, 75)), 17);
   assert.ok(t.state.roll < -35 * Math.PI / 180 && t.forces.moments.hydro > 0);
   const e = t.handling.events;
   assert.ok(e.vent < e.large && e.disk == null && e.righted == null);
@@ -169,7 +171,7 @@ test('bent tip and fixed wedge require local immersion and flow, with distinct p
 test('wedge must bond outboard of the cutout and hardware with room at the rail', () => {
   const mount = (settings, hull = {}) => createTank({ ...DEFAULTS, ...hull }, 'handling', { wedge: true, ...settings });
   assert.throws(() => mount({ wedgeY: 210 }), /channel/);
-  assert.throws(() => mount({ wedgeY: 230 }), /starboard edge/);
+  assert.throws(() => mount({ wedgeY: 280 }), /starboard edge/);
   assert.throws(() => mount({}, { plateW: 410 }), /hardware/);
   assert.throws(() => mount({ wedgeDeg: -2 }), /angle/);
 });

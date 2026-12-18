@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS } from '../src/geom.js';
+import { V2_1300 } from '../src/params.js';
 import { BEATER } from '../src/beater.js';
 import { assess, candidate, dimensions, families, pairedHull } from '../src/optimization-space.js';
 import { commands, probes, runTrial, suite } from '../src/optimization-trials.js';
@@ -26,8 +27,8 @@ test('V2 search limits are inclusive and never resize an oversized draft or the 
 test('installation is isolated, lateral fit uses the channel and dependent parts follow geometry', () => {
   assert.throws(() => dimensions('hull', { L: [1195, 1200] }), /Length/);
   const genes = Object.fromEntries(dimensions('hull').map(({ key }) => [key, DEFAULTS[key]]));
-  assert.match(assess(candidate(DEFAULTS, genes)).issue, /wall/);
-  Object.assign(genes, { sternWidth: 565, bottomFull: 4 });
+  assert.match(assess(candidate(DEFAULTS, { ...genes, bottomFull: 2 })).issue, /wall/);
+  Object.assign(genes, { widest: 580, sternWidth: 565 });
   const hull = candidate(DEFAULTS, { ...genes, widest: 600 });
   assert.ok(!assess(hull).issue && assess(hull).moment > assess(candidate(DEFAULTS, genes)).moment);
   assert.deepEqual(hull.correction, { podYaw: 0, v2BoxY: 0 });
@@ -43,7 +44,7 @@ test('installation is isolated, lateral fit uses the channel and dependent parts
   assert.match(check({ v2BoxY: 4 }), /Box outside/);
   assert.match(check({ thickness: 180, rockerH: 190 }), /rocker/);
   assert.match(check({ sternWidth: 410, wedgeSpan: 40, wedgeRun: 80, wedgeDeg: 3 }), /channel/);
-  assert.match(check({ boxFront: 1000 }), /front clearance/);
+  assert.match(check({ boxFront: 990 }), /front clearance/);
   assert.match(check({ propX: 200 }), /Drive/);
   assert.match(check({ topPlateW: 100 }), /reinforcement/);
 });
@@ -77,18 +78,18 @@ test('Pareto sorting separates strict dominance, opposing objectives, failures a
 });
 
 test('seeded generations are repeatable and confirmation reuses exactly three matched probes', () => {
-  const base = { p: { ...DEFAULTS } };
+  const base = { p: { ...V2_1300 } };
   const task = { family: 'hull', seed: 647, samples: 48, generations: 2, population: 2, finalists: 2, twins: true,
     bounds: { L: [1260, 1300], widest: [580, 600], sternWidth: [555, 580], bottomFull: [3.5, 4],
       thickness: [180, 200], deckDrop: [0, 15], rockerH: [90, 140], rockerFromBow: [150, 240], boxFront: [900, 980] } };
   const result = optimize(base, task);
   const { designs, counts, generationsLog } = result;
-  assert.deepEqual(base.p, DEFAULTS);
+  assert.deepEqual(base.p, V2_1300);
   assert.equal(counts.generated, 96);
   assert.equal(counts.feasible + result.rejected.reduce((sum, r) => sum + r.count, 0), counts.generated);
   assert.equal(counts.probed, 4);
-  assert.equal(counts.full, 7);
-  assert.equal(counts.trials, 7 * 18 + 2 * 3);
+  assert.equal(counts.full, 8);
+  assert.equal(counts.trials, 8 * 18 + 2 * 3);
   assert.ok([...designs, ...result.screenedOut].every(d => d.p.beater || (d.p.L <= 1300 && d.p.widest <= 600)));
   assert.ok(result.rejected.every(r => r.genes.L <= 1300));
   assert.ok(generationsLog[1].parents.some(label => label.startsWith('G2.')));
@@ -101,11 +102,14 @@ test('seeded generations are repeatable and confirmation reuses exactly three ma
   assert.ok(!bare.summary.reserve && bare.transport < stock.transport);
   assert.equal(bare.transport, bare.footprint);
   assert.equal(bare.carry, bare.mass - bare.p.mBattery);
-  assert.equal(stock.summary.passed, 16);
-  assert.deepEqual(stock.runs.filter(r => r.reason).map(r => r.key), ['code:right', 'axis:right']);
-  assert.equal(stock.summary.whKm, undefined);
+  const previous = designs.find(d => d.label === 'Draft V2');
+  assert.equal(previous.summary.passed, 16);
+  assert.deepEqual(previous.runs.filter(r => r.reason).map(r => r.key), ['code:right', 'axis:right']);
+  assert.equal(previous.summary.whKm, undefined);
+  assert.equal(stock.summary.passed, 18);
+  assert.ok(stock.summary.reserve && stock.summary.heel < 10);
   assert.equal(d.summary.passed, 18);
-  assert.ok(d.summary.heel < stock.summary.heel && d.summary.drift > 0);
+  assert.ok(d.summary.heel < previous.summary.heel && d.summary.drift > 0);
   assert.ok(d.runs.filter(r => r.halfTurn).every(r => Math.abs(r.sweep) >= 180));
   assert.equal(d.runs.filter(r => r.whKm != null).length, 2);
   assert.equal(designs.find(d => d.p.beater).summary.whKm, undefined);

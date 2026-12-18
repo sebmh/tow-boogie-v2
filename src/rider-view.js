@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FOOT_OFFSET } from './rider-board.js';
+import { faceGeometry, faceRing, opening } from './rider-face.js';
 
 const V = THREE.Vector3, up = new V(0, 0, 1);
 const neoprene = 0x151619, skin = 0xc7825b;
@@ -55,24 +56,12 @@ function hood(head, cloth) {
   // Sections run from the nape toward the face, turning inward at the hood opening.
   const sections = [
     [-109, 0, 0, 17], [-98, 41, 55, 15], [-70, 70, 89, 10], [-26, 86, 108, 5],
-    [16, 85, 111, -3], [46, 77, 103, -10], [65, 69, 93, -15], [67, 64, 86, -15],
-    [62, 61, 82, -15], [80, 54, 74, -16], [92, 38, 60, -18], [98, 0, 0, -18],
+    [16, 85, 111, -3], [46, 77, 103, -10], [65, 69, 97, -11], [67, 65, 92, -11],
   ];
-  const rows = sections.map(([x, width, height, z]) => Array.from({ length: 32 }, (_, j) => {
-    const a = Math.PI * j / 16, jaw = Math.min(0, Math.sin(a));
-    return [x, width * Math.cos(a) * (1 + .24 * jaw), z + height * Math.sin(a)];
-  }));
-  head.add(new THREE.Mesh(skinGeometry(rows, i => i <= 8 ? neoprene : skin), cloth));
-  const features = 0x34211e;
-  for (const side of [-1, 1]) {
-    form(head, cloth, [[-5, 0, 0], [0, 5, 8, features], [5, 0, 0, features]])
-      .position.set(93, side * 28, 1);
-    const brow = form(head, cloth, [[-3, 0, 0], [0, 4, 16, features], [4, 0, 0, features]]);
-    brow.position.set(91, side * 29, 15);
-    brow.rotation.z = side * .32;
-  }
-  form(head, cloth, [[-33, 0, 0], [-25, 16, 12, skin], [9, 0, 0, skin]]).position.x = 96;
-  form(head, cloth, [[-3, 0, 0], [0, 4, 20, 0x713f33], [3, 0, 0, 0x713f33]]).position.set(95, 0, -49);
+  const rows = sections.map(section => faceRing(...section));
+  rows.push(opening);
+  head.add(new THREE.Mesh(skinGeometry(rows, () => neoprene), cloth));
+  head.add(new THREE.Mesh(faceGeometry(), cloth));
 }
 
 function limbs(body, side, cloth, hard) {

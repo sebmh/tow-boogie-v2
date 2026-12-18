@@ -61,7 +61,7 @@ export function probes(tow) {
   return checks;
 }
 
-function fitIssue(p, model) {
+export function fitIssue(p, model) {
   if (p.widest < p.sternWidth || p.rockerH > p.thickness - 10) return 'Check stern width or capped rocker.';
   if (model.mast.span <= 0 || p.shaftDepth <= p.propD / 2) return 'Insufficient pod or prop clearance.';
   if (p.beater) {

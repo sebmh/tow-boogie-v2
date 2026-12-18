@@ -42,6 +42,33 @@
       <div id="settings"></div>
     </section>
     <section id="handling-setup" hidden>
+      <h2>Roll &amp; rails</h2>
+      <button id="compare-rails" aria-haspopup="dialog">Compare roll cases</button>
+      <button id="compare-launch" aria-haspopup="dialog">Compare dip &amp; battery</button>
+      <details id="dip-setup">
+        <summary>Throttle after standing</summary>
+        <label><input id="dip" type="checkbox"> Dip, hold and reapply</label>
+        <div id="dip-controls"></div>
+        <p>Triggered only by standing after a prone start. A dip cannot raise the ramp command. Comparison shifts the box forward and aft from its current position.</p>
+        <div id="shift-control"></div>
+      </details>
+      <p>Looking forward from the stern: + heel lifts starboard, − lowers it. A wet rail is not a capsize.</p>
+      <details id="rail-setup">
+        <summary>Torque, box &amp; trim surfaces</summary>
+        <label for="shaft-sign">Shaft reaction on craft</label>
+        <select id="shaft-sign">
+          <option value="-1">− Starboard down (assumed)</option>
+          <option value="1">+ Starboard up</option>
+          <option value="0">Off · comparison only</option>
+        </select>
+        <div id="pod-direction"></div>
+        <p>Positive directs force on the craft to starboard and the jet to port. Change depth, position and vertical tilt under Propeller &amp; installation.</p>
+        <div id="offset-control"></div>
+        <p id="offset-note"></p>
+        <label><input id="surface-on" type="checkbox"> <span id="surface-name"></span></label>
+        <div id="surface-controls"></div>
+        <p>Surface dimensions, incidence and lift are estimates. Positive incidence raises the trailing surface's load upward in level forward flow.</p>
+      </details>
       <h2>Manoeuvre</h2>
       <div class="row" id="checkpoints">
         <button id="turn-point">Mid-turn</button>
@@ -49,11 +76,17 @@
       </div>
       <label for="crew">Load</label>
       <select id="crew"><option value="tow">Tow rider</option><option value="empty">Empty craft</option></select>
+      <div id="rider-cases">
+        <p>Rider only · zero helm and centred eye. Jump to mid-turn in the ground frame.</p>
+        <div class="row">
+          <button data-rider="-15">Left</button><button data-rider="0">Straight</button><button data-rider="15">Right</button>
+        </div>
+      </div>
       <p id="no-rudder" hidden>V1 has no rudder. Try rider turns or a crosswind.</p>
       <div id="steer"></div>
       <div id="carve"></div>
       <details><summary>Timing &amp; initial heel</summary><div id="timing"></div>
-        <p>Helm and rider turn ramp in and out over 0.75 s each. Positive turns go right. Rider angle is relative to the line.</p>
+        <p>Commands ramp over 0.75 s. Positive helm steers right. Positive rider angle aims right of the line, pulling the stern right and tending to turn the bow left.</p>
       </details>
       <details id="rudder-setup"><summary>Rudder geometry</summary><div id="rudder"></div>
         <p>Check stock and prop clearances in the hull viewer.</p>
@@ -139,17 +172,28 @@
     <div id="stage">
       <div id="scene" role="img" aria-label="Tracking view of the test hull. Drag to orbit or scroll to zoom."></div>
       <svg id="overlay" aria-hidden="true"></svg>
+      <div id="rail-marks" hidden aria-hidden="true">
+        <svg>
+          <path id="stern-water" fill="#208fb24a" stroke="#65e9fa"/>
+          <g id="port-mark"><path/><circle r="4"/><text text-anchor="end"/></g>
+          <g id="starboard-mark"><path/><circle r="4"/><text/></g>
+        </svg>
+      </div>
       <div id="course" hidden>
-        <span>Ground track</span>
+        <span>Ground · X →</span>
         <svg viewBox="0 0 154 80" role="img" aria-label="Ground track from rest. Mint: tow craft. Amber: rider. Initial travel is to the right.">
           <path id="board-path" stroke="#ffba77"/><path id="craft-path" stroke="#57edc5"/>
           <circle id="start-dot" r="2" fill="#9eb7c7"/><circle id="end-dot" r="3" fill="#57edc5"/>
+          <path id="bow-arrow" d="M-4 -4L5 0L-4 4Z" fill="#57edc5" stroke="#071725"/>
+          <circle id="rider-dot" r="3" fill="#ffba77"/>
         </svg>
       </div>
       <div class="tools">
         <div class="status"><span id="state" role="status">Ready</span><span class="context">Calm water · Empty craft</span></div>
         <div class="controls">
           <button data-camera="orbit" aria-pressed="true">3D</button><button data-camera="side" aria-pressed="false">Side</button>
+          <button data-camera="stern" hidden aria-pressed="false">Stern</button>
+          <button data-camera="top" hidden aria-pressed="false">Top</button>
           <button id="forces" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M9 5h10v10"/><circle cx="5" cy="19" r="2"/></svg>Forces</button>
         </div>
       </div>
@@ -159,6 +203,7 @@
         <button id="release">Release line</button>
       </div>
       <div class="readout"><span id="live"></span><span id="distance"></span></div>
+      <div id="direction" hidden></div>
     </div>
     <div id="transport">
       <button id="play"><svg viewBox="0 0 24 24"><path id="symbol" d="M6 3v18l14-9z"/></svg><span>Run</span></button>
@@ -169,6 +214,24 @@
     </div>
     <section id="telemetry">
       <p id="checkpoint" hidden></p>
+      <div id="rail-data" hidden>
+        <div class="row">
+          <h2>Stern freeboard</h2>
+          <span id="rail-state"></span>
+          <button id="show-moments" class="link" aria-haspopup="dialog">Moment breakdown →</button>
+        </div>
+        <div id="rail-strip">
+          <div>List → heel (+ lifts starboard)<strong id="list-heel"></strong></div>
+          <div>Port · now / min / first wet<strong id="port-height"></strong></div>
+          <div>Starboard · now / min / first wet<strong id="starboard-height"></strong></div>
+          <div>Shaft / net roll torque<strong id="shaft-roll"></strong></div>
+          <div>Bow deck · now / min / wet<strong id="bow-deck"></strong></div>
+          <div>Keel depth at 90% · reserve<strong id="bow-volume"></strong></div>
+          <div>Line angle · stern lift / pitch<strong id="stern-lift"></strong></div>
+          <div>Command · thrust / pitch<strong id="command"></strong></div>
+        </div>
+        <p id="bow-status"></p>
+      </div>
       <div class="row"><h2>Telemetry</h2><span id="phase"></span><button class="link" id="results" hidden>Resistance table →</button><button class="link" id="report" hidden>Drive data &amp; comparison →</button></div>
       <div id="metrics"></div>
       <div id="handling-strip" hidden>
@@ -180,6 +243,10 @@
         <div>DC power · thrust<strong id="use"></strong></div>
         <div>Line · lateral pull<strong id="side-pull"></strong></div>
         <div>Board clearance<strong id="air-gap"></strong></div>
+        <div>Rider Y · + starboard<strong id="rider-offset"></strong></div>
+        <div>Line yaw · + right<strong id="line-yaw"></strong></div>
+        <div>Mast / fins or flap Y<strong id="side-loads"></strong></div>
+        <div>Bow Δ in turn window<strong id="turn-delta"></strong></div>
       </div>
       <div id="tow-strip" hidden>
         <div>Rider speed<strong id="rider-speed"></strong></div>
@@ -201,6 +268,29 @@
     </section>
   </article>
 </main>
+<dialog id="rail-report" aria-labelledby="rail-title">
+  <form method="dialog"><button aria-label="Close roll comparison">×</button></form>
+  <h2 id="rail-title">Roll &amp; stern immersion</h2>
+  <p id="rail-scenario"></p>
+  <p id="rail-help"></p>
+  <div class="rail-scroll" tabindex="0" role="region" aria-label="Roll cases">
+    <table>
+      <thead><tr id="roll-head"><th>Case</th><th>Ramp<br>s</th><th>Heel range<br>°</th><th>Port min<br>mm</th><th>Stbd min<br>mm</th><th>First wet<br>P / S · s</th><th>11–17 s<br>Stbd min · mm</th><th>11–17 s<br>Yaw Δ · °</th><th>End</th></tr>
+        <tr id="dip-head"><th>Profile</th><th>Box X<br>mm</th><th>After stand<br>Bow min · mm</th><th>Trim / heel<br>°</th><th>Thrust / line<br>N</th><th>Reapply<br>Bow · mm</th><th>Plough / wet<br>first · s</th><th>Stbd min<br>mm</th><th>End</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="rail-status" role="status"></p>
+  <p class="caution">Unvalidated. Negative freeboard means local deck contact, not capsize. After bow deck contact the model cannot resolve a dive or recovery. Stopped rows show partial runs only.</p>
+</dialog>
+<dialog id="moment-report" aria-labelledby="moment-title">
+  <form method="dialog"><button aria-label="Close moment breakdown">×</button></form>
+  <h2 id="moment-title">Roll moments about the CG</h2>
+  <p id="moment-time"></p>
+  <p>Positive lifts starboard. Negative lowers it. Estimates in N·m.</p>
+  <table><tbody></tbody></table>
+  <p id="yaw-account"></p>
+</dialog>
 <dialog id="screening" aria-labelledby="screen-title">
   <form method="dialog"><button aria-label="Close design sweep">×</button></form>
   <h2 id="screen-title">Design sweep</h2>
@@ -330,7 +420,9 @@
   <p>The first four tests run straight on calm water. Handling adds steering, lateral motion and sea conditions, with or without a rider. Check component clearances in the hull viewer.</p>
   <h3>Handling &amp; waves</h3>
   <p>The camera follows heading. The inset shows ground tracks at equal scale: mint for the craft, amber for the rider. Ground speed includes current. Water speed and radius exclude it. The comparison uses the distance and net course change during the steady command, excluding its ramps.</p>
-  <p>Roll stability, lateral forces, rudder lift in the prop jet, wind loads and rider steering are provisional. One deep-water wave drives the surface, immersion and motion. The trailing wake is cosmetic. This small-angle model cannot assess capsize or breaking waves.</p>
+  <p>Handling solves static list and clips heeled hull sections to the water. Positive roll lifts starboard. The assumed shaft reaction lowers it. Surface lift, cross-flow, damping and rider control are provisional. One wave drives the water and motion. Wake is cosmetic. Heel of 35° or yaw rate of 5 rad/s stops the model, not a prediction of capsize.</p>
+  <p>Top and the ground track keep initial forward to the right, initial starboard down. Top shows the craft axis in mint and rider offset in amber. Other views follow heading. A rider to starboard can pull the stern right and turn the bow left while the craft still travels right.</p>
+  <p>Bow clearance is the lowest outer deck edge over the forward fifth. Reserve is remaining unsubmerged hull volume there. Plough risk flags nose-down travel above 1 m/s with the 90% keel wet. Deck contact is separate. The model omits water over the deck, breaking waves and submerged recovery. Positive line angle means hands above eye, not necessarily tension.</p>
   <h3>Tow &amp; foil</h3>
   <p>The line pulls only when stretched. The rider shifts fore and aft to correct board pitch and steer toward the requested height. Clearance measures the lowest point of the board. Flight requires a clear board and at least 80% of weight supported by the foils with the front wing immersed and unstalled; sustained means two continuous seconds.</p>
   <p>The default prone rider shares flotation with the board. The pop-up waits for time, speed, tension and support, then changes reach, height, load distribution and resistance. Release or loss of speed or support during the rise returns the rider toward prone. The timing and generic board are assumptions. Crouched starts retain the earlier setup.</p>

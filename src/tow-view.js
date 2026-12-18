@@ -100,6 +100,7 @@ export function towView(viewer, tow) {
   offset.frustumCulled = false;
   offset.visible = !!cfg.eyeOffset;
   return {
+    group,
     pose(tow, frame) {
       const { loads: { origin }, state, rope } = tow;
       frame.pose(board, state, origin);

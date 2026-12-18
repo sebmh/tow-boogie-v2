@@ -66,14 +66,41 @@ details[open] { padding-bottom: 16px; }
 #tow-tools { position: absolute; top: 60px; right: 22px; font-size: 12px; }
 #tow-tools > * { padding: 6px 10px; }
 #release { color: #ffca8d; }
-#tow-strip, #handling-strip { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; }
-#tow-strip strong, #handling-strip strong { display: block; font: 12px/1.7 var(--mono); color: #deedf7; }
+#tow-strip, #handling-strip, #rail-strip { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+#tow-strip strong, #handling-strip strong, #rail-strip strong { display: block; font: 12px/1.7 var(--mono); color: #deedf7; }
 #handling-setup p { margin: 0 0 8px; }
+#handling-setup #rail-setup { margin-bottom: 12px; }
+#handling-setup #rail-setup p { margin-top: 8px; }
+#handling-setup input[type=checkbox] { accent-color: var(--mint); }
+#compare-rails, #compare-launch { width: 100%; justify-content: center; color: var(--mint); margin-bottom: 10px; }
+#bow-status { margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+#bow-status.warn { color: #ffba77; }
+#rail-marks, #rail-marks svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#rail-marks svg { stroke-width: 1.5; fill: currentColor; color: var(--mint); }
+#rail-marks text { font: 600 12px var(--mono); paint-order: stroke; stroke: var(--bg); stroke-width: 4; }
+#rail-marks .wet, #rail-state, #rail-strip .wet, #rail-report .caution { color: #ffba77; }
+#rail-data .row { flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; }
+#show-moments { margin-left: auto; }
+#rail-report { width: min(96vw, 1050px); font-size: 13px; padding: 18px; }
+.rail-scroll { overflow: auto; max-height: 57dvh; }
+#rail-report table { white-space: nowrap; border-spacing: 0; font-size: 12px; }
+#rail-report th { position: sticky; top: 0; background: var(--bg); }
+#rail-report :is(th,td):first-child, #moment-report td:first-child { text-align: left; font-family: system-ui, sans-serif; }
+#rail-report tbody button { font: inherit; color: var(--mint); padding: 3px 6px; }
+#rail-report tbody tr:hover { background: #192d3c; }
+#rail-report tr.group td { border-top: 2px solid #53738b; }
+#rail-report td:last-child { color: var(--muted); }
+#rail-report td.stopped { color: #ffba77; white-space: normal; max-width: 190px; }
+#moment-report tr:last-child { color: var(--mint); font-weight: bold; }
 #steer, #carve { margin-bottom: 16px; }
 #checkpoints { margin-bottom: 14px; }
 #checkpoints button { flex: 1; justify-content: center; padding: 7px 4px; font-size: 12px; }
 #course { position: absolute; left: 22px; top: 60px; width: min(16%, 142px); padding: 5px 8px; color: #b0c5d4; font: 11px var(--mono); background: #071725c9; border: 1px solid #234054; border-radius: 7px; pointer-events: none; }
 #course svg { width: 100%; height: auto; display: block; fill: none; stroke-width: 1.7; }
+#direction { position: absolute; left: 22px; bottom: 56px; font: 12px var(--mono); padding: 5px 8px; color: var(--mint); background: #071725e6; border-radius: 5px; white-space: nowrap; pointer-events: none; }
+#rider-cases { margin: 12px 0; }
+#rider-cases button { flex: 1; justify-content: center; }
+#rail-marks g path { stroke: currentColor; fill: none; }
 #spec { color: #c9e0ed; font: 11px/1.7 var(--mono); white-space: pre-line; margin-bottom: 10px; }
 #reference { margin-bottom: 12px; }
 #presets button { flex: 1; justify-content: center; padding: 7px 4px; font-size: 12px; }
@@ -216,7 +243,7 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
   #screen-results .probe-list div { max-width: 78vw; white-space: normal; margin-top: 8px; }
 }
 @media (max-width: 1200px) {
-  #tow-strip, #handling-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #tow-strip, #handling-strip, #rail-strip { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #drive-strip { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 6px; }
   #drive-strip div:nth-child(odd) { padding-left: 0; }
 }
@@ -247,6 +274,10 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
   #telemetry { padding: 12px; }
 }
 @media (max-width: 560px) {
+  #direction { left: 12px; font-size: 11px; }
+  .controls button { padding-inline: 5px; }
+  #forces svg { display: none; }
+  #rail-marks text { font-size: 10px; }
   .logo, #notes svg, #phase { display: none; }
   header { height: auto; min-height: 54px; flex-wrap: wrap; gap: 4px; padding: 6px 8px; }
   #notes, #recordings, #designs, .back { font-size: 11px; padding: 4px; }

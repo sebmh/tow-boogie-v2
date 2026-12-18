@@ -12,11 +12,16 @@ function advance(tank, seconds) {
   return { ...tank.state, ...tank.forces };
 }
 
-test('without disturbances handling reproduces both straight-line powered experiments on V1 and V2', () => {
-  for (const p of [DEFAULTS, BEATER]) for (const withRider of [false, true]) {
+// Isolate the former symmetric control: centred equipment, no shaft
+// reaction, no V1 fins. Actual handling defaults are no longer symmetric.
+const centred = { ...DEFAULTS, vescY: 0 };
+const symmetric = { v1BoxY: 0, fins: false, shaftSign: 0 };
+
+test('symmetric handling control reproduces both straight-line powered experiments on V1 and V2', () => {
+  for (const p of [centred, BEATER]) for (const withRider of [false, true]) {
     const options = { throttle: 75, ramp: 6 };
     const straight = createTank(p, withRider ? 'tow' : 'acceleration', options);
-    const t = createTank(p, 'handling', { ...options, withRider, helm: 0 });
+    const t = createTank(p, 'handling', { ...options, ...symmetric, withRider, helm: 0 });
     for (let i = 0; i < straight.settings.duration; i++) {
       advance(straight, 1);
       advance(t, 1);
@@ -34,7 +39,7 @@ test('without disturbances handling reproduces both straight-line powered experi
 
 test('mirrored helm turns mirror the track; held water radius shrinks with more helm', () => {
   const turn = helm => {
-    const t = createTank(DEFAULTS, 'handling', { helm });
+    const t = createTank(centred, 'handling', { ...symmetric, helm });
     advance(t, 20);
     return t;
   };
@@ -49,7 +54,7 @@ test('mirrored helm turns mirror the track; held water radius shrinks with more 
 });
 
 test('wet blade and prop jet matter at launch; V1 has no blade and a dry blade has no authority', () => {
-  const start = p => createTank(p, 'handling', { withRider: false, turnStart: 0, turnDuration: 8 });
+  const start = p => createTank(p, 'handling', { ...symmetric, helm: 5, withRider: false, turnStart: 0, turnDuration: 8 });
   const t = start(DEFAULTS), shallow = start({ ...DEFAULTS, rudderDepth: 60 }), v1 = start(BEATER);
   const jet = advance(t, 0.5), clear = advance(shallow, 0.5);
   assert.ok(jet.wash > 0 && clear.wash === 0 && jet.speed < 0.1);
@@ -81,8 +86,8 @@ test('a rider carve transfers lateral tension; an offset eye also turns the craf
 });
 
 test('uniform co-moving air and current translate the track, not water-relative propulsion', () => {
-  const base = createTank(DEFAULTS, 'handling', { helm: 0, withRider: false });
-  const t = createTank(DEFAULTS, 'handling', { helm: 0, withRider: false,
+  const base = createTank(centred, 'handling', { ...symmetric, helm: 0, withRider: false });
+  const t = createTank(centred, 'handling', { ...symmetric, helm: 0, withRider: false,
     currentSpeed: 1, currentDir: 0, windSpeed: 1, windDir: 0 });
   const a = advance(base, 12), b = advance(t, 12);
   assert.ok(Math.abs(b.x - a.x - 12) < 1e-8);
@@ -98,16 +103,16 @@ test('waves share phase in moving frames, excite roll and pitch by direction and
   const a = waveFrame(sea, 0, 0, 3);
   const b = waveFrame(sea, 2, 1 + sea.cy * 2.5, 5.5, Math.PI / 2);
   assert.ok(Math.abs(elevation(a, 2, 2) - elevation(b, 1)) < 1e-9);
-  const options = { helm: 0, waveHeight: 100, waveDir: 90 };
-  const beam = createTank(DEFAULTS, 'handling', options);
-  const head = createTank(DEFAULTS, 'handling', { ...options, waveDir: 180 });
+  const options = { ...symmetric, helm: 0, waveHeight: 100, waveDir: 90 };
+  const beam = createTank(centred, 'handling', options);
+  const head = createTank(centred, 'handling', { ...options, waveDir: 180 });
   const end = advance(beam, 12);
   advance(head, 12);
   assert.ok(beam.handling.peakRoll > 0.02 && head.handling.peakRoll < 1e-8);
   assert.ok(head.handling.peakPitch > beam.handling.peakPitch * 1.3);
   resetTank(beam, 'handling', options);
   assert.deepEqual(advance(beam, 12), end);
-  const heel = createTank(DEFAULTS, 'handling', { helm: 0, heel: 10, throttle: 0 });
+  const heel = createTank(centred, 'handling', { ...symmetric, helm: 0, heel: 10, throttle: 0 });
   assert.ok(Math.abs(advance(heel, 4).roll) < 0.001);
 });
 

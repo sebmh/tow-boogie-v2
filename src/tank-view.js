@@ -3,19 +3,18 @@ import { Viewer } from './viewer.js';
 import { towView } from './tow-view.js';
 import { elevation, waveFrame } from './handling.js';
 
-// Run the camera in a heading-aligned frame so a turn never puts the rider
-// behind the craft on screen. The grid and the course plot stay earth-fixed.
-function trackingFrame(tank, focus) {
+// Top tracks the pair without rotating the world. Other cameras follow heading.
+function trackingFrame(tank, focus, top) {
   const a = tank.state, b = tank.tow?.state;
   const mix = !b || focus === 'craft' ? 0 : focus === 'pair' ? 0.5 : 1;
   const x = a.x + mix * ((b?.x ?? a.x) - a.x), y = (a.y ?? 0) + mix * ((b?.y ?? 0) - (a.y ?? 0));
-  const heading = (focus === 'rider' && b ? b.heading : a.heading) ?? 0;
+  const heading = top ? 0 : (focus === 'rider' && b ? b.heading : a.heading) ?? 0;
   const c = Math.cos(heading), s = Math.sin(heading);
   function local(point) {
     const dx = point.x - x, dy = (point.y ?? 0) - y;
     return { x: dx * c + dy * s, y: dy * c - dx * s };
   }
-  function pose(group, body, origin, cgX = 0, cgZ = 0) {
+  function pose(group, body, origin, cgX = 0, cgZ = 0, cgY = 0) {
     const at = local(origin), cp = Math.cos(body.pitch), sp = Math.sin(body.pitch);
     const yaw = (body.heading ?? 0) - heading;
     const matrix = group.matrix;
@@ -23,7 +22,7 @@ function trackingFrame(tank, focus) {
     matrix.multiply(new THREE.Matrix4().makeRotationX(body.roll ?? 0));
     matrix.premultiply(new THREE.Matrix4().makeRotationY(-yaw));
     matrix.setPosition(at.x * 1000, origin.z * 1000, at.y * 1000);
-    matrix.multiply(new THREE.Matrix4().makeTranslation(-cgX * 1000, 0, -cgZ * 1000));
+    matrix.multiply(new THREE.Matrix4().makeTranslation(-cgX * 1000, -cgY * 1000, -cgZ * 1000));
     group.matrixWorldNeedsUpdate = true;
   }
   return { x, y, c, s, local, pose, wave: waveFrame(tank.handling?.sea, x, y, a.time, heading) };
@@ -151,12 +150,26 @@ function vector(svg, name, colour, labelBelow = false) {
 export class TankView {
   constructor(el, overlay) {
     const v = this.viewer = new Viewer(el);
+    this.surfaces = new THREE.Group();
+    v.root.add(this.surfaces);
+    this.surfaceMaterial = new THREE.MeshStandardMaterial({ color: '#63def4' });
     Object.assign(v.vis, { jet: false, rope: false, water: false, labels: false, edges: false });
     v.scene.remove(v.grid);
     v.scene.background.set('#091623');
     v.scene.add(this.water = waterSurface());
     this.wake = wakeSurface();
     v.scene.add(this.wake.mesh);
+    const axis = v.line(v.scene, [[0, 0, 0], [0, 0, 0]], '#57edc5');
+    const offset = v.line(v.scene, [[0, 0, 0], [0, 0, 0]], '#ffba77');
+    this.guides = [axis, offset];
+    for (const guide of this.guides) {
+      guide.visible = false;
+      guide.frustumCulled = false;
+      guide.renderOrder = 2;
+      guide.material.depthTest = false;
+      guide.material.transparent = true;
+      guide.material.opacity = 0.85;
+    }
     v.scene.add(new THREE.HemisphereLight(0xdff5ff, 0xa3d9ff, 1));
     v.controls.enablePan = false;
     v.controls.minDistance = 900;
@@ -196,6 +209,20 @@ export class TankView {
     const reframe = this.reframe || !!this.rider !== !!this.tank.tow || this.focus !== focus;
     this.rider?.dispose();
     this.rider = this.tank.tow ? towView(this.viewer, this.tank.tow) : null;
+    const { handling, settings } = this.tank, groups = this.viewer.groups;
+    groups.box.position.y = handling?.boxY ?? 0;
+    const pod = groups.pod.children[0];
+    pod.rotation.order = 'ZYX';
+    pod.rotation.z = (settings.podYaw ?? 0) * Math.PI / 180;
+    for (const child of this.surfaces.children) child.geometry.dispose();
+    this.surfaces.clear();
+    for (const { x, y, z, angle, chord, span, vertical } of handling?.surfaces ?? []) {
+      const rect = new THREE.BoxGeometry(chord, vertical ? 6 : span, vertical ? span : 5);
+      const mesh = new THREE.Mesh(rect, this.surfaceMaterial);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = -angle;
+      this.surfaces.add(mesh);
+    }
     this.focus = focus;
     this.track = [];
     this.pose();
@@ -208,13 +235,21 @@ export class TankView {
     this.mode = mode;
     const v = this.viewer, { p } = this.tank;
     v.el.classList.toggle('side', mode === 'side' && !this.tank.handling?.sea.amplitude);
-    const tow = this.tank.tow, wide = tow && this.focus === 'pair', rider = tow && this.focus === 'rider';
+    const stern = mode === 'stern';
+    const tow = this.tank.tow, wide = !stern && tow && this.focus === 'pair', rider = !stern && tow && this.focus === 'rider';
     const width = wide ? tow.cfg.ropeLen + 3700 : rider ? tow.cfg.boardLength + 700 : p.L + (p.towBar ?? 0) + 100;
     const target = wide || rider ? new THREE.Vector3(0, 600, 0) : new THREE.Vector3(-80, 40, 0);
     const height = wide || rider ? 3200 : 850;
     v.controls.maxDistance = wide ? 44000 : 10000;
     v.bounds.setFromCenterAndSize(target, new THREE.Vector3(width * 1.1, height, p.widest));
-    if (mode === 'side') {
+    if (stern) {
+      v.bounds.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(p.L, 850, p.widest + 440));
+      v.setView('rear');
+    } else if (mode === 'top') {
+      const span = wide ? width : Math.max(width, 2600);
+      v.bounds.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(span, height, span));
+      v.setView('top');
+    } else if (mode === 'side') {
       v.setView('side');
     } else {
       const distance = Math.max(height * 2.55, width * (wide ? 2.15 : 2.6) / v.persp.aspect);
@@ -229,17 +264,19 @@ export class TankView {
       const line = new THREE.Vector3().project(v.camera);
       v.el.style.setProperty('--waterline', `${(1 - line.y) * 50}%`);
     }
-    this.drawForces();
-    v.request();
+    this.pose();
   }
 
   pose() {
     const { state, cgX, cgZ, tow, handling, forces } = this.tank;
     const v = this.viewer;
-    const pair = tow && this.focus === 'pair';
-    const frame = this.frame = trackingFrame(this.tank, this.focus);
+    const stern = this.mode === 'stern' && !!handling;
+    const pair = !stern && tow && this.focus === 'pair';
+    const frame = this.frame = trackingFrame(this.tank, stern ? 'craft' : this.focus, this.mode === 'top');
+    this.drawHeading(pair && this.mode === 'top');
+    if (this.rider) this.rider.group.visible = !stern;
     this.rider?.pose(tow, frame);
-    frame.pose(v.root, state, state, cgX, cgZ);
+    frame.pose(v.root, state, state, cgX, cgZ, handling?.cgY);
     if (this.blade) this.blade.rotation.z = -(forces.helm ?? 0);
     const uniforms = this.water.material.uniforms, wave = frame.wave;
     uniforms.travel.value.set(frame.x % 1, frame.y % 1, frame.c, frame.s);
@@ -247,8 +284,26 @@ export class TankView {
     uniforms.handling.value = handling ? 1 : 0;
     uniforms.wave.value.set(wave?.along ?? 0, wave?.across ?? 0, wave?.phase ?? 0, wave?.amplitude ?? 0);
     this.wake.update(this.tank, frame, this.track);
+    this.water.visible = !stern;
+    if (stern) this.wake.mesh.visible = false;
     this.drawForces();
     v.request();
+  }
+
+  drawHeading(show) {
+    for (const guide of this.guides) guide.visible = !!show;
+    if (!show) return;
+    const { state, tow, handling } = this.tank;
+    const craft = this.frame.local(state), rider = this.frame.local(tow.state);
+    const c = Math.cos(state.heading), s = Math.sin(state.heading);
+    const foot = { x: rider.x + s * handling.riderY, y: rider.y - c * handling.riderY };
+    const bow = { x: craft.x + c, y: craft.y + s };
+    for (const [guide, end] of [[this.guides[0], bow], [this.guides[1], rider]]) {
+      const points = guide.geometry.attributes.position;
+      points.setXYZ(0, foot.x * 1000, 0, foot.y * 1000);
+      points.setXYZ(1, end.x * 1000, 0, end.y * 1000);
+      points.needsUpdate = true;
+    }
   }
 
   drawForces() {
@@ -262,12 +317,18 @@ export class TankView {
       return [(pos.x + 1) * el.clientWidth / 2, (1 - pos.y) * el.clientHeight / 2];
     };
     const [weight, buoyancy, lift, drag, thrust, line, foil, helm] = this.vectors;
+    const stern = this.mode === 'stern' && !!this.tank.handling;
+    const top = this.mode === 'top';
+    document.querySelector('#overlay').style.visibility = top || stern ? 'hidden' : '';
+    document.querySelector('#rail-marks').hidden = !stern;
+    if (stern) this.drawRails(project, el);
+    if (top || stern) return;
     const craft = !tow || this.focus === 'craft';
     weight(project, 0, 0, 0, craft ? -f.weight : 0, this.tank.p.beater && f.thrustX > 0 ? 30 : 0);
-    buoyancy(project, f.buoyancyArm, 0, 0, craft ? f.buoyancy : 0);
-    lift(project, f.pressureArm, 0, 0, craft ? f.lift : 0);
+    buoyancy(project, f.buoyancyArm, 0, 0, craft ? f.buoyancy : 0, 0, f.buoyancyY);
+    lift(project, f.pressureArm, 0, 0, craft ? f.lift : 0, 0, f.pressureY);
     drag(project, 0, f.dragHeight, craft ? -f.drag : 0, 0);
-    thrust(project, f.propArm, f.propHeight, craft ? f.thrustX : 0, craft ? f.thrustZ : 0);
+    thrust(project, f.propArm, f.propHeight, craft ? f.thrustX : 0, craft ? f.thrustZ : 0, 0, f.propY, craft ? f.thrustY : 0);
     const rope = tow?.rope;
     const { p, cgX, cgZ } = this.tank;
     helm(project, p.beater ? 0 : p.rudderX / 1000 - cgX, p.beater ? 0 : -cgZ - p.rudderDepth / 2000,
@@ -282,5 +343,27 @@ export class TankView {
       line(project, 0, 0, 0, 0);
       foil(project, 0, 0, 0, 0);
     }
+  }
+
+  drawRails(project, el) {
+    const { state, handling } = this.tank;
+    const markers = [];
+    for (const key of ['port', 'starboard']) {
+      const r = handling[key], sign = key === 'port' ? -1 : 1;
+      const [x, y] = project(0, r.z - state.z, r.y);
+      const [, water] = project(0, r.z - state.z - r.freeboard, r.y);
+      markers.push([x, water]);
+      const group = document.querySelector(`#${key}-mark`);
+      const [line, dot, text] = group.children;
+      group.classList.toggle('wet', r.freeboard <= 0);
+      line.setAttribute('d', `M${x} ${water}V${y}l${sign * 16} -28`);
+      dot.setAttribute('cx', x);
+      dot.setAttribute('cy', y);
+      text.setAttribute('x', sign < 0 ? Math.max(87, x - 18) : Math.min(el.clientWidth - 87, x + 18));
+      text.setAttribute('y', y - 34);
+      text.textContent = `${sign < 0 ? 'P' : 'S'} ${(r.freeboard * 1000).toFixed(1)} mm`;
+    }
+    const [[x0, y0], [x1, y1]] = markers, w = el.clientWidth, h = el.clientHeight;
+    document.querySelector('#stern-water').setAttribute('d', `M0 ${y0}H${x0}L${x1} ${y1}H${w}V${h}H0Z`);
   }
 }

@@ -3,7 +3,8 @@ import { appendageParts, bottomZ, buildCraft, clamp, sampleXs, section } from '.
 import { DRIVE, V1_DRIVE, drivePoint, submergedFraction } from './propulsion.js';
 import { buildBeater } from './beater.js';
 import { TOW, startTow, coupleTow, advanceRider } from './tow.js';
-import { HANDLING, advanceMotion, elevation, handlingLoads, startHandling, waveFrame } from './handling.js';
+import { HANDLING, advanceMotion, elevation, handlingLoads, startHandling, throttleAt, waveFrame } from './handling.js';
+import { heeledImmersion, orientation } from './rails.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
 export const HZ = 240;
@@ -32,9 +33,10 @@ function strips(p) {
 }
 
 function immersion(tank, state, sin, cos, sea) {
+  if (tank.handling && (state.roll || tank.handling.cgY || sea)) return heeledImmersion(tank, state, sea);
   const { cgX, cgZ } = tank;
   const h = cgZ + (cgX * sin - state.z) / cos, m = -sin / cos;
-  let volume = 0, moment = 0, wetted = 0, footprint = 0, aft = Infinity, fore = 0, metacentric = 0;
+  let volume = 0, moment = 0, wetted = 0, footprint = 0, aft = Infinity, fore = 0;
   for (const s of tank.strips) {
     const a = s.x - s.dx / 2, b = s.x + s.dx / 2;
     const level = h + elevation(sea, (s.x - cgX) * cos - (s.r - cgZ) * sin) / cos;
@@ -53,16 +55,11 @@ function immersion(tank, state, sin, cos, sea) {
     const area = (s.width + s.slope * depth) * depth - s.cut * notch;
     const mz = (s.width / 2 + 2 * s.slope * depth / 3) * depth ** 2 - s.cut * notch * (s.floor + notch / 2);
     volume += dx * area;
-    if (tank.handling) {
-      // V * GM = waterplane second moment + V * (centre of buoyancy - CG).
-      const plane = depth < s.height ? ((s.width + 2 * s.slope * depth) ** 3 - (notch > 0 ? s.cut ** 3 : 0)) / 12 : 0;
-      metacentric += dx * (plane + (x - cgX) * sin * area + cos * ((keel - cgZ) * area + mz));
-    }
     moment += dx * ((x - cgX) * cos * area - sin * ((keel - cgZ) * area + mz));
     footprint += dx * s.width;
     wetted += dx * (s.width * s.bottom + 2 * s.side * depth + (notch > 0 ? s.cut + 2 * notch : 0));
   }
-  return { volume, metacentric, arm: volume ? moment / volume : 0, wetted, footprint, aft, length: Math.max(0, fore - aft) };
+  return { volume, rollArm: 0, pressureY: 0, arm: volume ? moment / volume : 0, wetted, footprint, aft, length: Math.max(0, fore - aft) };
 }
 
 function evaluate(tank, state, dt = 0) {
@@ -94,19 +91,25 @@ function evaluate(tank, state, dt = 0) {
   const friction = q * wetted * (0.075 / (Math.log10(re) - 2) ** 2 + 0.0004);
   const wave = 0.12 * buoyancy * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
   const powered = test === 'acceleration' || test === 'tow' || test === 'handling';
-  const throttle = powered ? settings.throttle / 100 * Math.min(1, time / settings.ramp) : 0;
+  const throttle = powered ? throttleAt(tank, time) : 0;
   const propX = p.propX / 1000, propZ = -p.shaftDepth / 1000;
-  const propArm = rx(propX, propZ), propHeight = rz(propX, propZ);
-  const axis = pitch + p.thrustDeg / DEG;
-  const inflow = Math.max(0, (speed - state.rate * propHeight) * Math.cos(axis)
-    + (heave + state.rate * propArm) * Math.sin(axis));
+  const rotate = tank.handling && orientation(state);
+  const tilt = p.thrustDeg / DEG, yaw = (settings.podYaw ?? 0) / DEG;
+  const prop = rotate && rotate(propX - cgX, -tank.handling.cgY, propZ - cgZ);
+  const propArm = prop?.x ?? rx(propX, propZ), propHeight = prop?.z ?? rz(propX, propZ), propY = prop?.y ?? 0;
+  const shaft = rotate && rotate(Math.cos(tilt) * Math.cos(yaw), Math.cos(tilt) * Math.sin(yaw), Math.sin(tilt));
+  const axis = shaft ? Math.asin(shaft.z) : pitch + tilt;
+  const ux = shaft?.x ?? Math.cos(axis), uz = shaft?.z ?? Math.sin(axis);
+  const inflow = Math.max(0, (speed - state.rate * propHeight - (state.yawRate ?? 0) * propY) * ux
+    + (heave + state.rate * propArm + (state.rollRate ?? 0) * propY) * uz
+    + (shaft ? (state.sway + state.yawRate * propArm - state.rollRate * propHeight) * shaft.y : 0));
   const lead = model.mast.fairing.le / 1000;
   const drive = powered ? drivePoint(p, settings, {
-    throttle, inflow, depth: elevation(sea, propArm) - state.z - propHeight, axis, usedAh: state.usedAh,
+    throttle, inflow, depth: elevation(sea, propArm, propY) - state.z - propHeight, axis, usedAh: state.usedAh,
     mastGap: state.z + rz(lead, rocker(lead)) - elevation(sea, rx(lead, rocker(lead))),
   }) : null;
   const thrust = drive ? drive.thrust : 0;
-  const thrustX = thrust * Math.cos(axis), thrustZ = thrust * Math.sin(axis);
+  const thrustX = thrust * ux, thrustZ = thrust * uz;
   const driveMoment = propArm * thrustZ - propHeight * thrustX;
 
   // The drive produces gross thrust. Count each appendage here only, scaled
@@ -134,15 +137,15 @@ function evaluate(tank, state, dt = 0) {
   const moment = buoyancy * wet.arm + lift * pressureArm + dragMoment + driveMoment - contact * inertia * (18 + 5 * transit) * state.rate;
   const vertical = buoyancy + lift + thrustZ + damping - weight;
   tank.forces = {
-    drag, lift, buoyancy, thrustX, thrustZ, throttle, weight, wetted, damping, moment,
+    drag, lift, buoyancy, thrustX, thrustZ, throttle, weight, wetted, damping, moment, driveMoment,
     buoyancyArm: wet.arm, pressureArm, dragHeight: drag ? dragMoment / drag : 0,
-    propArm, propHeight, drive, podDrag, mastDrag, rudderDrag,
+    propArm, propHeight, propY, shaft, thrustY: thrust * (shaft?.y ?? 0), drive, podDrag, mastDrag, rudderDrag,
     az: vertical / model.mass, angular: moment / inertia,
     ax: test === 'resistance' ? (time % 3 < 1 && time < settings.duration ? settings.topSpeed / 6 : 0)
       : (thrustX - drag) / model.mass,
   };
   if (tank.tow) coupleTow(tank, dt);
-  if (tank.handling) handlingLoads(tank, wet, sea, rudderWet, mastWet, dt);
+  if (tank.handling) handlingLoads(tank, wet, sea, rudderWet, mastWet, dt, rotate);
 }
 
 export function createTank(p, test, overrides = {}) {

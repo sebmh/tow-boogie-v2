@@ -77,6 +77,7 @@ export function ropeLoad(eye, hand, cfg, released) {
   const across = a => worldY * Math.cos(a) - worldX * Math.sin(a);
   const fx = along(hand.heading ?? 0), craftFx = along(eye.heading ?? 0);
   return { eye, hand, length, tension, extension, worldX, worldY, fx, fz, fy: across(hand.heading ?? 0),
+    angle: Math.atan2(-dz, Math.hypot(dx, dy)),
     craftFx, craftFy: across(eye.heading ?? 0),
     craftMoment: eye.dz * craftFx - eye.dx * fz, riderMoment: hand.dx * fz - hand.dz * fx };
 }
@@ -100,7 +101,7 @@ function endpoints(tank) {
   const { p, cgX, cgZ, tow } = tank;
   const { state: b, fraction, cgHeight, cfg } = tow;
   const eye = p.beater ? { x: 0, z: p.thickness } : towEye(p);
-  const mount = y => arm(tank.state, eye.x / 1000 - cgX, eye.z / 1000 - cgZ, 0, y);
+  const mount = y => arm(tank.state, eye.x / 1000 - cgX, eye.z / 1000 - cgZ, 0, y - (tank.handling?.cgY ?? 0));
   const attachment = mount((cfg.eyeOffset ?? 0) / 1000);
   if (cfg.eyeOffset) attachment.centre = mount(0);
   return {

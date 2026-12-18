@@ -1,17 +1,18 @@
 import { HANDLING } from './handling.js';
+import { railControls, railFields, drawRails, railRows } from './rail-controls.js';
 
 const $ = selector => document.querySelector(selector);
 const deg = n => (n * 180 / Math.PI).toFixed(1);
 const fields = {
   steer: [['helm', 'Rudder command', -18, 18, 1, '°']],
   carve: [
-    ['riderTurn', 'Rider turn', -25, 25, 1, '°'],
+    ['riderTurn', 'Rider aim (+ right)', -25, 25, 1, '°'],
     ['eyeOffset', 'Tow eye to right', -150, 150, 5, 'mm'],
   ],
   timing: [
     ['turnStart', 'Turn start', 0, 12, 0.5, 's'],
     ['turnDuration', 'Turn duration', 2, 8, 0.5, 's'],
-    ['heel', 'Initial heel', -12, 12, 1, '°'],
+    ['heel', 'Heel added to list', -12, 12, 1, '°'],
   ],
   rudder: [
     ['rudderDepth', 'Blade depth', 60, 260, 5, 'mm'],
@@ -28,7 +29,7 @@ const fields = {
     ['currentDir', 'Current direction', -180, 180, 5, '°'],
   ],
 };
-export const handlingFields = [...Object.values(fields).flat(), ['withRider', 'Tow rider']];
+export const handlingFields = [...Object.values(fields).flat(), ['withRider', 'Tow rider'], ...railFields];
 
 export function handlingControls(p, config, sliders, build, reset) {
   $('#no-rudder').hidden = !p.beater;
@@ -37,13 +38,17 @@ export function handlingControls(p, config, sliders, build, reset) {
     if (id === 'rudder') sliders($('#rudder'), p.beater ? [] : group, p, build);
     else sliders($(`#${id}`), group, config, reset);
   }
+  railControls(p, config, sliders, reset);
+  $('#crew').value = config.withRider ? 'tow' : 'empty';
   $('#crew').onchange = () => {
     config.withRider = $('#crew').value === 'tow';
     $('#focus').value = 'pair';
     reset();
   };
   $('#calm').onclick = () => {
-    Object.assign(config, HANDLING, { helm: 0, withRider: config.withRider });
+    for (const group of [fields.steer, fields.carve, fields.timing, fields.conditions]) {
+      for (const [key] of group) config[key] = HANDLING[key];
+    }
     handlingControls(p, config, sliders, build, reset);
     reset();
   };
@@ -66,6 +71,12 @@ export function sampleCourse(tank, track) {
   const path = (x, y) => 'M' + track.map(a => `${sx(a[x]).toFixed(1)},${sy(a[y]).toFixed(1)}`).join('L');
   $('#craft-path').setAttribute('d', path('x', 'y'));
   $('#board-path').setAttribute('d', board ? path('bx', 'by') : '');
+  $('#bow-arrow').setAttribute('transform', `translate(${sx(x)} ${sy(y)}) rotate(${heading * 180 / Math.PI})`);
+  $('#rider-dot').style.display = board ? '' : 'none';
+  if (board) {
+    $('#rider-dot').setAttribute('cx', sx(board.x));
+    $('#rider-dot').setAttribute('cy', sy(board.y));
+  }
   for (const [id, a] of [['start-dot', track[0]], ['end-dot', track.at(-1)]]) {
     $(`#${id}`).setAttribute('cx', sx(a.x));
     $(`#${id}`).setAttribute('cy', sy(a.y));
@@ -81,6 +92,7 @@ export function handlingTraces(tank) {
 }
 
 export function drawHandling(tank) {
+  drawRails(tank);
   const { state: a, forces: f, handling: h, tow, settings: cfg } = tank;
   const rope = tow?.rope;
   $('#turn-point').disabled = a.time >= cfg.turnStart + cfg.turnDuration / 2;
@@ -96,6 +108,14 @@ export function drawHandling(tank) {
   $('#use').textContent = `${Math.round(f.drive.power)} W · ${Math.round(f.drive.thrust)} N`;
   $('#side-pull').textContent = rope ? `${rope.tension.toFixed(0)} N · ${(-rope.craftFy).toFixed(0)} N` : 'No rider';
   $('#air-gap').textContent = tow ? `${Math.round(tow.loads.clearance * 1000)} mm` : '—';
+  $('#rider-offset').textContent = tow ? `${h.riderY.toFixed(2)} m` : '—';
+  $('#line-yaw').textContent = rope ? `${f.towYaw.toFixed(2)} N·m` : '—';
+  $('#side-loads').textContent = `${f.mastForce.toFixed(1)} / ${f.trim.fy.toFixed(1)} N`;
+  $('#turn-delta').textContent = h.headingChange == null ? '—' : `${deg(h.headingChange)}°`;
+  const side = n => n > 0 ? 'right' : 'left';
+  const rider = tow ? `Rider ${Math.abs(h.riderY) < 0.01 ? 'centred' : `${Math.abs(h.riderY).toFixed(2)} m ${side(h.riderY)}`} · ` : '';
+  const yaw = Math.abs(a.yawRate) < 0.001 ? 'steady' : `${side(a.yawRate)} ${deg(Math.abs(a.yawRate))}°/s`;
+  $('#direction').textContent = `${rider}Bow ${yaw}`;
 }
 
 export const handlingRows = [
@@ -106,6 +126,7 @@ export const handlingRows = [
   ['Peak yaw rate', r => `${deg(r.peakYaw)}°/s`],
   ['Peak roll / trim', r => `${deg(r.peakRoll)}° / ${deg(r.peakPitch)}°`],
   ['Final roll', r => `${deg(r.roll)}°`],
+  ...railRows,
   ['End ground speed', r => `${r.groundSpeed.toFixed(2)} m/s`],
   ['Peak line pull', r => r.peak == null ? '—' : `${r.peak.toFixed(1)} N`],
   ['Longest flight', r => r.longest == null ? '—' : `${r.longest.toFixed(2)} s`],

@@ -331,7 +331,7 @@ export function massItems(p, m) {
     { name: 'Printed fairing + pod adapter', kg: (mt.fairing.grams + mt.adapterGrams) / 1000, x: mt.fairing.mid, z: mt.bot - mt.span / 2 },
     { name: 'Mast cassette (printed)', kg: mt.socketGrams / 1000, x: mt.well.cx, z: (mt.bot + mt.top) / 2 },
     { name: 'Top ply plate', kg: mt.topKg, x: mt.x, z: mt.top - p.topPlateT / 2 },
-    { name: 'VESC box + DC leads', kg: p.mVesc, x: p.vescX, z: vescBox(p).z0 + p.vescH / 2, length: p.vescL, height: p.vescH },
+    { name: 'VESC box + DC leads', kg: p.mVesc, x: p.vescX, y: p.vescY, z: vescBox(p).z0 + p.vescH / 2, length: p.vescL, height: p.vescH },
     { name: 'Rudder + servo', kg: p.mRudder, x: p.rudderX, z: p.floor + 20 },
     { name: 'Tow strap + eye', kg: p.mTow, x: (p.towMount - p.towBar) / 2, z: p.plateT + p.towT / 2 },
     { name: 'Bow handle', kg: p.mHandle, x: p.bowHandleX, z: hd.bow.zb },

@@ -5,6 +5,7 @@ import { BEATER } from '../src/beater.js';
 import { createTank, cutThrottle, HZ, releaseTow, resetTank, stepTank } from '../src/tank.js';
 import { advanceMotion, elevation, ground, seaState, waveFrame, wideCarve } from '../src/handling.js';
 import { verticalFlow } from '../src/lake.js';
+import { TOW } from '../src/tow.js';
 
 function drive(tank, seconds, input) {
   for (let i = 0; i < seconds * HZ; i++) stepTank(tank, input);
@@ -29,7 +30,7 @@ test('Sierra probes agree across moving frames, including current and vertical f
 test('lake waves move both hull and board, replace the tank wave and repeat after reset', () => {
   const t = createTank(DEFAULTS, 'manual');
   function launch(config) {
-    resetTank(t, 'manual', { ...config, hardCarve: false });
+    resetTank(t, 'manual', { ...TOW, ...config, hardCarve: false });
     drive(t, 6, { throttle: 1 });
     drive(t, 5);
     drive(t, 6, { turn: 1 });
@@ -45,8 +46,8 @@ test('lake waves move both hull and board, replace the tank wave and repeat afte
   assert.deepEqual(launch({}), flat);
 });
 
-test('manual throttle matches a real ramp, holds past scripted duration, coasts on cut and resets', () => {
-  const t = createTank(DEFAULTS, 'manual');
+test('manual throttle matches a real ramp on the same board, holds past scripted duration, coasts on cut and resets', () => {
+  const t = createTank(DEFAULTS, 'manual', TOW);
   const scripted = createTank(DEFAULTS, 'handling');
   assert.equal(t.forces.throttle, 0);
   drive(t, 6, { throttle: 1 });
@@ -138,7 +139,7 @@ test('release centres steering and requires fresh recovery input on V2; V1 remai
 
 test('progressive bank sustains a loaded sweep around a moving craft, then glides along the release velocity', () => {
   for (const turn of [1, -1]) {
-    const t = createTank(DEFAULTS, 'manual');
+    const t = createTank(DEFAULTS, 'manual', TOW);
     drive(t, 5.6, { throttle: 1 });
     drive(t, 5.4);
     let loaded = 0, braking = 0, angle = 0, previous;

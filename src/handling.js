@@ -84,11 +84,11 @@ export function startHandling(tank) {
 // Commands slew in simulated time, not at the keyboard's repeat rate.
 export function advanceManual(tank, input, dt) {
   const m = tank.handling.manual;
-  m.throttle = input?.cut ? 0 : clamp(m.throttle + (input?.throttle ?? 0) * dt / 8, 0, 1);
+  m.throttle = input?.cut ? 0 : clamp(input?.level ?? (m.throttle + (input?.throttle ?? 0) * dt / 8), 0, 1);
   const turn = input?.turn ?? 0;
   if (!turn) m.waitForNeutral = false;
   const next = m.waitForNeutral || m.steering === 'none' ? 0 : turn;
-  if (next && next !== m.turn) {
+  if (next && Math.sign(next) !== Math.sign(m.turn)) {
     tank.handling.turn = turnReference(tank.state, tank.handling.sea);
     if (m.steering === 'rider') tank.tow.sweep = null;
   }
@@ -189,7 +189,9 @@ export function handlingLoads(tank, wet, wave, rudder, mast, dt, rotate) {
   const mv = crossFlow(mast);
   const mastArea = model.mast.fairing.c * model.mast.span * mast.wet / 1e6;
   const mastForce = bladeLoad(mast, -0.5 * rho * mastArea * 2.2 * Math.hypot(u, mv) * mv);
-  side(-f.lift * Math.sin(a.roll), f.pressureArm, wet.pressureZ ?? keelZ, 'planing');
+  f.liftY = -f.lift * Math.sin(a.roll);
+  f.pressureZ = wet.pressureZ ?? keelZ;
+  side(f.liftY, f.pressureArm, f.pressureZ, 'planing');
   const lostLift = f.lift * (1 - Math.cos(a.roll));
   f.az -= lostLift / model.mass;
   f.moment -= lostLift * f.pressureArm;
@@ -254,7 +256,7 @@ export function handlingLoads(tank, wet, wave, rudder, mast, dt, rotate) {
   }
   const roll = Object.values(moments).reduce((sum, n) => sum + n, 0);
   Object.assign(f, { moments, roll, yaw, thrustYaw, shaftYaw, trim, pressureY: wet.pressureY, buoyancyY: wet.rollArm,
-    helm, rudderForce, rudderWet, wash, induced, mastForce, towYaw, ay: fy / model.mass,
+    helm, rudderForce, rudderWet, wash, induced, mastForce, mast, rudder, towYaw, ay: fy / model.mass,
     rollAcc: roll / rollInertia, yawAcc: yaw / yawInertia, angular: f.moment / tank.inertia });
   recordRails(tank, wave, rotate, wet);
   const groundV = ground(a, sea);
@@ -322,7 +324,7 @@ export function riderTurn(tank, dt) {
   const angle = b.heading + beta - bearing;
   if (cfg.hardCarve && !tow.released && (input || tow.sweep)) recordSweep(tow, state, angle, speed);
   if (input && cfg.hardCarve && !tow.released && loads.flying) {
-    if (Math.sign(input) !== tow.side) tow.held = 0;
+    if (Math.sign(input) !== Math.sign(tow.side)) tow.held = 0;
     tow.side = Math.sign(input);
     tow.held += dt;
     if (tow.held >= 1 && rope.tension > 0) tow.carving = true;

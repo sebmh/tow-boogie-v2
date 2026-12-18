@@ -212,6 +212,7 @@ export function lakeView(renderer) {
   surface.material.transparent = true;
   surface.renderOrder = -1;
   const u = surface.material.uniforms, foam = foamMap(compact);
+  if (compact) u.textureMatrix.value = new THREE.Matrix4();
   u.panorama = panorama;
   u.axes = axes;
   u.atlas.value = rippleAtlas();

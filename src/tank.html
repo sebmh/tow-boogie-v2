@@ -118,10 +118,18 @@
     </section>
     <section id="tow-setup" hidden>
       <h2>Rider setup</h2>
+      <div id="manual-gear" hidden>
+        <label for="board-preset">Manual board</label>
+        <select id="board-preset"><option value="swell">North Swell 2023 · 28 L</option><option value="generic">Generic · earlier reference</option></select>
+        <label for="lead-foot">Lead foot</label>
+        <select id="lead-foot"><option value="right">Right · goofy</option><option value="left">Left · regular</option></select>
+        <label><input type="checkbox" id="pitch-assist"> Height assist at neutral</label>
+        <p>Right hand on the line, left on the remote. Manual rider settings are separate from scripted comparisons.</p>
+      </div>
       <label for="launch">Launch</label>
       <select id="launch"><option value="prone">Prone → pop-up</option><option value="crouched">Crouched from rest</option></select>
       <details id="launch-controls"><summary>Pop-up &amp; water contact</summary>
-        <p>Wait for line pull above 20 N and at least 90% support from the board and foil. Releasing during the rise aborts it. Standing does not guarantee flight.</p>
+        <p id="launch-note"></p>
         <div id="launch-inputs"></div>
       </details>
       <label for="wing-preset">Front wing reference</label>
@@ -139,7 +147,7 @@
       </details>
       <details><summary>Board &amp; buoyancy</summary>
         <div id="board-inputs"></div>
-        <p>Generic, estimated elliptical board. A prone rider can share flotation with the board. Crouched starts need enough board volume for the full load.</p>
+        <p id="board-note"></p>
       </details>
       <details><summary>Front wing</summary><div id="front-inputs"></div></details>
       <details><summary>Stabilizer</summary><div id="tail-inputs"></div></details>
@@ -191,6 +199,12 @@
     <div id="stage">
       <div id="scene" tabindex="-1" role="img" aria-label="Tracking view of the test hull. Drag to orbit or scroll to zoom."></div>
       <svg id="overlay" aria-hidden="true"></svg>
+      <svg id="inspect-overlay" aria-hidden="true">
+        <defs><marker id="load-tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0 0L6 3L0 6Z" fill="#ffe695" stroke="none"/>
+        </marker></defs>
+        <path id="inspect-path" stroke="#ffe695" stroke-width="3" marker-end="url(#load-tip)"/>
+      </svg>
       <div id="rail-marks" hidden aria-hidden="true">
         <svg>
           <path id="stern-water" fill="#208fb24a" stroke="#65e9fa"/>
@@ -211,6 +225,8 @@
         <div class="status"><span id="state" role="status">Ready</span><span class="context">Calm water · Empty craft</span></div>
         <div class="controls">
           <button data-camera="follow" hidden aria-pressed="false">Follow</button>
+          <button data-camera="chase" hidden aria-pressed="false">Chase</button>
+          <button data-camera="eyes" hidden aria-pressed="false" title="First person from the rider’s eyes">Rider POV</button>
           <button data-camera="orbit" aria-pressed="true">3D</button><button data-camera="side" aria-pressed="false">Side</button>
           <button data-camera="stern" hidden aria-pressed="false">Stern</button>
           <button data-camera="top" hidden aria-pressed="false">Top</button>
@@ -226,19 +242,60 @@
       <div class="readout"><span id="live"></span><span id="distance"></span></div>
       <div id="direction" hidden></div>
       <div id="sweep" hidden></div>
+      <div id="load-readout" hidden></div>
     </div>
     <div id="transport">
       <button id="play"><svg viewBox="0 0 24 24"><path id="symbol" d="M6 3v18l14-9z"/></svg><span>Run</span></button>
       <button id="reset" title="Reset test" aria-label="Reset test"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
       <progress id="progress" aria-label="Experiment progress" value="0" max="12"></progress>
+      <input id="drive-seek" aria-label="Seek recorded drive" type="range" min="0" step="1" value="0" hidden>
       <span id="clock"></span>
       <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
       <div id="drive-tools">
-        <label for="water-scene">Scene · resets run</label>
-        <select id="water-scene"><option value="tank">Test tank</option><option value="lake">Sierra lake</option></select>
+        <select id="water-scene" aria-label="Scene · resets run" title="Change scene and reset"><option value="tank">Test tank</option><option value="lake">Sierra lake</option></select>
+        <button id="drive-options" aria-haspopup="dialog">Water &amp; loads</button>
+        <button id="drive-replay" disabled>Replay</button>
+        <button id="ghost-toggle" aria-pressed="false" title="Compare the other stock hull with identical pilot input">Ghost</button>
         <button id="expand" aria-pressed="false" title="Expand driving view · Esc to exit">Fullscreen</button>
       </div>
     </div>
+    <dialog id="drive-config" aria-labelledby="drive-title">
+      <form method="dialog"><button aria-label="Close drive settings">×</button></form>
+      <h2 id="drive-title">Manual drive</h2>
+      <label>Inspect a load
+        <select id="load-picker">
+          <option value="">Normal view</option>
+          <optgroup label="Force · N">
+            <option value="weight">Weight</option><option value="buoyancy">Buoyancy</option>
+            <option value="lift">Planing lift</option><option value="drag">Axial drag</option>
+            <option value="thrust">Prop thrust</option><option value="line">Line on craft</option>
+            <option value="mast">Mast side force</option><option value="blade">Rudder side force</option>
+            <option value="foil">Front foil</option>
+          </optgroup>
+          <optgroup label="Roll moment · N·m">
+            <option value="roll">Net roll</option><option value="hydro">Buoyancy roll</option>
+            <option value="shaft">Shaft reaction</option><option value="pod">Thrust roll</option>
+            <option value="planing">Planing roll</option><option value="tow">Tow roll</option>
+            <option value="lateral">Lateral roll</option><option value="surfaces">Fins / flap</option><option value="damping">Roll damping</option>
+          </optgroup>
+          <optgroup label="Pitch and yaw · N·m">
+            <option value="pitch">Net pitch</option><option value="driveMoment">Thrust pitch</option><option value="linePitch">Line pitch</option>
+            <option value="yaw">Net yaw</option><option value="towYaw">Tow yaw</option><option value="thrustYaw">Thrust yaw</option>
+          </optgroup>
+        </select>
+      </label>
+      <p>Use 3D, Stern for roll, Side for pitch or Top for yaw. Arrows show direction. Read values, not arrow lengths.</p>
+      <div id="water-editor">
+        <h3>Water conditions</h3>
+        <p>0° ahead, 90° right. Applying starts a fresh drive.</p>
+        <div id="water-inputs"></div>
+        <button id="water-apply">Apply &amp; reset</button>
+      </div>
+      <h3>Xbox / PlayStation · standard mapping</h3>
+      <p>Press a button, then centre the pad. RT / R2 sets throttle (5% dead zone); let go for zero. Left stick steers, right stick up / down trims after standing (14% dead zones). LT / L2 cuts, A / Cross releases, Menu / Options pauses or resumes. Disconnect pauses and cuts a pad-driven run.</p>
+      <h3>Local replay &amp; ghost</h3>
+      <p>The last drive stays in this tab until another starts. Pink shows the other stock hull and board with the same inputs, gear and water, but its own drive, ballast and fins. No collisions or coupled wakes. Model stops end that trace.</p>
+    </dialog>
     <section id="telemetry">
       <div id="manual-panel" hidden>
         <p id="lake-error" role="alert" hidden>Lake graphics unavailable. Reset to the test tank. Reload to retry.</p>
@@ -248,12 +305,17 @@
           <div>Water speed<strong id="manual-speed"></strong></div>
           <div>Trim / roll<strong id="manual-trim"></strong></div>
         </div>
+        <div id="ride-data"></div>
         <div class="row" id="manual-keys">
           <button data-drive="KeyW"><kbd>W</kbd> More</button><button data-drive="KeyS"><kbd>S</kbd> Less</button>
           <button data-drive="KeyA"><kbd>A</kbd> Left</button><button data-drive="KeyD"><kbd>D</kbd> Right</button>
+          <button data-drive="ArrowUp" aria-label="Nose up"><kbd>↑</kbd> Up</button>
+          <button data-drive="ArrowDown" aria-label="Nose down"><kbd>↓</kbd> Down</button>
           <button data-drive="Space"><kbd>Space</kbd> Cut</button>
         </div>
-        <p><span id="manual-guide"></span> Hold W to start. Throttle holds on release.</p>
+        <p id="drive-guide"><span id="manual-guide"></span> W/S hold throttle. After standing, ↑ shifts weight back and ↓ forward.</p>
+        <div id="drive-info"><span id="pad-status">Pad · press a button</span><span id="tape-status"></span></div>
+        <p id="ghost-result" hidden></p>
         <p id="manual-warning" role="status"></p>
       </div>
       <p id="checkpoint" hidden></p>

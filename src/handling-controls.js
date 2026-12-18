@@ -30,6 +30,7 @@ const fields = {
   ],
 };
 export const handlingFields = [...Object.values(fields).flat(), ['withRider', 'Tow rider'], ...railFields];
+export const weatherFields = fields.conditions;
 
 export function handlingControls(p, config, sliders, build, reset) {
   $('#no-rudder').hidden = !p.beater;
@@ -57,10 +58,11 @@ export function handlingControls(p, config, sliders, build, reset) {
 export function sampleCourse(tank, track) {
   const { x, y, time, speed, heading } = tank.state;
   const board = tank.tow?.state;
-  const point = { x, y, time, speed, heading, bx: board?.x, by: board?.y };
+  const point = { x, y, time, speed, heading, bx: board?.x, by: board?.y, bHeading: board?.heading,
+    values: [tank.handling.waterSpeed, tank.state.yawRate * 180 / Math.PI, tank.state.roll * 180 / Math.PI, tank.state.pitch * 180 / Math.PI] };
   if (tank.handling.sea.lake) Object.assign(point, {
     waterSpeed: tank.handling.waterSpeed, hullWet: Math.min(1, tank.forces.wetted * 8),
-    wash: Math.min(1, tank.forces.drive.thrust / 170), bHeading: board?.heading,
+    wash: Math.min(1, tank.forces.drive.thrust / 170),
     bSpeed: board ? Math.hypot(board.speed, board.sway) : 0,
     contact: board ? Math.min(1, tank.tow.loads.wet * 5) : 0,
   });

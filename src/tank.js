@@ -6,6 +6,7 @@ import { TOW, startTow, coupleTow, advanceRider } from './tow.js';
 import { HANDLING, advanceManual, advanceMotion, elevation, handlingLoads, startHandling, throttleAt, waveFrame } from './handling.js';
 import { heeledImmersion, orientation } from './rails.js';
 import { verticalFlow } from './lake.js';
+import { SWELL_RIDER } from './rider-board.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
 export const HZ = 240;
@@ -15,7 +16,8 @@ export const TESTS = {
   acceleration: { duration: 12, ramp: 4, throttle: 80, ...DRIVE },
   tow: { duration: 20, ramp: 6, throttle: 75, ...TOW },
   handling: { duration: 20, ramp: 6, throttle: 75, ...TOW, ...HANDLING },
-  manual: { duration: 180, ...TOW, ...HANDLING, lake: false, lakeStrength: 50, hardCarve: true },
+  manual: { duration: 180, ...TOW, ...SWELL_RIDER, ...HANDLING, pitchAssist: true,
+    kneeTime: 1.4, lake: false, lakeStrength: 50, hardCarve: true },
 };
 
 function strips(p) {
@@ -249,7 +251,7 @@ export function stepTank(tank, input) {
     throw new RangeError('Outside the model’s trim or heave range. Reduce loading or thrust.');
   }
   tank.state = state;
-  if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea, a.time);
+  if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea, a.time, tank.handling?.manual ? input?.pitch : 0);
   if (tank.handling?.manual) advanceManual(tank, input, 1 / HZ);
   evaluate(tank, state, 1 / HZ);
   if (tank.handling?.events.beamEnds != null) {

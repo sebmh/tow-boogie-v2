@@ -1,8 +1,37 @@
 import * as THREE from 'three';
 import { Viewer } from './viewer.js';
-import { towView } from './tow-view.js';
+import { boardGeometry, towView } from './tow-view.js';
 import { elevation, waveFrame } from './handling.js';
 import { lakeView } from './lake-view.js';
+import { drawLoad } from './drive-loads.js';
+
+function ghostView(scene, tank) {
+  const group = new THREE.Group(), hull = new THREE.BufferGeometry();
+  hull.setAttribute('position', new THREE.BufferAttribute(tank.model.mesh.positions, 3));
+  hull.setIndex(tank.model.mesh.indices);
+  const material = new THREE.MeshBasicMaterial({ color: '#ff79d0', transparent: true, opacity: .38,
+    depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  const craft = new THREE.Mesh(hull, material);
+  const board = new THREE.Mesh(tank.tow ? boardGeometry(tank.settings) : new THREE.BufferGeometry(), material);
+  craft.matrixAutoUpdate = board.matrixAutoUpdate = false;
+  craft.renderOrder = board.renderOrder = 4;
+  group.add(craft, board);
+  scene.add(group);
+  return {
+    group, model: tank.model, hasBoard: !!tank.tow,
+    pose(frame, other) {
+      frame.pose(craft, other.state, other.state, other.cgX, other.cgZ, other.handling.cgY);
+      board.visible = !!other.tow;
+      if (other.tow) frame.pose(board, other.tow.state, other.tow.loads.origin);
+    },
+    dispose() {
+      group.removeFromParent();
+      hull.dispose();
+      board.geometry.dispose();
+      material.dispose();
+    },
+  };
+}
 
 // Follow and Top translate with the target but retain the launch axes.
 function trackingFrame(tank, focus, fixed) {
@@ -255,12 +284,17 @@ export class TankView {
     const target = wide || rider ? new THREE.Vector3(0, 600, 0) : new THREE.Vector3(-80, 40, 0);
     const height = wide || rider ? 3200 : 850;
     const scenic = this.onLake && mode === 'follow';
+    const moving = mode === 'eyes' || mode === 'chase';
+    v.persp.up.set(0, 1, 0);
     v.persp.far = this.onLake ? 2200000 : 50000;
-    v.persp.fov = scenic ? 38 : 30;
+    v.persp.fov = mode === 'eyes' ? 72 : mode === 'chase' ? 53 : scenic ? 38 : 30;
     v.persp.updateProjectionMatrix();
     v.controls.maxDistance = wide ? 44000 : 10000;
     v.bounds.setFromCenterAndSize(target, new THREE.Vector3(width * 1.1, height, p.widest));
-    if (stern) {
+    if (moving) {
+      v.camera = v.persp;
+      v.controls.enabled = false;
+    } else if (stern) {
       v.bounds.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(p.L, 850, p.widest + 440));
       v.setView('rear');
     } else if (mode === 'top') {
@@ -295,6 +329,44 @@ export class TankView {
     this.pose();
   }
 
+  driveCamera(frame) {
+    const { tow, state } = this.tank, camera = this.viewer.persp;
+    const body = tow?.state ?? state, here = frame.local(body);
+    const centre = new THREE.Vector3(here.x * 1000, body.z * 1000, here.y * 1000);
+    const heading = body.heading, forward = new THREE.Vector3(Math.cos(heading), 0, Math.sin(heading));
+    camera.up.set(0, 1, 0);
+    if (this.mode === 'eyes' && tow) {
+      camera.position.copy(this.rider.eyes);
+      const target = camera.position.clone().addScaledVector(forward, 6000);
+      target.y -= 920 + 1710 * tow.rise;
+      if (!tow.released) {
+        const craft = frame.local(state);
+        target.lerp(new THREE.Vector3(craft.x * 1000, state.z * 1000, craft.y * 1000), .38);
+      }
+      camera.up.applyAxisAngle(forward, -body.roll * .48);
+      camera.lookAt(target);
+    } else {
+      // Smooth over simulated history, not rendered frames, including after seeking.
+      const behind = forward.clone();
+      for (const sample of this.track.slice(-9)) {
+        const yaw = tow ? sample.bHeading : sample.heading;
+        if (yaw == null) continue;
+        const weight = Math.max(0, 1 - (state.time - sample.time) / .45);
+        behind.x += Math.cos(yaw) * weight;
+        behind.z += Math.sin(yaw) * weight;
+      }
+      behind.normalize();
+      camera.position.copy(centre).addScaledVector(behind, -3900);
+      camera.position.x -= behind.z * 930;
+      camera.position.z += behind.x * 930;
+      camera.position.y = 1850 + (tow ? tow.rise * 620 : 0);
+      centre.addScaledVector(forward, 1750);
+      centre.y = tow ? 360 + tow.rise * 480 : 140;
+      camera.lookAt(centre);
+    }
+    camera.updateMatrixWorld();
+  }
+
   pose() {
     const { state, cgX, cgZ, tow, handling, forces } = this.tank;
     const v = this.viewer;
@@ -305,8 +377,9 @@ export class TankView {
       for (const trail of this.trails) trail.visible = showTrails;
       if (this.mode === 'top') return this.camera('top');
     }
+    const moving = this.mode === 'eyes' || this.mode === 'chase';
     const fixed = this.mode === 'top' || this.mode === 'follow';
-    const frame = this.frame = trackingFrame(this.tank, stern ? 'craft' : this.focus, fixed);
+    const frame = this.frame = trackingFrame(this.tank, moving ? (tow ? 'rider' : 'craft') : stern ? 'craft' : this.focus, fixed || moving);
     this.drawHeading(pair && fixed && !showTrails && (!this.onLake || this.mode === 'top'));
     if (showTrails) {
       for (const [index, trail] of this.trails.entries()) {
@@ -322,7 +395,16 @@ export class TankView {
       }
     }
     if (this.rider) this.rider.group.visible = !stern;
-    this.rider?.pose(tow, frame);
+    this.rider?.pose(tow, frame, state.time, this.mode === 'eyes');
+    if (moving) this.driveCamera(frame);
+    if (this.ghost && (this.ghostView?.model !== this.ghost.model || (this.ghost.tow && !this.ghostView.hasBoard))) {
+      this.ghostView?.dispose();
+      this.ghostView = ghostView(v.scene, this.ghost);
+    }
+    if (this.ghostView) {
+      this.ghostView.group.visible = !!this.ghost && !stern;
+      if (this.ghost) this.ghostView.pose(frame, this.ghost);
+    }
     frame.pose(v.root, state, state, cgX, cgZ, handling?.cgY);
     if (this.blade) this.blade.rotation.z = -(forces.helm ?? 0);
     const uniforms = this.water.material.uniforms, wave = frame.wave;
@@ -367,17 +449,25 @@ export class TankView {
     const { el, camera } = this.viewer;
     camera.updateMatrixWorld();
     const frame = this.frame, at = frame.local(state);
-    const project = (x, z, y) => {
+    const project = (x, z, y, clip = false) => {
       const pos = new THREE.Vector3((at.x + x) * 1000, (state.z + z) * 1000, (at.y + y) * 1000).project(camera);
+      if (clip && !(Math.abs(pos.z) <= 1)) return null;
       return [(pos.x + 1) * el.clientWidth / 2, (1 - pos.y) * el.clientHeight / 2];
     };
     const [weight, buoyancy, lift, drag, thrust, line, foil, helm] = this.vectors;
     const stern = this.mode === 'stern' && !!this.tank.handling;
     const top = this.mode === 'top';
-    const follow = this.mode === 'follow';
+    const follow = ['follow', 'chase', 'eyes'].includes(this.mode);
     document.querySelector('#overlay').style.visibility = top || stern || follow ? 'hidden' : '';
     document.querySelector('#rail-marks').hidden = !stern;
     if (stern) this.drawRails(project, el);
+    const debug = this.inspect && this.tank.handling?.manual;
+    document.querySelector('#load-readout').hidden = !debug;
+    document.querySelector('#inspect-overlay').style.display = debug ? '' : 'none';
+    if (debug) {
+      document.querySelector('#overlay').style.visibility = 'hidden';
+      return drawLoad(this.tank, this.inspect, frame, project);
+    }
     if (top || stern || follow) return;
     const craft = !tow || this.focus === 'craft';
     weight(project, 0, 0, 0, craft ? -f.weight : 0, this.tank.p.beater && f.thrustX > 0 ? 30 : 0);

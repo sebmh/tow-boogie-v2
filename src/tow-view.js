@@ -1,5 +1,33 @@
 import * as THREE from 'three';
 import { MASTS } from './tow.js';
+import { riderBoard } from './rider-board.js';
+
+export function boardGeometry(cfg, pad = false) {
+  if (!cfg.boardVolume) {
+    const geometry = new THREE.CylinderGeometry(1, 1, cfg.boardThickness, 64);
+    geometry.rotateX(Math.PI / 2);
+    geometry.scale(cfg.boardLength / 2, cfg.boardWidth / 2, 1);
+    return geometry.translate(0, 0, cfg.boardThickness / 2);
+  }
+  const { rings } = riderBoard(cfg);
+  const vertices = [], faces = [];
+  const rows = pad ? rings.slice(4, 40).map(ring => [ring[7], ring[5]]) : rings;
+  const count = rows[0].length;
+  rows.forEach((row, i) => {
+    row.forEach(([x, y, z], j) => {
+      vertices.push(1000 * x, 1000 * y, 1000 * z + (pad ? 3 : 0));
+      if (!i || (pad && j)) return;
+      const a = i * count + j, b = i * count + (j + 1) % count;
+      faces.push(a - count, b - count, a, b - count, b, a);
+    });
+  });
+  if (!pad) for (let j = 1; j < count - 1; j++) faces.push(0, j + 1, j);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(faces);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 function wingMesh(wing, material) {
   const vertices = [], triangles = [];
@@ -37,12 +65,11 @@ export function towView(viewer, tow) {
   const orange = mat('#ff9645'), suit = mat('#173d58'), skin = mat('#df9d72'), white = mat('#e7f4fc');
   const foil = mat('#63def4'), dark = mat('#276983');
   const { cfg, front, tail } = tow;
-  const deck = cfg.boardThickness;
-  const slab = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, deck, 64), white);
-  slab.rotation.x = Math.PI / 2;
-  slab.scale.set(cfg.boardLength / 2, 1, cfg.boardWidth / 2);
-  slab.position.z = deck / 2;
-  board.add(slab);
+  const scale = (cfg.riderHeight ?? 1810) / 1810;
+  body.scale.setScalar(scale);
+  const deck = (cfg.boardVolume ? cfg.boardThickness * .92 + 3 : cfg.boardThickness) / scale;
+  board.add(new THREE.Mesh(boardGeometry(cfg), white));
+  if (cfg.boardVolume) board.add(new THREE.Mesh(boardGeometry(cfg, true), dark));
   const chord = cfg.foilMastChord;
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, cfg.mastLength, 24), foil);
   mast.rotation.x = Math.PI / 2;
@@ -57,11 +84,33 @@ export function towView(viewer, tow) {
   }
   // Reuse the same capsules from the prone reach through the knee tuck and stance.
   const segments = [], up = new THREE.Vector3(0, 1, 0);
-  let previousRise;
-  function poseRider(tow) {
+  const head = new THREE.Group(), eyes = new THREE.Vector3();
+  body.add(head);
+  function oval(parent, centre, size, material) {
+    const part = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), material);
+    part.position.set(...centre);
+    part.scale.set(...size);
+    parent.add(part);
+    return part;
+  }
+  oval(head, [0, 0, 0], [105, 88, 120], skin);
+  oval(head, [-12, 0, 48], [119, 104, 102], suit);
+  oval(head, [80, 0, 16], [41, 88, 32], dark);
+  oval(head, [-12, 0, 111], [94, 21, 41], orange);
+  const chest = oval(body, [0, 0, 0], [123, 191, 210], orange);
+  const belt = oval(body, [0, 0, 0], [126, 192, 38], suit);
+  const grip = viewer.seg(body, [0, -82, 0], [0, 82, 0], 17, orange);
+  const remote = new THREE.Group();
+  body.add(remote);
+  oval(remote, [15, 0, 26], [56, 30, 40], suit);
+  oval(remote, [18, 0, 61], [22, 18, 8], orange);
+  remote.rotation.y = -.33;
+  const palms = [-1, 1].map(() => oval(body, [0, 0, 0], [47, 40, 44], dark));
+  function poseRider(tow, time, firstPerson) {
     const t = tow.rise;
-    if (t === previousRise) return;
-    previousRise = t;
+    const free = THREE.MathUtils.smoothstep(time - (tow.releasedAt ?? time), 0, .48);
+    const bank = Math.sin(tow.state.roll), flex = Math.min(1, Math.abs(bank) + Math.abs(tow.state.vz) * .25);
+    const lean = bank * t, pull = Math.min(1, tow.rope.tension / 400);
     let index = 0;
     function segment(a, b, radius, material) {
       const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
@@ -73,25 +122,48 @@ export function towView(viewer, tow) {
       mesh.quaternion.setFromUnitVectors(up, axis.normalize());
     }
     const mix = (a, b) => a + t * (b - a);
-    const tall = cfg.launch === 'prone' ? 250 : 0, tuck = 4 * t * (1 - t);
-    const hip = [mix(-150, -95) - 95 * tuck, 0, deck + mix(115, 460 + tall)];
-    const shoulder = [mix(310, 30) + 90 * tuck, 0, deck + mix(170, 910 + tall)];
-    segment(hip, shoulder, 125, suit);
-    segment(hip.map((v, i) => (v + shoulder[i]) / 2), shoulder, 132, orange);
-    const head = [shoulder[0] + mix(182, 34), 0, shoulder[2] + mix(74, 180)];
-    segment(head, [head[0], 0, head[2] + 40], 106, skin);
-    segment([head[0], 0, head[2] + 80], [head[0], 0, head[2] + 100], 113, suit);
-    const reach = tow.reach * 1000, hands = tow.handHeight * 1000;
-    segment([reach, -180, hands], [reach, 180, hands], 16, orange);
+    const lead = cfg.leadFoot === 'left' ? -1 : 1;
+    const knees = tow.stages ? tow.knees : t, squat = tow.stages ? tow.squat : t;
+    const stand = tow.stages ? tow.stand : cfg.launch === 'prone' ? t : 0;
+    const pose = (flat, kneel, low, high) => flat + knees * (kneel - flat) + squat * (low - kneel) + stand * (high - low);
+    const hip = [pose(-150, -112, -130, -78), -65 * lean, deck + pose(115, 290, 402, 760 - flex * 105)];
+    const shoulder = [pose(310, 46, 130, 96 - pull * 70), 65 * lean, deck + pose(170, 717, 824, 1240 - flex * 126)];
+    segment(hip, shoulder, 110, suit);
+    const spine = new THREE.Vector3(...shoulder).sub(new THREE.Vector3(...hip));
+    chest.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), spine.clone().normalize());
+    chest.rotateZ(-lead * squat * .48);
+    belt.quaternion.copy(chest.quaternion);
+    chest.position.set(...hip).addScaledVector(spine, .7);
+    belt.position.set(...hip).addScaledVector(spine, .54);
+    head.visible = !firstPerson;
+    head.position.set(shoulder[0] + mix(182, 54), shoulder[1], shoulder[2] + mix(74, 185));
+    head.rotation.set(-.5 * lean, .09 + flex * .18, -lean * .65);
+    eyes.copy(head.position).add(new THREE.Vector3(118, 0, 20));
+    const reach = tow.reach * 1000 / scale, hands = tow.handHeight * 1000 / scale, across = tow.gripY * 1000 / scale;
+    grip.position.set(reach, across, hands);
+    grip.rotation.z = Math.atan2(across, reach);
+    grip.visible = !tow.released;
     for (const side of [-1, 1]) {
-      const knee = [mix(-534, 118 + side * 220) + 195 * tuck, side * 85, deck + mix(74, 300 + tall / 2) - 60 * tuck];
-      const foot = [mix(-940, side * 240) + 140 * tuck, side * 80, deck + mix(40 - cfg.overhang, 45) + 65 * tuck];
-      segment(hip, knee, 78, suit);
-      segment(knee, foot, 60, suit);
-      segment(foot, [foot[0] + mix(-100, 100), foot[1], foot[2]], 45, dark);
-      const elbow = [(shoulder[0] + reach) / 2 - 35 * t, side * 178, (shoulder[2] + hands) / 2 - mix(44, 160)];
-      segment([shoulder[0], side * 127, shoulder[2]], elbow, 53, suit);
-      segment(elbow, [reach, side * 118, hands], 44, skin);
+      const shift = tow.state.shift * 1000 / scale;
+      const step = side * lead;
+      const knee = [pose(-534, 100, step * 220 + 125, step * 170 + 48 + 70 * flex) - .5 * knees * shift,
+        side * 88 - lean * 84 - lead * squat * (185 - 138 * stand), deck + pose(74, 66, 292, 420 - flex * 55)];
+      const foot = [pose(-940, -295, step * 235, step * 235) - knees * shift,
+        side * (90 - 40 * squat), deck + pose(40 - cfg.overhang, 47, 46, 46) + 290 * squat * (1 - squat)];
+      segment([hip[0], hip[1] + side * 68, hip[2]], knee, 75, suit);
+      segment(knee, foot, 54, suit);
+      segment(foot, [foot[0] - 100 + (step > 0 ? 215 : 100) * squat, foot[1] - lead * 115 * squat, foot[2]], 43, dark);
+      const socket = [shoulder[0] + step * 76 * squat, shoulder[1] + side * 150, shoulder[2]];
+      const hand = side > 0 ? [reach + free * (shoulder[0] + 145 - reach), across * (1 - free) + free * 580,
+        hands + free * (shoulder[2] - 145 + 250 * lean - hands)] :
+        [shoulder[0] + mix(346, 385 - 180 * flex), -244 - 183 * flex - free * 145, shoulder[2] + mix(42, -162 - 125 * lean)];
+      if (side < 0) remote.position.set(...hand);
+      const elbow = [(socket[0] + hand[0]) / 2 - (side < 0 ? 123 : 60 - pull * 45) * t,
+        (socket[1] + hand[1]) / 2 + side * (side < 0 ? 112 : 44),
+        (socket[2] + hand[2]) / 2 - mix(42, side < 0 ? 226 : 85 - pull * 65)];
+      segment(socket, elbow, 53, suit);
+      segment(elbow, hand, 42, side > 0 ? skin : suit);
+      palms[(side + 1) / 2].position.set(...hand);
     }
   }
   const line = viewer.line(group, Array.from({ length: 25 }, () => [0, 0, 0]), '#ffc072');
@@ -100,12 +172,13 @@ export function towView(viewer, tow) {
   offset.frustumCulled = false;
   offset.visible = !!cfg.eyeOffset;
   return {
-    group,
-    pose(tow, frame) {
+    group, eyes,
+    pose(tow, frame, time, firstPerson) {
       const { loads: { origin }, state, rope } = tow;
       frame.pose(board, state, origin);
-      poseRider(tow);
+      poseRider(tow, time, firstPerson);
       body.position.x = state.shift * 1000;
+      eyes.multiplyScalar(scale).add(body.position).applyMatrix4(board.matrix);
       line.visible = !tow.released;
       const { eye, hand, length, extension } = rope;
       const sag = Math.sqrt(Math.max(0, -extension * length * 3 / 8));

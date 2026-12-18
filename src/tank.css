@@ -52,10 +52,35 @@ aside h2 { margin-bottom: 14px; }
 #manual-keys [data-drive=Space] { color: #ffba77; }
 #manual-keys [aria-pressed=true] { color: var(--bg); background: var(--mint); }
 #manual-warning { color: #ffba77; }
+#ride-data { color: #aee3ff; font: 12px/1.5 var(--mono); }
 #manual-warning:not(:empty) { margin-top: 6px; }
 #drive-tools { display: none; align-items: center; gap: 8px; font-size: 13px; }
 #drive-tools label { font-size: 11px; color: var(--muted); }
 #drive-tools select { padding: 7px; }
+#drive-tools button { padding: 7px 9px; white-space: nowrap; }
+#drive-tools #ghost-toggle[aria-pressed=true] { border-color: #ff8fd4; color: #ffb6e6; }
+#drive-info { display: flex; gap: 5px 16px; flex-wrap: wrap; font-size: 11px; }
+#tape-status, #drive-config h3 { color: var(--mint); }
+#ghost-result { color: #ffb6e6; font: 12px/1.5 var(--mono); }
+#drive-seek { accent-color: var(--mint); flex: 1; min-width: 50px; width: 100px; }
+#drive-config { font-size: 13px; max-height: 90dvh; }
+#drive-config select { margin-left: 12px; max-width: 100%; }
+#drive-config #water-apply { float: none; font-size: 13px; padding: 7px 12px; color: var(--mint); }
+#water-inputs { display: grid; grid-template-columns: repeat(auto-fit,minmax(165px,1fr)); column-gap: 15px; }
+#water-inputs input { width: 100%; }
+#load-readout { position: absolute; left: 12px; bottom: 48px; color: #ffdf91; padding: 5px 8px; background: #071725ed; border-radius: 5px; font: 12px/1.4 var(--mono); pointer-events: none; }
+body.playing-tape :is(#progress,#manual-keys,#drive-guide,#pad-status,#water-editor,#release,#fall),
+body.manual #stage:has(#load-readout:not([hidden])) :is(#direction,#sweep) { display: none; }
+body.manual .controls { flex-wrap: wrap; justify-content: end; }
+body.manual .controls button { padding: 6px 8px; }
+body.manual .tools { align-items: start; }
+body.manual #transport { flex-wrap: wrap; }
+body.manual #drive-tools { flex-wrap: wrap; }
+body.manual #telemetry:has(#manual-panel:not([hidden])) { min-width: 0; }
+@media (max-width: 1260px) {
+  body.manual .context { display: none; }
+  body.manual #drive-tools { flex-basis: 100%; justify-content: start; }
+}
 body:not(.lake) #settings .slider:has(#lakeStrength), body.lake #conditions .slider:has([id^=wave]),
 body:not(.lake) #lake-wave-help, body.lake #tank-wave-help { display: none; }
 #lake-error { color: #ffba77; }
@@ -83,7 +108,11 @@ article.expanded {
   .expanded #manual-keys button { padding: 4px; }
   .expanded #manual-panel p:has(#manual-guide), .expanded #progress, .expanded #rate,
   .expanded #distance, .expanded #course { display: none; }
-  .expanded #drive-tools { flex-basis: auto; margin-left: auto; }
+  body.manual .expanded #drive-tools { flex-basis: auto; margin-left: auto; }
+  body.manual .expanded #drive-tools :is(button,select) { font-size: 11px; padding: 6px 4px; }
+  body.manual article.expanded { grid-template-rows: minmax(130px,1fr) auto auto; }
+  .expanded #manual-readings strong { font-size: 13px; }
+  .expanded #ghost-result, .expanded #ride-data { font-size: 10px; }
   .expanded #drive-tools label { display: none; }
   .expanded #direction { bottom: 35px; }
 }
@@ -170,7 +199,8 @@ details[open] { padding-bottom: 16px; }
 #presets [aria-pressed=true] { color: var(--mint); background: #103333; border-color: #27715f; }
 article { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(360px,1fr) auto auto; min-width: 0; overflow: auto; }
 #stage { position: relative; isolation: isolate; overflow: hidden; }
-#scene, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+#scene, #overlay, #inspect-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+#inspect-overlay { pointer-events: none; filter: drop-shadow(0 1px 2px #071725); }
 #scene { cursor: grab; }
 #scene:active { cursor: grabbing; }
 #scene.side { cursor: default; }
@@ -363,6 +393,22 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
   #telemetry { padding: 12px; }
 }
 @media (max-width: 560px) {
+  body.manual #drive-tools { gap: 4px; justify-content: space-between; }
+  body.manual #drive-tools :is(button,select) { font-size: 11px; padding: 6px 4px; }
+  body.manual .controls button { font-size: 11px; padding: 5px; }
+  body.manual .tools { top: 7px; }
+  body.manual .tools .status { display: none; }
+  body.manual #tow-tools { top: 43px; gap: 4px; }
+  body.manual #tow-tools > * { font-size: 11px; padding: 5px; }
+  body.manual #course { top: 83px; width: 63px; }
+  body.manual #direction { max-width: 92%; font-size: 10px; }
+  body.manual #sweep { font-size: 10px; max-width: 94%; white-space: pre-wrap; }
+  body.manual #drive-config { padding: 14px; }
+  body.manual #load-readout { font-size: 10px; }
+  body.manual #manual-keys { gap: 3px; }
+  body.manual #manual-keys button { padding-inline: 2px; font-size: 11px; }
+  body.manual #ride-data { font-size: 10px; }
+  body.manual .expanded #transport { padding-inline: 8px; }
   #manual-readings { grid-template-columns: 1fr 1fr; }
   #manual-readings strong { font-size: 14px; }
   #manual-keys button { flex-direction: column; gap: 2px; }

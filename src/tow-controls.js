@@ -1,4 +1,5 @@
-import { FRONT_WINGS, MASTS, PROFILES, SHAPES, wingGeometry } from './tow.js';
+import { FRONT_WINGS, MASTS, PROFILES, SHAPES, TOW, wingGeometry } from './tow.js';
+import { SWELL_RIDER } from './rider-board.js';
 
 const $ = selector => document.querySelector(selector);
 const fields = {
@@ -7,7 +8,7 @@ const fields = {
     ['popSpeed', 'Minimum board speed', 0.5, 5, 0.1, 'm/s'],
     ['popDuration', 'Pop-up duration', 1, 3, 0.1, 's'],
     ['proneReach', 'Prone reach', 650, 1100, 10, 'mm'],
-    ['proneHand', 'Hands above deck', 70, 300, 10, 'mm'],
+    ['proneHand', 'Grip above deck', 70, 300, 10, 'mm'],
     ['proneShift', 'Prone position', -120, 120, 5, 'mm'],
     ['overhang', 'Limb depth below deck', 0, 140, 5, 'mm'],
     ['bodyDragArea', 'Wet drag area × Cd', 0.02, 0.2, 0.005, 'm²'],
@@ -60,6 +61,26 @@ const choices = [
 export const towFields = [['launch', 'Launch'], ...Object.values(fields).flat(), ...choices.map(([, key, title]) => [key, title])];
 
 export function towControls(cfg, sliders, reset) {
+  const manual = cfg.leadFoot != null;
+  const shaped = !!cfg.boardVolume;
+  $('#manual-gear').hidden = !manual;
+  $('#board-preset').value = shaped ? 'swell' : 'generic';
+  $('#board-preset').onchange = () => {
+    const swell = $('#board-preset').value === 'swell';
+    if (swell) Object.assign(cfg, SWELL_RIDER);
+    else for (const key of ['boardLength', 'boardWidth', 'boardThickness', 'boardVolume']) cfg[key] = TOW[key];
+    towControls(cfg, sliders, reset);
+    reset();
+  };
+  $('#lead-foot').value = cfg.leadFoot ?? 'right';
+  $('#lead-foot').onchange = () => { cfg.leadFoot = $('#lead-foot').value; reset(); };
+  $('#pitch-assist').checked = cfg.pitchAssist;
+  $('#pitch-assist').onchange = () => { cfg.pitchAssist = $('#pitch-assist').checked; reset(); };
+  $('#launch option[value=crouched]').disabled = shaped;
+  $('#board-note').textContent = shaped ? 'North Swell 2023 · 3′10″ · 28 L reference. Estimated rocker, rails and deck. Fullness adapts to volume.' :
+    'Generic elliptical board. Crouched starts need enough volume to float the full load.';
+  $('#launch-note').textContent = shaped ? 'Wait for dynamic board support and a loaded line. Kneel, spring into a squat, balance, then stand. Pop-up duration excludes the knee hold and settling time.' :
+    'Wait for line pull above 20 N and at least 90% support from the board and foil. Releasing during the rise aborts it.';
   $('#launch').value = cfg.launch;
   $('#launch').onchange = () => { cfg.launch = $('#launch').value; change(); };
   const preset = $('#wing-preset');
@@ -72,7 +93,16 @@ export function towControls(cfg, sliders, reset) {
     reset();
   };
   for (const [id, inputs] of Object.entries(fields)) {
-    sliders($(`#${id}-inputs`), inputs, cfg, change);
+    let rows = inputs;
+    if (manual && id === 'balance') rows = [['riderHeight', 'Rider height', 1400, 2100, 10, 'mm'], ...inputs];
+    if (shaped && id === 'board') rows = [
+      ['boardVolume', 'Displacement', 10, 50, .1, 'L'],
+      ['boardLength', 'Board length', 950, 1600, .1, 'mm'],
+      ['boardWidth', 'Board width', 400, 650, .025, 'mm'],
+      ['boardThickness', 'Thickness', 50, 125, .025, 'mm'],
+    ];
+    if (shaped && id === 'launch') rows = [...inputs, ['kneeTime', 'Knee hold', 1, 2, .1, 's']];
+    sliders($(`#${id}-inputs`), rows, cfg, change);
   }
   for (const [id, key, title, options] of choices) {
     const label = document.createElement('label'), select = document.createElement('select');
@@ -112,8 +142,9 @@ export function towControls(cfg, sliders, reset) {
       chord.max = Math.ceil(area.max / geom.span) / 10;
       chord.value = (geom.chord * 1000).toFixed(1);
     }
-    const litres = Math.PI * cfg.boardLength * cfg.boardWidth * cfg.boardThickness / 4e6;
-    $('#gear-summary').textContent = `${cfg.riderMass + cfg.gearMass} kg · ${litres.toFixed(1)} L board · ${cfg.ropeLen / 1000} m line\n${cfg.frontArea} cm² · ${cfg.frontSpan} mm · AR ${wingGeometry(cfg, 'front').ar.toFixed(2)}`;
+    const litres = cfg.boardVolume || Math.PI * cfg.boardLength * cfg.boardWidth * cfg.boardThickness / 4e6;
+    $('#gear-summary').textContent = (manual ? `Rider ${cfg.riderMass} kg · ${cfg.riderHeight} mm · Gear ${cfg.gearMass} kg\n` : '') +
+      `${cfg.riderMass + cfg.gearMass} kg · ${litres.toFixed(1)} L board · ${cfg.ropeLen / 1000} m line\n${cfg.frontArea} cm² · ${cfg.frontSpan} mm · AR ${wingGeometry(cfg, 'front').ar.toFixed(2)}`;
   }
   function change() {
     summary();

@@ -10,7 +10,8 @@ import { towControls, towFields } from './tow-controls.js';
 import { designFields } from './screening.js';
 import { setupScreening } from './screening-controls.js';
 import { setupLab } from './stability-controls.js';
-import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse } from './handling-controls.js';
+import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse, weatherFields } from './handling-controls.js';
+import { recordDrive as newDrive, drivePlayback } from './drive-record.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
 import { manualControls, drawManual, setupFullscreen } from './manual-controls.js';
 import { wideCarve } from './handling.js';
@@ -125,12 +126,14 @@ const rollPreview = ['#roll', '#stability'].includes(location.hash);
 let test = ['#manual', '#lake'].includes(location.hash) ? 'manual' : rollPreview || ['#handling', '#carve'].includes(location.hash) ? 'handling'
   : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
+let tape, recording, replay, live;
 const controls = manualControls({
-  active: () => test === 'manual' && !!tank?.handling?.manual && !$('#play').disabled,
+  manual: () => test === 'manual',
+  active: () => test === 'manual' && !replay && !!tank?.handling?.manual && !$('#play').disabled,
   running: () => running,
   start: () => $('#play').click(),
   pause: () => playback('Paused'),
-  cut: () => { cutThrottle(tank); draw(); },
+  cut: () => { if (recording) recording.act('cut'); else cutThrottle(tank); draw(); },
 });
 setupFullscreen(controls.clear);
 const scene = $('#water-scene');
@@ -140,13 +143,13 @@ scene.onchange = () => {
   $('#scene').focus({ preventScroll: true });
 };
 
-function sliders(container, fields, values, change) {
+function sliders(container, fields, values, change, prefix = '') {
   container.replaceChildren();
   for (const [key, label, min, max, step, unit] of fields) {
     const row = document.createElement('div');
     row.className = 'slider';
-    row.innerHTML = `<label for="${key}">${label}<output for="${key}"></output></label>
-      <input type="range" id="${key}" min="${min}" max="${max}" step="${step}">`;
+    row.innerHTML = `<label for="${prefix}${key}">${label}<output for="${prefix}${key}"></output></label>
+      <input type="range" id="${prefix}${key}" min="${min}" max="${max}" step="${step}">`;
     const input = row.querySelector('input');
     input.value = values[key];
     const show = () => {
@@ -215,12 +218,14 @@ function preset(hardware) {
 
 function runSettings() {
   if (test === 'handling' || test === 'manual') {
-    const gear = Object.fromEntries(Object.keys(TOW).map(key => [key, settings.tow[key]]));
+    const rider = test === 'manual' ? settings.manual : settings.tow;
+    const gear = Object.fromEntries(Object.keys(TOW).map(key => [key, rider[key]]));
     const config = { ...settings.acceleration, ...settings.handling, ...gear };
     if (test === 'handling' && config.withRider && $('#wide').value) {
       Object.assign(config, wideCarve(Number($('#wide').value), Number($('#wide-power').value)));
     }
     if (test === 'manual') Object.assign(config, {
+      leadFoot: rider.leadFoot, riderHeight: rider.riderHeight, pitchAssist: rider.pitchAssist, kneeTime: rider.kneeTime,
       hardCarve: $('#progressive').checked,
       lake: scene.value === 'lake', lakeStrength: settings.manual.lakeStrength,
       duration: TESTS.manual.duration, releaseAt: 0, dip: false,
@@ -289,9 +294,8 @@ function makeTrace([name, unit, decimals, colour, value]) {
   const samples = [];
   let min = 0, max = 0;
   return {
-    sample() {
-      const y = value();
-      samples.push([tank.state.time, y]);
+    sample(time = tank.state.time, y = value()) {
+      samples.push([time, y]);
       if (test === 'manual' && samples.length > 401) samples.shift();
       min = Math.min(min, y);
       max = Math.max(max, y);
@@ -309,6 +313,7 @@ function sample() {
   for (const trace of traces) trace.sample();
   const { state: a, forces: f } = tank;
   if (tank.handling) sampleCourse(tank, view.track);
+  if (recording && !replay) recording.track.push(view.track.at(-1));
   if (test === 'resistance' && a.time > 0 && a.time % 3 === 0) {
     const tr = $('#table tbody').insertRow();
     for (const v of [a.speed.toFixed(2), f.drag.toFixed(1), trim().toFixed(2), f.wetted.toFixed(3)]) tr.insertCell().textContent = v;
@@ -321,6 +326,12 @@ function posture(tow) {
   if (tow.cfg.launch === 'crouched') return 'Crouched';
   if (tow.stoodAt != null) return 'Standing';
   if (tow.aborted) return tow.progress ? 'Returning prone' : 'Aborted';
+  if (tow.stages && tow.popAt != null) {
+    if (tow.knees < 1) return 'Tucking';
+    if (!tow.squat) return 'Kneeling';
+    if (tow.squat < 1) return 'Springing up';
+    return tow.stand ? 'Standing up' : 'Low squat';
+  }
   return tow.popAt == null ? 'Prone' : `Rising ${Math.round(tow.rise * 100)}%`;
 }
 let run;
@@ -452,6 +463,26 @@ function report() {
 
 function draw() {
   const { state: a, forces: f, settings: config } = tank;
+  if (test === 'manual') {
+    $('[data-camera=eyes]').hidden = !tank.tow;
+    if (!tank.tow && view.mode === 'eyes') $('[data-camera=chase]').click();
+    const pair = replay ?? recording;
+    const show = $('#ghost-toggle').getAttribute('aria-pressed') === 'true';
+    view.ghost = show ? pair?.ghost : null;
+    $('#drive-replay').disabled = !tape?.inputs.length;
+    $('#drive-seek').value = a.tick;
+    const version = tank.p.beater ? 'V1' : 'V2', other = tank.p.beater ? 'V2' : 'V1';
+    $('#tape-status').textContent = replay ? `Replay · ${version} · ${config.lake ? 'Lake' : 'Tank'} · ${tape.stop ?? 'Local'}` :
+      recording ? `${version} · Recorded ${(tape.inputs.length / HZ).toFixed(1)} s in this tab` :
+      tape?.inputs.length ? 'Last drive available · starting replaces it' : `${version} · Records in this tab`;
+    const output = $('#ghost-result');
+    output.hidden = !show;
+    const ghost = view.ghost;
+    output.textContent = !show ? '' : pair?.limit ? `${other} stopped ${(pair.limit.tick / HZ).toFixed(2)} s · ${pair.limit.message}` :
+      !ghost ? `Pink · stock ${other} starts with you` :
+      `${other} ghost · ${ghost.handling.waterSpeed.toFixed(2)} m/s · roll ${(ghost.state.roll * 180 / Math.PI).toFixed(1)}° · ${ghost.state.energyWh.toFixed(2)} Wh · separation ${Math.hypot(ghost.state.x - a.x, ghost.state.y - a.y).toFixed(1)} m` +
+      (ghost.handling.events.large != null || ghost.handling.bow.onset != null ? ' · beyond model' : '');
+  }
   $('#fall').hidden = test !== 'manual' || !tank.tow || tank.tow.released;
   $('#fall').disabled = !a.tick || a.time >= config.duration;
   if (!tank.handling) $('#sweep').hidden = true;
@@ -462,7 +493,7 @@ function draw() {
   view.pose();
   for (const trace of traces) trace.draw();
   $('#progress').value = a.time;
-  $('#clock').textContent = `${a.time.toFixed(2)} / ${config.duration} s`;
+  $('#clock').textContent = `${a.time.toFixed(2)} / ${replay ? (tape.inputs.length / HZ).toFixed(2) : config.duration} s`;
   $('#distance').textContent = `${a.x.toFixed(1)} m travelled`;
   $('#live').textContent = test === 'acceleration' ? `${(f.throttle * 100).toFixed(0)}% throttle · ${(a.speed * 3.6).toFixed(1)} km/h`
     : test === 'resistance' ? `Step ${Math.min(6, 1 + Math.floor(a.time / 3))}/6 · ${f.ax ? 'Ramp' : 'Hold'}`
@@ -522,12 +553,17 @@ function fault(error, duringRun = false) {
   $('#release').disabled = $('#fall').disabled = true;
   $('#focus').disabled = true;
   $('#report').disabled = true;
-  if (!duringRun) $('#manual-panel').hidden = $('#sweep').hidden = true;
+  if (!duringRun) {
+    $('#manual-panel').hidden = $('#sweep').hidden = true;
+    $('#drive-replay').disabled = $('#ghost-toggle').disabled = $('#drive-options').disabled = true;
+  }
 }
 
 function reset() {
   $('#checkpoint').hidden = true;
   if (!p) return;
+  recording = null;
+  view.ghost = null;
   document.body.classList.toggle('lake', test === 'manual' && scene.value === 'lake');
   if (test === 'handling' || test === 'manual') {
     const empty = !settings.handling.withRider;
@@ -544,7 +580,10 @@ function reset() {
   if (!tank) return build();
   try {
     if (tank.tow?.released || tank.handling?.events.fall != null) $('#focus').value = 'pair';
-    resetTank(tank, test, runSettings());
+    // Reject incompatible dimensions without exposing a half-reset rig to ResizeObserver.
+    const next = { ...tank };
+    resetTank(next, test, runSettings());
+    tank = view.tank = next;
     view.rig($('#focus').value);
   } catch (error) {
     $('#metrics').replaceChildren();
@@ -570,6 +609,7 @@ function reset() {
   $('#handling-strip').hidden = $('#course').hidden = !tank.handling;
   $('#rail-data').hidden = $('#direction').hidden = !tank.handling;
   $('#manual-panel').hidden = test !== 'manual';
+  $('#ghost-toggle').disabled = $('#drive-options').disabled = false;
   $('#report').disabled = false;
   run = { peakThrust: 0, peakAccel: 0, speed: 0, power: 0, steady: true };
   $('#metrics').replaceChildren();
@@ -587,11 +627,18 @@ function experiment(name, rebuild = false) {
   const manual = name === 'manual', handling = name === 'handling' || manual;
   document.body.classList.toggle('manual', manual);
   document.body.classList.remove('wide');
-  $('[data-camera=follow]').hidden = !manual;
+  controls.updateGamepad();
+  towControls(manual ? settings.manual : settings.tow, sliders, reset);
+  $('[data-camera=follow]').hidden = $('[data-camera=chase]').hidden = $('[data-camera=eyes]').hidden = !manual;
+  if (!manual) {
+    $('#load-readout').hidden = true;
+    view.inspect = '';
+    $('#load-picker').value = '';
+  }
   for (const button of document.querySelectorAll('[data-test]')) button.setAttribute('aria-pressed', button.dataset.test === name);
   $('#description').textContent = setup[name].text + (handling ? '' : ' Roll is omitted.');
   $('[data-camera=top]').hidden = $('[data-camera=stern]').hidden = !handling;
-  if ((!handling && ['stern', 'top'].includes(view.mode)) || (!manual && view.mode === 'follow')) $('[data-camera=orbit]').click();
+  if ((!handling && ['stern', 'top'].includes(view.mode)) || (!manual && ['follow', 'eyes', 'chase'].includes(view.mode))) $('[data-camera=orbit]').click();
   sliders($('#settings'), setup[name].inputs, settings[name], reset);
   if (manual) sliders($('#settings'), [['lakeStrength', 'Lake waves', 0, 100, 5, '%']], settings.manual, reset);
   $('#results').hidden = name !== 'resistance';
@@ -613,10 +660,22 @@ function experiment(name, rebuild = false) {
 
 let frame;
 function advance() {
-  stepTank(tank, controls.input);
+  if (replay) {
+    replay.advance();
+    if (view.rider && !tank.tow) {
+      $('#tow-tools').hidden = $('#tow-strip').hidden = true;
+      view.rig('craft');
+    }
+  } else if (test === 'manual') {
+    if (!recording) {
+      tape = recording = newDrive(tank);
+      tape.track.push(view.track[0]);
+    }
+    recording.advance(controls.input);
+  } else stepTank(tank, controls.input);
   if (tank.forces.drive && test !== 'manual') recordDrive();
   if (tank.state.tick % (HZ / 20) === 0) sample();
-  if (tank.state.time >= tank.settings.duration) playback('Complete');
+  if (replay ? tank.state.tick >= tape.inputs.length : tank.state.time >= tank.settings.duration) playback('Complete');
 }
 
 function jumpTo(time) {
@@ -691,6 +750,7 @@ function animate(now) {
     draw();
     if (running) frame = requestAnimationFrame(animate);
   } catch (error) {
+    if (recording && !replay) recording.stop = error.message;
     fault(error, true);
   }
 }
@@ -702,16 +762,19 @@ $('#play').onclick = () => {
     if (test === 'manual') $('#scene').focus({ preventScroll: true });
     return;
   }
-  if (tank.state.time >= tank.settings.duration) reset();
+  if (replay && tank.state.tick >= tape.inputs.length) seekDrive(0);
+  else if (!replay && tank.state.time >= tank.settings.duration) reset();
   playback('Running');
   if (test === 'manual') $('#scene').focus({ preventScroll: true });
   lastTime = performance.now();
   frame = requestAnimationFrame(animate);
 };
-$('#reset').onclick = reset;
+$('#reset').onclick = () => replay ? seekDrive(0) : reset();
 $('#fall').onclick = () => {
+  if (replay) return;
   controls.clearTurn();
-  riderFall(tank);
+  if (recording) recording.act('fall');
+  else riderFall(tank);
   $('#tow-tools').hidden = $('#tow-strip').hidden = true;
   view.rig('craft');
   sample();
@@ -719,10 +782,98 @@ $('#fall').onclick = () => {
   $('#scene').focus({ preventScroll: true });
 };
 $('#release').onclick = () => {
-  if (!tank?.tow || tank.tow.released) return;
+  if (replay || !tank?.tow || tank.tow.released) return;
   controls.clearTurn();
-  releaseTow(tank);
+  if (recording) recording.act('release');
+  else releaseTow(tank);
   draw();
+};
+
+function restoreDriveView(track, focus) {
+  $('#focus').value = focus;
+  $('#tow-tools').hidden = $('#tow-strip').hidden = !tank.tow;
+  document.body.classList.toggle('lake', tank.settings.lake);
+  scene.value = tank.settings.lake ? 'lake' : 'tank';
+  if (view.reframe || !!view.rider !== !!tank.tow || view.focus !== focus) view.rig(focus);
+  view.track = track.filter(a => a.time < tank.state.time).slice(-400);
+  $('#metrics').replaceChildren();
+  traces = [...handlingTraces(tank), pitch].map(makeTrace);
+  for (const point of view.track) traces.forEach((trace, i) => trace.sample(point.time, point.values[i]));
+  for (const trace of traces) trace.sample();
+  sampleCourse(tank, view.track);
+  draw();
+}
+
+function seekDrive(tick) {
+  cancelAnimationFrame(frame);
+  playback('Paused');
+  remainder = 0;
+  replay.seek(tick);
+  const focus = !tank.tow ? 'craft' : tank.tow.released && view.focus === 'pair' ? 'rider' : view.focus;
+  restoreDriveView(tape.track, focus);
+}
+
+$('#drive-replay').onclick = () => {
+  if (!tape?.inputs.length) return;
+  cancelAnimationFrame(frame);
+  playback('Paused');
+  remainder = 0;
+  const enter = !replay;
+  document.body.classList.toggle('playing-tape', enter);
+  $('header').inert = $('aside').inert = enter || $('article').classList.contains('expanded');
+  $('#drive-replay').textContent = enter ? 'Back to live' : 'Replay';
+  $('#drive-seek').hidden = !enter;
+  scene.disabled = enter;
+  view.ghost = null;
+  if (enter) {
+    live = { tank, track: view.track, focus: view.focus, error: $('#fault').hidden ? null : $('#fault').textContent };
+    replay = drivePlayback(tape);
+    tank = replay.tank;
+    $('#play').disabled = false;
+    $('#focus').disabled = false;
+    $('#fault').hidden = true;
+    $('#drive-seek').max = tape.inputs.length;
+    view.build(tank, tank.settings);
+    seekDrive(0);
+  } else {
+    replay = null;
+    tank = live.tank;
+    view.build(tank, tank.settings);
+    restoreDriveView(live.track, live.focus);
+    if (live.error) fault(new Error(live.error), true);
+    live = null;
+  }
+  $('#scene').focus({ preventScroll: true });
+};
+$('#drive-seek').oninput = event => seekDrive(event.target.valueAsNumber);
+$('#ghost-toggle').onclick = event => {
+  const button = event.currentTarget;
+  button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') !== 'true');
+  draw();
+  $('#scene').focus({ preventScroll: true });
+};
+$('#drive-options').onclick = () => {
+  playback('Paused');
+  const values = { ...settings.handling, lakeStrength: settings.manual.lakeStrength };
+  const fields = scene.value === 'lake' ? [['lakeStrength', 'Lake waves', 0, 100, 5, '%'],
+    ...weatherFields.filter(([k]) => !k.startsWith('wave'))] : weatherFields;
+  sliders($('#water-inputs'), fields, values, () => {}, 'water-');
+  $('#water-apply').onclick = () => {
+    for (const [key] of fields) {
+      if (key === 'lakeStrength') settings.manual[key] = values[key];
+      else settings.handling[key] = values[key];
+    }
+    handlingControls(p, settings.handling, sliders, build, reset);
+    sliders($('#settings'), [['lakeStrength', 'Lake waves', 0, 100, 5, '%']], settings.manual, reset);
+    $('#drive-config').close();
+    reset();
+  };
+  $('#drive-config').showModal();
+};
+$('#drive-config').onclose = () => {
+  view.inspect = $('#load-picker').value;
+  view.pose();
+  $('#scene').focus({ preventScroll: true });
 };
 $('#focus').onchange = () => {
   view.focus = $('#focus').value;
@@ -730,8 +881,11 @@ $('#focus').onchange = () => {
   view.camera(view.mode);
 };
 $('#reset-gear').onclick = () => {
-  Object.assign(settings.tow, TOW);
-  towControls(settings.tow, sliders, reset);
+  const manual = test === 'manual', rider = manual ? settings.manual : settings.tow;
+  const defaults = manual ? TESTS.manual : TOW;
+  for (const key of Object.keys(TOW)) rider[key] = defaults[key];
+  if (manual) for (const key of ['leadFoot', 'riderHeight', 'pitchAssist', 'kneeTime']) rider[key] = defaults[key];
+  towControls(rider, sliders, reset);
   reset();
 };
 $('#notes').onclick = () => {
@@ -754,7 +908,6 @@ setupScreening(snapshot, (design, result) => {
   settings.acceleration = copy.drive;
   settings.tow = copy.tow;
   driveControls();
-  towControls(settings.tow, sliders, reset);
   craftControls();
   experiment('tow', true);
   if (!result || !tank || $('#play').disabled) return;
@@ -776,7 +929,6 @@ setupLab(snapshot, (design, cfg, result, name) => {
   $('#wide').value = cfg.hardCarve ? String(Math.sign(cfg.riderTurn)) : '';
   $('#wide-power').value = String(cfg.throttle);
   driveControls();
-  towControls(settings.tow, sliders, reset);
   craftControls();
   experiment('handling', true);
   if (!tank || $('#play').disabled) return;
@@ -793,8 +945,8 @@ $('#source').onchange = $('#revert').onclick = configure;
 for (const button of document.querySelectorAll('[data-test]')) button.onclick = () => experiment(button.dataset.test);
 const cameras = document.querySelectorAll('[data-camera]');
 for (const button of cameras) button.onclick = () => {
-  $('#focus').hidden = button.dataset.camera === 'stern';
-  $('#forces').hidden = ['top', 'stern', 'follow'].includes(button.dataset.camera);
+  $('#focus').hidden = ['stern', 'eyes', 'chase'].includes(button.dataset.camera);
+  $('#forces').hidden = ['top', 'stern', 'follow', 'chase', 'eyes'].includes(button.dataset.camera);
   view.camera(button.dataset.camera);
   for (const option of cameras) option.setAttribute('aria-pressed', option === button);
 };
@@ -813,7 +965,6 @@ try {
     $('#lake-error').hidden = false;
   });
   driveControls();
-  towControls(settings.tow, sliders, reset);
   experiment(test);
   configure();
   if (test === 'manual' && tank) $('[data-camera=follow]').click();

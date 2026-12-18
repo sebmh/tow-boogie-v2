@@ -1,12 +1,23 @@
 const $ = selector => document.querySelector(selector);
-const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyR'];
+const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyR', 'ArrowUp', 'ArrowDown'];
+
+function axis(value, dead) {
+  return Math.sign(value) * Math.min(1, Math.max(0, (Math.abs(value) - dead) / (1 - dead)));
+}
+
+export function gamepadInput(pad) {
+  if (!pad?.connected || pad.mapping !== 'standard' || !Number.isFinite(pad.axes[0]) ||
+      !Number.isFinite(pad.buttons[7]?.value) || pad.buttons.length < 10) return null;
+  return { turn: axis(pad.axes[0], .14), pitch: -axis(pad.axes[3] ?? 0, .14), level: axis(pad.buttons[7].value, .05),
+    cut: pad.buttons[6].value > .2, release: pad.buttons[0].pressed, pause: pad.buttons[9].pressed };
+}
 
 export function setupFullscreen(clear) {
   const panel = $('article'), button = $('#expand');
   function layout(expanded) {
     clear();
     panel.classList.toggle('expanded', expanded);
-    $('header').inert = $('aside').inert = expanded;
+    $('header').inert = $('aside').inert = expanded || document.body.classList.contains('playing-tape');
     panel.scrollTop = 0;
     button.textContent = expanded ? 'Exit fullscreen' : 'Fullscreen';
     button.setAttribute('aria-pressed', expanded);
@@ -28,23 +39,30 @@ export function setupFullscreen(clear) {
     layout(true);
   };
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && panel.classList.contains('expanded') && !event.repeat) button.click();
+    if (event.key === 'Escape' && panel.classList.contains('expanded') && !event.repeat && !document.querySelector('dialog[open]')) button.click();
   });
 }
 
-export function manualControls({ active, running, start, pause, cut }) {
+export function manualControls({ active, running, start, pause, cut, manual }) {
   const held = new Map();
   const buttons = [...document.querySelectorAll('[data-drive]')];
-  const input = { throttle: 0, turn: 0, cut: false };
+  const input = { throttle: 0, turn: 0, pitch: 0, cut: false };
+  let pad, previous, ready = false, connected, used = false, blocked = false, centreStick = false;
   function sync() {
     const down = new Set(held.values());
     input.throttle = Number(down.has('KeyW')) - Number(down.has('KeyS'));
-    input.turn = Number(down.has('KeyD')) - Number(down.has('KeyA'));
-    input.cut = down.has('Space');
+    input.turn = Number(down.has('KeyD')) - Number(down.has('KeyA')) || (!centreStick && pad?.turn) || 0;
+    input.pitch = Number(down.has('ArrowUp')) - Number(down.has('ArrowDown')) || pad?.pitch || 0;
+    input.cut = down.has('Space') || !!pad?.cut;
+    if (input.cut || input.throttle) input.level = undefined;
+    else if (pad?.level || previous?.level) input.level = pad?.level ?? 0;
     for (const button of buttons) button.setAttribute('aria-pressed', down.has(button.dataset.drive));
   }
   function clear() {
     held.clear();
+    ready = false;
+    pad = previous = undefined;
+    input.level = undefined;
     sync();
   }
   function press(id, code) {
@@ -53,6 +71,8 @@ export function manualControls({ active, running, start, pause, cut }) {
     if (code === 'Space') {
       // Require a fresh W press after a cut, even if the old key is still down.
       for (const [key, value] of held) if (value === 'KeyW') held.delete(key);
+      ready = false;
+      pad = previous = undefined;
       cut();
     } else if (!running() || (input.cut && code === 'KeyW')) return;
     held.set(id, code);
@@ -90,15 +110,91 @@ export function manualControls({ active, running, start, pause, cut }) {
   }
   function suspend() {
     clear();
-    if (active() && running()) pause();
+    if (manual() && running()) pause();
   }
   window.addEventListener('blur', suspend);
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
   function clearTurn() {
+    centreStick = true;
     for (const [key, code] of held) if (code === 'KeyA' || code === 'KeyD') held.delete(key);
     sync();
   }
-  return { input, clear, clearTurn };
+
+  const status = $('#pad-status');
+  function disconnect() {
+    if (used && active()) {
+      if (running()) pause();
+      cut();
+    }
+    clear();
+    connected = undefined;
+    used = false;
+    status.textContent = 'Pad disconnected';
+  }
+  window.addEventListener('gamepaddisconnected', e => {
+    if (connected === e.gamepad.index) disconnect();
+  });
+  function poll() {
+    if (!manual() || blocked) return;
+    polling = requestAnimationFrame(poll);
+    if (!navigator.getGamepads) {
+      blocked = true;
+      status.textContent = 'Pad unavailable';
+      return;
+    }
+    let pads;
+    try {
+      pads = navigator.getGamepads();
+    } catch (error) {
+      blocked = true;
+      disconnect();
+      status.textContent = `Pad blocked: ${error.name}`;
+      return;
+    }
+    const device = connected == null ? Array.from(pads).find(p => gamepadInput(p)) : pads[connected];
+    const next = gamepadInput(device);
+    if (!next) {
+      if (connected != null) disconnect();
+      else if (Array.from(pads).some(Boolean)) status.textContent = 'Non-standard pad';
+      return;
+    }
+    connected = device.index;
+    if (!active() || document.hidden || !document.hasFocus() || editing(document.activeElement) ||
+        document.querySelector('dialog[open]')) {
+      if (ready) clear();
+      return;
+    }
+    if (!ready) {
+      ready = !Object.values(next).some(Boolean);
+      if (ready) centreStick = false;
+      status.textContent = ready ? 'Pad ready' : 'Centre pad';
+      return;
+    }
+    if (next.pause && !pad?.pause) {
+      if (running()) pause();
+      else start();
+      clear();
+      return;
+    }
+    if (next.level && !running() && !next.cut && !input.cut) start();
+    if (!running()) return;
+    if (next.cut && !pad?.cut) {
+      clear();
+      cut();
+      return;
+    }
+    if (next.release && !pad?.release) $('#release').click();
+    if (!next.turn) centreStick = false;
+    if (next.turn || next.level || next.pitch) used = true;
+    previous = pad;
+    pad = next;
+    sync();
+  }
+  let polling;
+  return { input, clear, clearTurn, updateGamepad() {
+    cancelAnimationFrame(polling);
+    polling = requestAnimationFrame(poll);
+  } };
 }
 
 export function drawManual({ handling: h, state: a, p, tow, settings, forces }) {
@@ -114,6 +210,17 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
   $('#manual-trim').textContent = `${degrees(a.pitch)}° / ${degrees(a.roll)}°`;
   const warning = $('#manual-warning');
   const alerts = [];
+  const ride = $('#ride-data');
+  ride.hidden = !tow;
+  if (tow) {
+    const { front, tail, wetMast, rideHeight } = tow.loads;
+    const command = tow.stoodAt == null ? 'Launch' : tow.pitchInput > 0 ? 'Nose up' : tow.pitchInput < 0 ? 'Nose down'
+      : settings.pitchAssist ? 'Assist' : 'Trim';
+    ride.textContent = `${command} · Board ${degrees(tow.state.pitch)}° · Ride ${Math.round(rideHeight * 1000)} mm · Wet mast ${Math.round(wetMast * 1000)} mm`;
+    if (front.support <= 0 || tail.support <= 0) alerts.push('Wing breached');
+    else if (front.support < 1 || tail.support < 1) alerts.push('Near surface · reduced foil support');
+    if (front.stalled || tail.stalled) alerts.push('Foil stall');
+  }
   if (h.bow.onset != null) alerts.push('Bow deck wet · beyond model');
   else if (h.bow.plough) alerts.push('Plough risk');
   if (h.port.freeboard <= 0) alerts.push('Port rail wet');
@@ -131,5 +238,9 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
       'V1 has no rudder. Throttle only.';
   for (const button of document.querySelectorAll('[data-drive=KeyA], [data-drive=KeyD]')) {
     button.disabled = steering === 'none';
+  }
+  for (const button of document.querySelectorAll('[data-drive^=Arrow]')) {
+    button.hidden = !tow;
+    button.disabled = tow?.stoodAt == null;
   }
 }

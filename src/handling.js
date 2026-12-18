@@ -67,8 +67,8 @@ export function startHandling(tank) {
   const yawInertia = tank.inertia + model.mass * (beam * 0.21) ** 2;
   tank.handling = { sea: seaState(cfg), rollInertia, yawInertia, peakRoll: 0, peakPitch: 0, peakYaw: 0 };
   if (tank.test === 'manual') {
-    const rider = cfg.withRider && (p.beater || cfg.steering === 'rider');
-    tank.handling.manual = { throttle: 0, angle: 0, steering: rider ? 'rider' : p.beater ? 'none' : 'rudder' };
+    const steering = cfg.withRider ? 'rider' : p.beater ? 'none' : 'rudder';
+    tank.handling.manual = { throttle: 0, angle: 0, steering, turn: 0 };
   }
   startRails(tank);
 }
@@ -78,8 +78,19 @@ export function advanceManual(tank, input, dt) {
   const m = tank.handling.manual;
   m.throttle = input?.cut ? 0 : clamp(m.throttle + (input?.throttle ?? 0) * dt / 8, 0, 1);
   const limit = m.steering === 'rudder' ? 12 : m.steering === 'rider' ? 18 : 0;
-  const target = limit * (input?.turn ?? 0);
+  const turn = input?.turn ?? 0;
+  if (!turn) m.waitForNeutral = false;
+  const next = m.waitForNeutral || !limit ? 0 : turn;
+  if (next && next !== m.turn) tank.handling.turn = turnReference(tank.state, tank.handling.sea);
+  m.turn = next;
+  const target = limit * next;
   m.angle += clamp(target - m.angle, -2 * limit * dt, 2 * limit * dt);
+}
+
+function turnReference(state, sea) {
+  const v = ground(state, sea);
+  const course = Math.hypot(v.x, v.y) > 0.5 ? Math.atan2(v.y, v.x) : null;
+  return { heading: state.heading, course, courseChange: course == null ? null : 0 };
 }
 
 // Rotate the old velocity plus the applied impulse into the new body frame.
@@ -175,11 +186,16 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
 
   const manual = h.manual;
   if (manual?.steering === 'rider' && tank.tow.released) {
-    manual.steering = 'none';
+    manual.steering = p.beater ? 'none' : 'rudder';
+    manual.waitForNeutral = !!manual.turn && !p.beater;
+    manual.turn = 0;
     manual.angle = 0;
+    h.turn = null;
   }
-  const helm = p.beater ? 0 : manual ? (manual.steering === 'rudder' ? manual.angle * rad : 0)
-    : cfg.helm * rad * command(cfg, a.time);
+  // A scripted tow remains helm-neutral even after release. Only manual
+  // recovery or an empty V2 run can command the blade; slip still loads it.
+  const steerable = !p.beater && (!tank.tow || (manual && tank.tow.released));
+  const helm = steerable ? (manual ? manual.angle : cfg.helm * command(cfg, a.time)) * rad : 0;
   let wash = 0, rudderForce = 0, induced = 0;
   if (rudderWet > 0) {
     const rd = model.rudder;
@@ -223,8 +239,19 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
   const curvature = speed > 0.5 ? (u * f.ay - a.sway * f.ax) / speed ** 3 : 0;
   h.waterSpeed = speed;
   h.groundSpeed = Math.hypot(groundV.x, groundV.y);
+  h.groundCourse = h.groundSpeed > 0.5 ? Math.atan2(groundV.y, groundV.x) : null;
   h.radius = Math.abs(curvature) > 0.001 ? 1 / Math.abs(curvature) : null;
   const elapsed = a.time - cfg.turnStart;
+  if (!manual && elapsed >= 0) h.turn ??= turnReference(a, sea);
+  if (h.turn && h.turn.course != null) {
+    // Unwrap consecutive ground bearings, including after steering centres.
+    if (h.groundCourse == null) h.turn.courseChange = null;
+    else {
+      const delta = h.groundCourse - h.turn.course;
+      h.turn.courseChange += Math.atan2(Math.sin(delta), Math.cos(delta));
+    }
+    h.turn.course = h.groundCourse;
+  }
   if (!manual && elapsed >= 0.75 && elapsed <= cfg.turnDuration - 0.75 && speed > 0.5) {
     const course = a.heading + Math.atan2(a.sway, u);
     h.firstCourse ??= course;

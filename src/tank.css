@@ -41,7 +41,6 @@ aside h2 { margin-bottom: 14px; }
 #experiments button:hover { background: #192d3c; }
 #experiments button[aria-pressed=true], .controls [aria-pressed=true] { color: var(--mint); background: #103333; border-color: #27715f; }
 #experiments span { margin-left: auto; font: 12px var(--mono); color: var(--muted); }
-#manual-steering { margin-top: 14px; }
 #manual-panel { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 #manual-readings { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
 #manual-readings strong { display: block; color: #eff8ff; font: 600 16px/1.65 var(--mono); }
@@ -113,7 +112,7 @@ details[open] { padding-bottom: 16px; }
 #checkpoints button { flex: 1; justify-content: center; padding: 7px 4px; font-size: 12px; }
 #course { position: absolute; left: 22px; top: 60px; width: min(16%, 142px); padding: 5px 8px; color: #b0c5d4; font: 11px var(--mono); background: #071725c9; border: 1px solid #234054; border-radius: 7px; pointer-events: none; }
 #course svg { width: 100%; height: auto; display: block; fill: none; stroke-width: 1.7; }
-#direction { position: absolute; left: 22px; bottom: 56px; font: 12px var(--mono); padding: 5px 8px; color: var(--mint); background: #071725e6; border-radius: 5px; white-space: nowrap; pointer-events: none; }
+#direction { position: absolute; left: 22px; bottom: 56px; max-width: calc(100% - 32px); font: 12px/1.5 var(--mono); padding: 5px 8px; color: var(--mint); background: #071725e6; border-radius: 5px; white-space: pre-wrap; pointer-events: none; }
 #rider-cases { margin: 12px 0; }
 #rider-cases button { flex: 1; justify-content: center; }
 #rail-marks g path { stroke: currentColor; fill: none; }

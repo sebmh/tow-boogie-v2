@@ -209,7 +209,7 @@ function runSettings() {
     const gear = Object.fromEntries(Object.keys(TOW).map(key => [key, settings.tow[key]]));
     const config = { ...settings.acceleration, ...settings.handling, ...gear };
     if (test === 'manual') Object.assign(config, {
-      duration: TESTS.manual.duration, steering: $('#steering').value, releaseAt: 0, dip: false,
+      duration: TESTS.manual.duration, releaseAt: 0, dip: false,
       helm: 0, riderTurn: 0, heel: 0, eyeOffset: 0,
     });
     return config;
@@ -515,7 +515,7 @@ function reset() {
     const empty = !settings.handling.withRider;
     $('#rider-cases').hidden = $('#carve').hidden = $('#tow-setup').hidden = $('#tow-tools').hidden = empty;
     $('#compare-launch').hidden = $('#dip-setup').hidden = test === 'manual' || empty || settings.tow.launch !== 'prone';
-    $('#manual-steering').hidden = test !== 'manual' || empty || !!p.beater;
+    $('#steer').hidden = !empty || !!p.beater;
     if (test === 'handling' && $('#dip-setup').hidden) settings.handling.dip = $('#dip').checked = false;
   }
   if (!tank) return build();
@@ -563,7 +563,6 @@ function experiment(name, rebuild = false) {
   test = name;
   const manual = name === 'manual', handling = name === 'handling' || manual;
   document.body.classList.toggle('manual', manual);
-  $('#manual-steering').hidden = !manual;
   $('[data-camera=follow]').hidden = !manual;
   for (const button of document.querySelectorAll('[data-test]')) button.setAttribute('aria-pressed', button.dataset.test === name);
   $('#description').textContent = setup[name].text + (handling ? '' : ' Roll is omitted.');
@@ -678,8 +677,8 @@ $('#play').onclick = () => {
   frame = requestAnimationFrame(animate);
 };
 $('#reset').onclick = reset;
-$('#steering').onchange = reset;
 $('#release').onclick = () => {
+  controls.clearTurn();
   releaseTow(tank);
   draw();
 };

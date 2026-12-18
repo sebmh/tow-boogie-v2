@@ -41,10 +41,6 @@
       </div>
       <p id="description"></p>
       <div id="settings"></div>
-      <div id="manual-steering" hidden>
-        <label for="steering">A / D control</label>
-        <select id="steering"><option value="rudder">V2 rudder</option><option value="rider">Rider carve · neutral helm</option></select>
-      </div>
     </section>
     <section id="handling-setup" hidden>
       <h2>Roll &amp; rails</h2>
@@ -82,7 +78,7 @@
       <label for="crew">Load</label>
       <select id="crew"><option value="tow">Tow rider</option><option value="empty">Empty craft</option></select>
       <div id="rider-cases">
-        <p>Rider only · zero helm and centred eye. Jump to mid-turn in the ground frame.</p>
+        <p>Rider carve only. These cases centre the eye and jump to mid-turn. Right pulls the stern right and turns the bow left.</p>
         <div class="row">
           <button data-rider="-15">Left</button><button data-rider="0">Straight</button><button data-rider="15">Right</button>
         </div>
@@ -91,7 +87,7 @@
       <div id="steer"></div>
       <div id="carve"></div>
       <details id="timed"><summary>Timing &amp; initial heel</summary><div id="timing"></div>
-        <p>Commands ramp over 0.75 s. Positive helm steers right. Positive rider angle aims right of the line, pulling the stern right and tending to turn the bow left.</p>
+        <p>Commands ramp over 0.75 s. Positive helm steers an empty V2 right. Tow runs keep zero helm, even after release.</p>
       </details>
       <details id="rudder-setup"><summary>Rudder geometry</summary><div id="rudder"></div>
         <p>Check stock and prop clearances in the hull viewer.</p>
@@ -185,8 +181,8 @@
         </svg>
       </div>
       <div id="course" hidden>
-        <span>Ground · X →</span>
-        <svg viewBox="0 0 154 80" role="img" aria-label="Ground track from rest. Mint: tow craft. Amber: rider. Initial travel is to the right.">
+        <span>Ground · X ↑</span>
+        <svg viewBox="0 0 124 124" role="img" aria-label="Ground track. Mint: tow craft. Amber: rider. Initial bow up, starboard right.">
           <path id="board-path" stroke="#ffba77"/><path id="craft-path" stroke="#57edc5"/>
           <circle id="start-dot" r="2" fill="#9eb7c7"/><circle id="end-dot" r="3" fill="#57edc5"/>
           <path id="bow-arrow" d="M-4 -4L5 0L-4 4Z" fill="#57edc5" stroke="#071725"/>
@@ -222,7 +218,7 @@
       <div id="manual-panel" hidden>
         <div id="manual-readings">
           <div>Throttle<strong id="manual-throttle"></strong><progress id="manual-bar" aria-label="Throttle" max="1" value="0"></progress></div>
-          <div>Steering<strong id="manual-helm"></strong></div>
+          <div><span id="manual-mode"></span><strong id="manual-helm"></strong></div>
           <div>Water speed<strong id="manual-speed"></strong></div>
           <div>Trim / roll<strong id="manual-trim"></strong></div>
         </div>
@@ -440,9 +436,9 @@
   <h2>Model notes</h2>
   <p>The first four tests run straight on calm water. Handling adds steering, lateral motion and sea conditions, with or without a rider. Check component clearances in the hull viewer.</p>
   <h3>Handling &amp; waves</h3>
-  <p>The camera follows heading. The inset shows ground tracks at equal scale: mint for the craft, amber for the rider. Ground speed includes current. Water speed and radius exclude it. The comparison uses the distance and net course change during the steady command, excluding its ramps.</p>
+  <p>The inset shows ground tracks at equal scale: mint for the craft, amber for the rider. Ground speed and track include current. Water speed and radius exclude it. The comparison uses the distance and net course change during the steady command, excluding its ramps.</p>
   <p>Handling solves static list and clips heeled hull sections to the water. Positive roll lifts starboard. The assumed shaft reaction lowers it. Surface lift, cross-flow, damping and rider control are provisional. One wave drives the water and motion. Wake is cosmetic. Heel of 35° or yaw rate of 5 rad/s stops the model, not a prediction of capsize.</p>
-  <p>Top and the ground track keep initial forward to the right, initial starboard down. Top shows the craft axis in mint and rider offset in amber. Other views follow heading. A rider to starboard can pull the stern right and turn the bow left while the craft still travels right.</p>
+  <p>Top, Follow and the map keep initial forward up and starboard right. Mint shows the bow axis, amber the rider offset, grey the heading at turn entry. Bow and ground course changes include coasting after key-up. A right pull can turn the bow left while the craft still travels right.</p>
   <p>Bow clearance is the lowest outer deck edge over the forward fifth. Reserve is remaining unsubmerged hull volume there. Plough risk flags nose-down travel above 1 m/s with the 90% keel wet. Deck contact is separate. The model omits water over the deck, breaking waves and submerged recovery. Positive line angle means hands above eye, not necessarily tension.</p>
   <h3>Tow &amp; foil</h3>
   <p>The line pulls only when stretched. The rider shifts fore and aft to correct board pitch and steer toward the requested height. Clearance measures the lowest point of the board. Flight requires a clear board and at least 80% of weight supported by the foils with the front wing immersed and unstalled; sustained means two continuous seconds.</p>

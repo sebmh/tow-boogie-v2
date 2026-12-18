@@ -33,7 +33,7 @@ export const handlingFields = [...Object.values(fields).flat(), ['withRider', 'T
 
 export function handlingControls(p, config, sliders, build, reset) {
   $('#no-rudder').hidden = !p.beater;
-  $('#steer').hidden = $('#rudder-setup').hidden = !!p.beater;
+  $('#rudder-setup').hidden = !!p.beater;
   for (const [id, group] of Object.entries(fields)) {
     if (id === 'rudder') sliders($('#rudder'), p.beater ? [] : group, p, build);
     else sliders($(`#${id}`), group, config, reset);
@@ -66,21 +66,21 @@ export function sampleCourse(tank, track) {
   }
   const left = Math.min(...xs), top = Math.min(...ys);
   const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
-  const scale = Math.min(140 / Math.max(15, width), 68 / Math.max(1, height));
-  const sx = x => 77 + (x - left - width / 2) * scale;
-  const sy = y => 40 + (y - top - height / 2) * scale;
-  const path = (x, y) => 'M' + track.map(a => `${sx(a[x]).toFixed(1)},${sy(a[y]).toFixed(1)}`).join('L');
+  const scale = 108 / Math.max(15, width, height);
+  const sx = y => 62 + (y - top - height / 2) * scale;
+  const sy = x => 62 - (x - left - width / 2) * scale;
+  const path = (x, y) => 'M' + track.map(a => `${sx(a[y]).toFixed(1)},${sy(a[x]).toFixed(1)}`).join('L');
   $('#craft-path').setAttribute('d', path('x', 'y'));
   $('#board-path').setAttribute('d', board ? path('bx', 'by') : '');
-  $('#bow-arrow').setAttribute('transform', `translate(${sx(x)} ${sy(y)}) rotate(${heading * 180 / Math.PI})`);
+  $('#bow-arrow').setAttribute('transform', `translate(${sx(y)} ${sy(x)}) rotate(${heading * 180 / Math.PI - 90})`);
   $('#rider-dot').style.display = board ? '' : 'none';
   if (board) {
-    $('#rider-dot').setAttribute('cx', sx(board.x));
-    $('#rider-dot').setAttribute('cy', sy(board.y));
+    $('#rider-dot').setAttribute('cx', sx(board.y));
+    $('#rider-dot').setAttribute('cy', sy(board.x));
   }
   for (const [id, a] of [['start-dot', track[0]], ['end-dot', track.at(-1)]]) {
-    $(`#${id}`).setAttribute('cx', sx(a.x));
-    $(`#${id}`).setAttribute('cy', sy(a.y));
+    $(`#${id}`).setAttribute('cx', sx(a.y));
+    $(`#${id}`).setAttribute('cy', sy(a.x));
   }
 }
 
@@ -98,7 +98,7 @@ export function drawHandling(tank) {
   const rope = tow?.rope;
   $('#turn-point').disabled = a.time >= cfg.turnStart + cfg.turnDuration / 2;
   $('#finish').disabled = a.time >= cfg.duration;
-  $('.context').textContent = `${cfg.waveHeight ? `${cfg.waveHeight} mm waves` : 'Flat water'} · ${tow ? 'Rider tow' : 'Empty craft'}`;
+  $('.context').textContent = `${cfg.waveHeight ? `${cfg.waveHeight} mm waves` : 'Flat water'} · ${tow?.released ? 'Released' : tow ? 'Rider carve' : 'Empty craft'}`;
   if (!tow) $('#live').textContent = `Peak roll ${deg(h.peakRoll)}° · ${a.energyWh.toFixed(2)} Wh`;
   $('#distance').textContent = `X ${a.x.toFixed(1)} · Y ${a.y.toFixed(1)} m`;
   $('#ground-speed').textContent = `${h.groundSpeed.toFixed(2)} m/s`;
@@ -114,9 +114,11 @@ export function drawHandling(tank) {
   $('#side-loads').textContent = `${f.mastForce.toFixed(1)} / ${f.trim.fy.toFixed(1)} N`;
   $('#turn-delta').textContent = h.headingChange == null ? '—' : `${deg(h.headingChange)}°`;
   const side = n => n > 0 ? 'right' : 'left';
-  const rider = tow ? `Rider ${Math.abs(h.riderY) < 0.01 ? 'centred' : `${Math.abs(h.riderY).toFixed(2)} m ${side(h.riderY)}`} · ` : '';
+  const rider = tow && !tow.released ? `Rider ${Math.abs(h.riderY) < 0.02 ? 'centred' : `${Math.abs(h.riderY).toFixed(2)} m ${side(h.riderY)}`} · ` : '';
   const yaw = Math.abs(a.yawRate) < 0.001 ? 'steady' : `${side(a.yawRate)} ${deg(Math.abs(a.yawRate))}°/s`;
-  $('#direction').textContent = `${rider}Bow ${yaw}`;
+  const change = n => n == null ? '—' : `${deg(Math.abs(n))}° ${Math.abs(n) < 0.001 ? '' : side(n)}`;
+  $('#direction').textContent = `${rider}Bow ${yaw}` + (h.turn ?
+    `\nSince input: bow ${change(a.heading - h.turn.heading)} · track ${change(h.turn.courseChange)}` : '');
 }
 
 export const handlingRows = [

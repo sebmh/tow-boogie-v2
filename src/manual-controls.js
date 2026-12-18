@@ -62,7 +62,11 @@ export function manualControls({ active, running, start, pause, cut }) {
   }
   window.addEventListener('blur', suspend);
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
-  return { input, clear };
+  function clearTurn() {
+    for (const [key, code] of held) if (code === 'KeyA' || code === 'KeyD') held.delete(key);
+    sync();
+  }
+  return { input, clear, clearTurn };
 }
 
 export function drawManual({ handling: h, state: a, p, tow }) {
@@ -70,6 +74,8 @@ export function drawManual({ handling: h, state: a, p, tow }) {
   const degrees = n => (n * 180 / Math.PI).toFixed(1);
   $('#manual-throttle').textContent = `${(throttle * 100).toFixed(1)}%`;
   $('#manual-bar').value = throttle;
+  $('#manual-mode').textContent = steering === 'rider' ? (p.beater ? 'Rider carve · no rudder' : 'Rider carve · zero helm')
+    : steering === 'rudder' ? 'V2 recovery' : 'Throttle only';
   $('#manual-helm').textContent = steering === 'none' ? 'No steering' :
     `${steering === 'rider' ? 'Rider' : 'Rudder'} ${angle.toFixed(1)}°`;
   $('#manual-speed').textContent = `${h.waterSpeed.toFixed(2)} m/s`;
@@ -82,9 +88,10 @@ export function drawManual({ handling: h, state: a, p, tow }) {
   if (h.starboard.freeboard <= 0) alerts.push('Starboard rail wet');
   if (Math.abs(a.roll) > 25 * Math.PI / 180) alerts.push('Large heel');
   warning.textContent = alerts.join(' · ');
-  $('#manual-guide').textContent = steering === 'rudder' ? 'A / D steer the V2 rudder left / right.' :
-    steering === 'rider' ? 'A / D aim the rider left / right. A taut line tends to turn the bow the other way.' :
-      `${tow?.released ? 'Line released. ' : ''}${p.beater ? 'V1 has no rudder.' : 'Rider steering unavailable.'} Throttle only.`;
+  $('#manual-guide').textContent = h.manual.waitForNeutral ? 'Line released. Let go of A / D before steering the rudder.' :
+    steering === 'rudder' ? 'A / D steer the V2 rudder left / right.' :
+    steering === 'rider' ? 'A: rider left, bow turns right. D: rider right, bow turns left. Requires a taut line.' :
+      'V1 has no rudder. Throttle only.';
   for (const button of document.querySelectorAll('[data-drive=KeyA], [data-drive=KeyD]')) {
     button.disabled = steering === 'none';
   }

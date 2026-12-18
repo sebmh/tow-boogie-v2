@@ -14,7 +14,7 @@ export const TESTS = {
   acceleration: { duration: 12, ramp: 4, throttle: 80, ...DRIVE },
   tow: { duration: 20, ramp: 6, throttle: 75, ...TOW },
   handling: { duration: 20, ramp: 6, throttle: 75, ...TOW, ...HANDLING },
-  manual: { duration: 180, ...TOW, ...HANDLING, steering: 'rudder' },
+  manual: { duration: 180, ...TOW, ...HANDLING },
 };
 
 function strips(p) {
@@ -168,6 +168,7 @@ export function resetTank(tank, test, overrides = {}) {
   const powered = test === 'acceleration' || test === 'tow' || handling;
   const drive = tank.p.beater ? V1_DRIVE : DRIVE;
   const settings = { ...TESTS[test], ...(powered ? drive : {}), ...overrides };
+  if (handling && (settings.withRider || tank.p.beater || test === 'manual')) settings.helm = 0;
   tank.test = test;
   tank.settings = settings;
   const pitch = -Math.atan(model.float.m);

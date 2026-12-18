@@ -3,12 +3,12 @@ import { Viewer } from './viewer.js';
 import { towView } from './tow-view.js';
 import { elevation, waveFrame } from './handling.js';
 
-// Top tracks the pair without rotating the world. Other cameras follow heading.
-function trackingFrame(tank, focus, top) {
+// Follow and Top translate with the target but retain the launch axes.
+function trackingFrame(tank, focus, fixed) {
   const a = tank.state, b = tank.tow?.state;
   const mix = !b || focus === 'craft' ? 0 : focus === 'pair' ? 0.5 : 1;
   const x = a.x + mix * ((b?.x ?? a.x) - a.x), y = (a.y ?? 0) + mix * ((b?.y ?? 0) - (a.y ?? 0));
-  const heading = top ? 0 : (focus === 'rider' && b ? b.heading : a.heading) ?? 0;
+  const heading = fixed ? 0 : (focus === 'rider' && b ? b.heading : a.heading) ?? 0;
   const c = Math.cos(heading), s = Math.sin(heading);
   function local(point) {
     const dx = point.x - x, dy = (point.y ?? 0) - y;
@@ -107,12 +107,14 @@ function waterSurface() {
         float phase = dot(wave.xy, p) + wave.z;
         water += handling * vec3(.008,.065,.085) + vec3(.28,1.,1.2) * wave.w * (1. + sin(phase) + .75 * cos(phase));
         vec2 offset = vec2(max(0., abs(p.x + .06) - reach), p.y + .05) * vec2(1.7, 4.);
+        if (handling > 0. && reach > 0.) offset = vec2(max(0., length(p) - reach));
         water *= 1. - .8 * exp(-dot(offset,offset));
         vec3 colour = water + vec3(.22, .77, .90) * lines;
-        gl_FragColor = vec4(colour, (.6 + .28 * lines) * (1. - smoothstep(1.3 + handling * 2., 4.8 + handling * 2., length(vec2(max(0., abs(p.x) - reach), p.y)))));
+        float distance = handling > 0. ? length(p) - reach : length(vec2(max(0., abs(p.x) - reach), p.y));
+        gl_FragColor = vec4(colour, (.6 + .28 * lines) * (1. - smoothstep(1.3 + handling * 2., 4.8 + handling * 2., distance)));
       }`,
   });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(36000, 14000, 240, 96), material);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000, 200, 200), material);
   water.rotation.x = -Math.PI / 2;
   return water;
 }
@@ -159,7 +161,7 @@ export class TankView {
     v.scene.add(this.water = waterSurface());
     this.wake = wakeSurface();
     v.scene.add(this.wake.mesh);
-    this.guides = ['#57edc5', '#ffba77'].map(colour => v.line(v.scene, [[0, 0, 0], [0, 0, 0]],
+    this.guides = ['#57edc5', '#ffba77', '#a9bed8'].map(colour => v.line(v.scene, [[0, 0, 0], [0, 0, 0]],
       colour, { opacity: 0.85, depthTest: false, order: 2 }));
     for (const guide of this.guides) guide.frustumCulled = guide.visible = false;
     v.scene.add(new THREE.HemisphereLight(0xdff5ff, 0xa3d9ff, 1));
@@ -241,6 +243,8 @@ export class TankView {
       const span = wide ? width : Math.max(width, 2600);
       v.bounds.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(span, height, span));
       v.setView('top');
+      v.ortho.up.set(1, 0, 0);
+      v.ortho.lookAt(0, 0, 0);
     } else if (mode === 'side') {
       v.setView('side');
     } else {
@@ -249,9 +253,9 @@ export class TankView {
         : Math.max(height * 2.55, width * (wide ? 2.15 : 2.6) / v.persp.aspect);
       if (follow && wide) target.y = 200;
       v.camera = v.persp;
-      v.controls.enabled = true;
+      v.controls.enabled = !follow;
       v.controls.target.copy(target);
-      if (follow) v.persp.position.set(-1, 0.56, 0.22);
+      if (follow) v.persp.position.set(-1, 0.56, 0);
       else v.persp.position.set(wide ? -0.24 : -0.58, wide ? 0.26 : 0.54, 1);
       v.persp.position.setLength(distance).add(target);
       v.controls.update();
@@ -269,8 +273,9 @@ export class TankView {
     const v = this.viewer;
     const stern = this.mode === 'stern' && !!handling;
     const pair = !stern && tow && this.focus === 'pair';
-    const frame = this.frame = trackingFrame(this.tank, stern ? 'craft' : this.focus, this.mode === 'top');
-    this.drawHeading(pair && this.mode === 'top');
+    const fixed = this.mode === 'top' || this.mode === 'follow';
+    const frame = this.frame = trackingFrame(this.tank, stern ? 'craft' : this.focus, fixed);
+    this.drawHeading(pair && fixed);
     if (this.rider) this.rider.group.visible = !stern;
     this.rider?.pose(tow, frame);
     frame.pose(v.root, state, state, cgX, cgZ, handling?.cgY);
@@ -294,10 +299,13 @@ export class TankView {
     const craft = this.frame.local(state), rider = this.frame.local(tow.state);
     const c = Math.cos(state.heading), s = Math.sin(state.heading);
     const foot = { x: rider.x + s * handling.riderY, y: rider.y - c * handling.riderY };
-    const bow = { x: craft.x + c, y: craft.y + s };
-    for (const [guide, end] of [[this.guides[0], bow], [this.guides[1], rider]]) {
+    const bow = { x: craft.x + 1.5 * c, y: craft.y + 1.5 * s };
+    const reference = handling.turn?.heading ?? 0;
+    const entry = { x: craft.x - 7 * Math.cos(reference), y: craft.y - 7 * Math.sin(reference) };
+    this.guides[2].visible = !!handling.turn;
+    for (const [guide, start, end] of [[this.guides[0], foot, bow], [this.guides[1], foot, rider], [this.guides[2], craft, entry]]) {
       const points = guide.geometry.attributes.position;
-      points.setXYZ(0, foot.x * 1000, 0, foot.y * 1000);
+      points.setXYZ(0, start.x * 1000, 0, start.y * 1000);
       points.setXYZ(1, end.x * 1000, 0, end.y * 1000);
       points.needsUpdate = true;
     }

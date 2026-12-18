@@ -31,7 +31,7 @@ test('manual throttle matches a real ramp, holds past scripted duration, coasts 
   drive(t, 0.5, { throttle: -1 });
   assert.equal(t.forces.throttle, 0);
   drive(t, 0.5, { throttle: 1, turn: -1 });
-  assert.ok(t.forces.throttle > 0 && t.forces.helm < 0);
+  assert.ok(t.forces.throttle > 0 && t.forces.helm === 0 && t.handling.manual.angle < 0);
   resetTank(t, 'manual');
   assert.equal(t.forces.throttle, 0);
   assert.equal(t.forces.helm, 0);
@@ -39,26 +39,64 @@ test('manual throttle matches a real ramp, holds past scripted duration, coasts 
   assert.throws(() => cutThrottle(scripted), /Manual drive/);
 });
 
-test('the same right input steers the V2 rudder or the rider, with opposite bow response on foil', () => {
-  for (const [p, steering] of [[DEFAULTS, 'rudder'], [DEFAULTS, 'rider'], [BEATER, 'rider']]) {
-    const t = createTank(p, 'manual', { steering });
+test('held and released carves change heading, ground course and path opposite the rider on both hulls', () => {
+  for (const p of [DEFAULTS, BEATER]) for (const mode of ['manual', 'handling']) {
+    const runs = [0, 1, -1].map(sign => {
+      const t = createTank(p, mode, { riderTurn: sign * 15, helm: 12, steering: 'rudder' });
+      drive(t, 6, { throttle: 1 });
+      drive(t, 5);
+      const start = t.state;
+      const samples = [];
+      for (const seconds of [1, 2, 3, 2]) {
+        drive(t, seconds, { turn: t.state.time < 17 ? sign : 0 });
+        const { state: a, forces: f, handling: h, tow } = t;
+        assert.equal(f.helm, 0);
+        const x = a.x - start.x, y = a.y - start.y;
+        const course = a.heading + Math.atan2(a.sway, a.speed);
+        if (sign && a.time <= 17) {
+          assert.ok(tow.loads.flying && sign * h.riderY > 0.1);
+          assert.ok(sign * tow.rope.craftFy < 0 && sign * f.towYaw < 0);
+          assert.ok(sign * f.mastForce < 0 && (p.beater || sign * f.rudderForce < 0));
+        }
+        if (sign) assert.ok(Math.abs(h.turn.courseChange - (course - start.heading - Math.atan2(start.sway, start.speed))) < 0.001);
+        samples.push({ heading: a.heading, course, cross: y * Math.cos(start.heading) - x * Math.sin(start.heading) });
+      }
+      if (mode === 'manual') assert.equal(t.handling.manual.angle, 0);
+      return samples;
+    });
+    for (const [run, sign] of [[runs[1], 1], [runs[2], -1]]) {
+      for (const [i, point] of run.entries()) {
+        const neutral = runs[0][i];
+        for (const key of ['heading', 'course', 'cross']) {
+          assert.ok(sign * (point[key] - neutral[key]) < 0, `${p.L} ${mode} ${sign} ${i}: ${key}`);
+        }
+        if (i >= 2) assert.ok(sign * point.cross < -2);
+      }
+    }
+  }
+});
+
+test('release centres steering and requires fresh recovery input on V2; V1 remains rudderless', () => {
+  for (const p of [DEFAULTS, BEATER]) {
+    const t = createTank(p, 'manual');
     drive(t, 6, { throttle: 1 });
     drive(t, 5);
     drive(t, 2, { turn: 1 });
-    assert.ok(t.tow.loads.flying && t.handling.manual.angle > 0);
-    if (steering === 'rudder') {
-      assert.ok(t.forces.helm > 0 && t.forces.rudderForce < 0 && t.state.yawRate > 0);
-    } else {
-      assert.equal(t.forces.helm, 0);
-      assert.ok(t.handling.riderY > 0 && t.forces.towYaw < 0 && t.state.yawRate < 0);
-    }
-    drive(t, 0.6);
-    assert.equal(t.handling.manual.angle, 0);
+    assert.ok(t.handling.manual.angle > 0 && t.forces.helm === 0);
     releaseTow(t);
-    drive(t, 0.5, { turn: -1 });
-    assert.equal(t.handling.manual.steering, steering === 'rudder' ? 'rudder' : 'none');
+    drive(t, 1, { turn: 1 });
+    assert.equal(t.forces.helm, 0);
+    assert.equal(t.handling.manual.angle, 0);
+    assert.equal(t.handling.manual.steering, p.beater ? 'none' : 'rudder');
     assert.equal(Math.abs(t.forces.towYaw), 0);
+    drive(t, 0.1);
+    drive(t, 0.6, { turn: 1 });
+    if (p.beater) assert.equal(t.forces.helm, 0);
+    else assert.ok(t.forces.helm > 0 && t.forces.rudderForce < 0 && t.state.yawRate > 0);
   }
+  const scripted = createTank(DEFAULTS, 'handling', { helm: 12, releaseAt: 12 });
+  drive(scripted, 14);
+  assert.ok(scripted.tow.released && scripted.forces.helm === 0);
 });
 
 test('unloaded V1 has no artificial steering, and manual runs retain motion limits', () => {

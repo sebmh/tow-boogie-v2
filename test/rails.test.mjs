@@ -109,7 +109,9 @@ test('on foil, a starboard rider pulls the stern right and turns the bow left de
     assert.ok(right.state.roll < straight.state.roll && straight.state.roll < left.state.roll);
     if (!p.beater) {
       const conflict = turn(15, 5);
-      assert.ok(conflict.forces.towYaw < 0 && conflict.state.yawRate > 0);
+      assert.deepEqual(conflict.state, right.state);
+      assert.equal(conflict.forces.helm, 0);
+      assert.ok(conflict.forces.rudderForce < 0);
     }
     const mirror = sign => until(createTank({ ...p, vescY: 0 }, 'handling', { ...centred, riderTurn: sign * 15 }), 14);
     const a = mirror(1), b = mirror(-1);

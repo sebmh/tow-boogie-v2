@@ -115,8 +115,8 @@ function endpoints(tank) {
 
 // Approximate exposed limbs below the deck edges and the trunk above it.
 // The volumes are separate from the board; neither can displace water twice.
-function immersedBody(cfg, waterAboveDeck, rise) {
-  const legs = clamp((waterAboveDeck + cfg.overhang / 1000) / 0.18, 0, 1);
+function immersedBody(cfg, waterAboveDeck, rise, knees = 0) {
+  const legs = clamp((waterAboveDeck + (1 - knees) * cfg.overhang / 1000) / 0.18, 0, 1);
   const trunk = clamp(waterAboveDeck / 0.24, 0, 1);
   return (0.22 * legs + 0.78 * trunk) * (1 - rise);
 }
@@ -183,10 +183,12 @@ export function startTow(tank) {
   for (const strip of strips) strip.area *= area / sum;
   tank.tow = { cfg, mass, fraction, area, length, height, strips, state, density: tank.p.water, progress: prone ? 0 : 1,
     stages: !!shaped, knees: 0, squat: 0, stand: 0, support: 0, dynamic: 0, unsupported: 0, trimShift: 0,
+    pitchInput: 0, pressure: 0,
     popAt: null, stoodAt: null, aborted: false,
     mast: cfg.mastLength / 1000, front: wingGeometry(cfg, 'front'), tail: wingGeometry(cfg, 'tail'),
     released: false, flight: 0, longest: 0, liftOff: null, peak: 0 };
   posture(tank.tow, 0);
+  if (shaped) tank.tow.inertia += cfg.gearMass * fraction * state.shift ** 2;
   state.z = tank.tow.cgHeight - draft;
   const { eye, hand } = endpoints(tank);
   const reach = (cfg.ropeLen - cfg.slack) / 1000;
@@ -272,7 +274,7 @@ export function coupleTow(tank, dt) {
   for (const side of tow.stages ? [-1, 1] : [0]) {
     const body = point(b.shift + side * .32 * (1 - tow.rise), tow.height);
     const water = surface(body) - body.z;
-    const part = (immersedBody(cfg, water, tow.rise) + (tow.stages ? tow.rise * clamp(water / 1.5, 0, 1) : 0)) / (side ? 2 : 1);
+    const part = (immersedBody(cfg, water, tow.rise, tow.knees) + (tow.stages ? tow.rise * clamp(water / 1.5, 0, 1) : 0)) / (side ? 2 : 1);
     const support = rho * g * cfg.riderMass / 1000 * part, drag = q * cfg.bodyDragArea * part;
     apply(body, -drag, support);
     immersed += part;
@@ -309,26 +311,68 @@ function stagedLaunch(tow, dt, time) {
   // and transfer weight off the rider's immersed body before the tuck.
   tow.support += dt / .25 * ((loads.planing + loads.buoyancy + loads.foil) / weight - tow.support);
   tow.dynamic += dt / .25 * (loads.planing / weight - tow.dynamic);
-  if (tow.popAt == null && !tow.released && time >= cfg.popAfter && state.speed >= cfg.popSpeed &&
-      tow.rope.tension > 20 && tow.dynamic > .05 && tow.support > .65) tow.popAt = time;
+  // A fast pull can transfer the load onto the wing before the earliest tuck.
+  if (tow.support <= .65 || state.speed < cfg.popSpeed) tow.planed = false;
+  else if (tow.dynamic > .05) tow.planed = true;
+  if (tow.popAt == null && !tow.released && time >= cfg.popAfter && tow.rope.tension > 20 && tow.planed) {
+    tow.popAt = time;
+    tow.aborted = false;
+  }
   if (tow.popAt == null) return;
-  const duration = cfg.popDuration, squatAt = .34 * duration + cfg.kneeTime;
-  const standAt = squatAt + .28 * duration + .55, end = standAt + .38 * duration;
-  const poor = tow.support < .52 || state.speed < cfg.popSpeed * .6;
+  const duration = cfg.popDuration, tuckEnd = .34 * duration, squatAt = tuckEnd + cfg.kneeTime;
+  const springEnd = squatAt + .28 * duration, standAt = springEnd + .55, end = standAt + .38 * duration;
+  const sinking = loads.rideHeight < -tow.height && loads.origin.w < 0 && state.pitch < 0;
+  const poor = !tow.rope.tension || tow.support < .52 || state.speed < cfg.popSpeed * .6 || (sinking && tow.support < .95);
   tow.unsupported = poor ? tow.unsupported + dt : 0;
-  if (tow.released || tow.unsupported > .35) tow.aborted = true;
+  if (tow.released || tow.unsupported > (sinking ? .12 : .35)) tow.aborted = true;
   const t = tow.stageTime ?? 0;
-  let next = clamp(t + (tow.aborted ? -2 : 1) * dt, 0, end);
-  if (!tow.aborted) {
+  let next = Math.min(t + dt, end);
+  if (tow.aborted) {
+    // Return via the same poses without waiting in the squat or knee holds.
+    next = Math.max(0, t - dt);
+    if (next <= standAt) next = Math.min(next, springEnd);
+    if (next <= squatAt) next = Math.min(next, tuckEnd);
+  } else {
     if (t <= squatAt && tow.support < .85) next = Math.min(next, squatAt);
-    if (t <= standAt && (tow.support < .9 || Math.abs(state.rate) > .4)) next = Math.min(next, standAt);
+    if (t <= standAt && (sinking || tow.support < .9 || Math.abs(state.rate) > .4)) next = Math.min(next, standAt);
   }
   tow.stageTime = next;
   tow.progress = next / end;
-  tow.knees = smooth(next / (.34 * duration));
+  tow.knees = smooth(next / tuckEnd);
   tow.squat = smooth((next - squatAt) / (.28 * duration));
   tow.stand = smooth((next - standAt) / (.38 * duration));
   if (next >= end) tow.stoodAt = time + dt;
+  if (!next && tow.aborted && !tow.released) {
+    tow.popAt = null;
+    tow.planed = false;
+    tow.unsupported = 0;
+  }
+}
+
+function launchBalance(tow, dt, limit) {
+  const { state: b, cfg, loads, front, rope, pressure } = tow;
+  const weight = tow.mass * g;
+  const moving = clamp(b.speed / 2, 0, 1);
+  const approach = smooth((b.speed - 2) / 2);
+  // Aim for a skimming board. As support fades, unload the nose before
+  // immersion adds drag below the CG and the foil loses positive incidence.
+  const incidence = 1.6 * weight / (tow.density * front.area * front.slope * Math.max(1, b.speed ** 2))
+    + front.profile.zero * rad - front.incidence;
+  const deficit = clamp(1 - tow.support, 0, .3);
+  // Ease forward near emergence; preload aft as the raised grip loads the nose.
+  const emergence = Math.max(0, loads.rideHeight + .5 * tow.height);
+  const skim = clamp(incidence - .85 * (loads.rideHeight + .75 * tow.height) - .25 * loads.origin.w
+    + approach * (.15 * deficit - emergence + .04 * tow.stand), -7 * rad, 7 * rad);
+  const error = b.pitch - skim;
+  tow.trimShift = clamp(tow.trimShift + dt * (error * 1.5 * (1 - approach) * moving * (1 - Math.abs(pressure))
+    - approach * tow.trimShift * 3), -.14, .14);
+  const authority = Math.max(tow.rise, moving);
+  const centre = ((1 - tow.rise) * cfg.proneShift + tow.rise * cfg.stance) / 1000;
+  const submerged = smooth(-loads.rideHeight / tow.height);
+  const correction = tow.trimShift + 1.8 * error + .45 * b.rate + approach * submerged * rope.riderMoment / weight;
+  // Leave some travel for a deliberate shift even at maximum assist.
+  const shift = authority * clamp(correction, -.85 * limit, .85 * limit);
+  return centre + clamp(shift - pressure * (.055 + .035 * tow.rise), -limit, limit);
 }
 
 export function advanceRider(tow, dt, sea, time, pitch = 0) {
@@ -353,28 +397,33 @@ export function advanceRider(tow, dt, sea, time, pitch = 0) {
   posture(tow, dt);
   // Raise the combined CG through external support, not a position jump.
   // The controller can only move mass; it cannot prescribe lift or height.
-  let desired = clamp(cfg.trimBias * rad + 0.42 * (cfg.targetHeight / 1000 - loads.origin.z) - 0.2 * b.vz,
-    -5 * rad, 10 * rad);
-  tow.pitchInput = tow.stoodAt != null ? clamp(pitch, -1, 1) : 0;
-  if (tow.pitchInput) desired = (cfg.trimBias + (tow.pitchInput > 0 ? 8 : 4) * tow.pitchInput) * rad - .2 * b.vz;
-  else if (cfg.pitchAssist === false && tow.stoodAt != null) desired = cfg.trimBias * rad;
-  const limit = cfg.shiftLimit / 1000;
+  tow.pitchInput = clamp(pitch, -1, 1);
+  tow.pressure += (tow.pitchInput - tow.pressure) * dt / .06;
+  const heightCorrection = .42 * (cfg.targetHeight / 1000 - loads.origin.z);
+  let desired;
   if (tow.stages) {
-    const lift = tow.stoodAt == null ? 0 : smooth((time - tow.stoodAt) / .65);
-    // Balance on a skimming board until the feet are planted. Feed forward
-    // the wing incidence for weight support and correct for local immersion.
-    const launch = clamp(1.6 * tow.mass * g / (tow.density * tow.front.area * tow.front.slope * Math.max(1, b.speed ** 2))
-      + tow.front.profile.zero * rad - tow.front.incidence - .85 * (loads.rideHeight + .75 * tow.height) - .25 * loads.origin.w, -7 * rad, 7 * rad);
-    desired = launch + (desired - launch) * lift;
-    const approach = smooth((b.speed - 2) / 2);
-    tow.trimShift = clamp(tow.trimShift + dt * ((b.pitch - desired) * 1.5 * (1 - approach) * clamp(b.speed, 0, 1)
-      - approach * tow.trimShift * 3), -.14, .14);
+    // Keep neutral inside both manual endpoints: more stick must not
+    // command less pitch when blending from launch to height control.
+    const neutral = cfg.pitchAssist ? clamp(heightCorrection, -3 * rad, 6 * rad) : 0;
+    desired = cfg.trimBias * rad + neutral * (1 - Math.abs(tow.pressure))
+      + (tow.pressure > 0 ? 8 : 4) * tow.pressure * rad - .2 * b.vz;
+  } else {
+    desired = clamp(cfg.trimBias * rad + heightCorrection - .2 * b.vz, -5 * rad, 10 * rad);
+    if (tow.pitchInput) desired = (cfg.trimBias + (tow.pitchInput > 0 ? 8 : 4) * tow.pitchInput) * rad - .2 * b.vz;
+    else if (cfg.pitchAssist === false && tow.stoodAt != null) desired = cfg.trimBias * rad;
   }
-  const balance = cfg.stance / 1000 + clamp(tow.trimShift + 1.8 * (b.pitch - desired) + 0.45 * b.rate, -limit, limit);
-  const authority = tow.stages ? Math.max(tow.rise, clamp(b.speed / 2, 0, 1)) : tow.rise;
-  const aim = (1 - authority) * cfg.proneShift / 1000 + authority * balance;
+  const limit = cfg.shiftLimit / 1000;
+  const balance = cfg.stance / 1000 + clamp(1.8 * (b.pitch - desired) + 0.45 * b.rate, -limit, limit);
+  const lift = tow.stages ? (tow.stoodAt == null ? 0 : smooth((time - tow.stoodAt) / .65)) : tow.rise;
+  let aim = balance;
+  if (lift < 1) {
+    const prone = tow.stages ? launchBalance(tow, dt, limit)
+      : cfg.proneShift / 1000 - tow.pressure * Math.min(.065, limit);
+    aim = (1 - lift) * prone + lift * balance;
+  }
   b.shiftRate = clamp((aim - b.shift) / 0.15, -1.2, 1.2);
   b.shift += dt * b.shiftRate;
+  if (tow.stages) tow.inertia += cfg.gearMass * tow.fraction * b.shift ** 2;
   const speed = sea ? b.speed + loads.ax * dt : Math.max(0, b.speed + loads.ax * dt);
   if (sea) {
     const next = { speed };
@@ -388,7 +437,10 @@ export function advanceRider(tow, dt, sea, time, pitch = 0) {
   b.rate = (b.rate + loads.angular * dt) * (oldInertia / tow.inertia);
   b.z += b.vz * dt;
   b.pitch += b.rate * dt;
-  if (!(Math.abs(b.pitch) < Math.PI / 6 && Math.abs(b.z) < 3 && Number.isFinite(speed))) {
+  if (Math.abs(b.pitch) >= Math.PI / 6) {
+    throw new RangeError(`Rider pitch limit: 30° nose ${b.pitch < 0 ? 'down' : 'up'}. Balance unresolved. Try ${b.pitch < 0 ? 'more aft' : 'more forward'} weight or ease throttle.`);
+  }
+  if (!(Number.isFinite(b.pitch) && Math.abs(b.z) < 3 && Number.isFinite(speed))) {
     throw new RangeError('Rider outside the balance model. Check stance, board volume and foil setup.');
   }
 }

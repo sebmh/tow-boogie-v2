@@ -74,7 +74,7 @@ export function manualControls({ active, running, start, pause, cut, manual }) {
       ready = false;
       pad = previous = undefined;
       cut();
-    } else if (!running() || (input.cut && code === 'KeyW')) return;
+    } else if ((!running() && !code.startsWith('Arrow')) || (input.cut && code === 'KeyW')) return;
     held.set(id, code);
     sync();
   }
@@ -214,9 +214,16 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
   ride.hidden = !tow;
   if (tow) {
     const { front, tail, wetMast, rideHeight } = tow.loads;
-    const command = tow.stoodAt == null ? 'Launch' : tow.pitchInput > 0 ? 'Nose up' : tow.pitchInput < 0 ? 'Nose down'
-      : settings.pitchAssist ? 'Assist' : 'Trim';
-    ride.textContent = `${command} · Board ${degrees(tow.state.pitch)}° · Ride ${Math.round(rideHeight * 1000)} mm · Wet mast ${Math.round(wetMast * 1000)} mm`;
+    const command = tow.pitchInput > 0 ? '↑ Nose up' : tow.pitchInput < 0 ? '↓ Nose down'
+      : tow.stoodAt == null && settings.launch === 'prone' ? 'Launch' : settings.pitchAssist ? 'Assist' : 'Trim';
+    const shift = Math.round(tow.state.shift * 1000);
+    const position = shift ? `${Math.abs(shift)} mm ${shift < 0 ? 'aft' : 'fwd'}` : 'centred';
+    ride.textContent = `${command} · Position ${position} · Board ${degrees(tow.state.pitch)}° · Ride ${Math.round(rideHeight * 1000)} mm · Wet mast ${Math.round(wetMast * 1000)} mm`;
+    if (!settings.shiftLimit && tow.pitchInput) alerts.push('Fixed stance · increase travel to shift weight');
+    if (tow.stages && !tow.released) {
+      if (tow.aborted) alerts.push(tow.progress ? 'Lost support or line pull' : 'Waiting for pull and support to retry');
+      else if (tow.popAt != null && rideHeight < -tow.height && tow.state.pitch < 0 && tow.loads.origin.w < 0) alerts.push('Nose sinking · shift aft ↑');
+    }
     if (front.support <= 0 || tail.support <= 0) alerts.push('Wing breached');
     else if (front.support < 1 || tail.support < 1) alerts.push('Near surface · reduced foil support');
     if (front.stalled || tail.stalled) alerts.push('Foil stall');
@@ -241,6 +248,6 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
   }
   for (const button of document.querySelectorAll('[data-drive^=Arrow]')) {
     button.hidden = !tow;
-    button.disabled = tow?.stoodAt == null;
+    button.disabled = !tow;
   }
 }

@@ -79,7 +79,7 @@ export function towControls(cfg, sliders, reset) {
   $('#launch option[value=crouched]').disabled = shaped;
   $('#board-note').textContent = shaped ? 'North Swell 2023 · 3′10″ · 28 L reference. Estimated rocker, rails and deck. Fullness adapts to volume.' :
     'Generic elliptical board. Crouched starts need enough volume to float the full load.';
-  $('#launch-note').textContent = shaped ? 'Wait for dynamic board support and a loaded line. Kneel, spring into a squat, balance, then stand. Pop-up duration excludes the knee hold and settling time.' :
+  $('#launch-note').textContent = shaped ? 'Use ↑ / ↓ to shift weight even while prone. A loaded line and board support start the rise. A failed rise can retry while attached. Pop-up duration excludes the knee hold and settling time.' :
     'Wait for line pull above 20 N and at least 90% support from the board and foil. Releasing during the rise aborts it.';
   $('#launch').value = cfg.launch;
   $('#launch').onchange = () => { cfg.launch = $('#launch').value; change(); };

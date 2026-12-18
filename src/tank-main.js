@@ -43,7 +43,7 @@ setup.handling = {
   inputs: setup.acceleration.inputs,
 };
 setup.manual = {
-  text: 'Hold W for 5.6 s to reach 70%. S eases off, Space cuts thrust. On foil, tap A/D to trim or hold for a wide carve. R releases the line. Switching tabs pauses. Simulation only.',
+  text: 'Hold W for 5.6 s to reach 70%. S eases off, Space cuts thrust. Shift weight with ↑ / ↓ from prone to flight. A/D carve, R releases the line. Switching tabs pauses. Simulation only.',
   inputs: [],
 };
 const hull = [
@@ -325,7 +325,7 @@ const eventTime = time => time == null ? '—' : `${time.toFixed(2)} s`;
 function posture(tow) {
   if (tow.cfg.launch === 'crouched') return 'Crouched';
   if (tow.stoodAt != null) return 'Standing';
-  if (tow.aborted) return tow.progress ? 'Returning prone' : 'Aborted';
+  if (tow.aborted) return tow.progress ? 'Returning prone' : tow.stages ? 'Prone · Rise aborted' : 'Aborted';
   if (tow.stages && tow.popAt != null) {
     if (tow.knees < 1) return 'Tucking';
     if (!tow.squat) return 'Kneeling';

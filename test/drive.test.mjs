@@ -58,6 +58,59 @@ test('both wings develop dynamic support, kneel, squat, stand and only then reac
   assert.ok(early.tow.aborted && !early.tow.progress && early.tow.stoodAt == null && !early.tow.rope.tension);
 });
 
+test('Swell balances through a full W ramp and a one-second pull on flat water and Sierra', () => {
+  for (const lake of [false, true]) for (const fast of [false, true]) {
+    const t = createTank(DEFAULTS, 'manual', { lake });
+    while (t.state.time < 14) {
+      stepTank(t, fast ? { level: Math.min(1, t.state.time + 1 / HZ) } : { throttle: 1 });
+    }
+    const { tow } = t;
+    assert.ok(tow.popAt > 0 && tow.stoodAt > tow.popAt && tow.liftOff > tow.stoodAt);
+    assert.ok(tow.sustained && !tow.aborted);
+    assert.equal(t.forces.helm, 0);
+  }
+});
+
+test('opposite pressure from the same launch pose moves the rider and pitches the board in opposite directions', () => {
+  const t = createTank(DEFAULTS, 'manual'), tape = recordDrive(t);
+  const poses = new Map();
+  while (t.state.time < 11) {
+    tape.advance({ throttle: t.state.time < 5.6 ? 1 : 0 });
+    const { knees, squat, stand, stoodAt } = t.tow;
+    const pose = stoodAt != null ? 'planted' : stand > .4 ? 'standing up' : squat === 1 ? 'low'
+      : squat > .4 ? 'spring' : knees === 1 ? 'knees' : knees > .4 ? 'tuck' : 'prone';
+    if (!poses.has(pose)) poses.set(pose, t.state.tick);
+  }
+  assert.equal(poses.size, 7);
+  const run = drivePlayback(tape);
+  for (const [pose, tick] of poses) {
+    const [up, neutral, down] = [1, 0, -1].map(pitch => {
+      run.seek(tick);
+      const { tank } = run, { tow } = tank;
+      for (let i = 0; i < HZ / 5; i++) {
+        const previous = tow.state.shift, hand = tow.rope.hand;
+        stepTank(tank, { ...tape.inputs[tick + i], pitch });
+        assert.equal(tow.pitchInput, pitch);
+        assert.ok(Math.abs(tow.state.shift - previous) <= 1.2 / HZ + 1e-12);
+        assert.ok(Math.abs(tow.rope.hand.x - hand.x) < .04 && Math.abs(tow.rope.hand.z - hand.z) < .015);
+      }
+      return tow.state;
+    });
+    assert.ok(up.shift < neutral.shift && neutral.shift < down.shift, pose);
+    assert.ok(up.pitch > neutral.pitch && neutral.pitch > down.pitch, pose);
+  }
+});
+
+test('losing pull on the knees lets the attached rider settle prone and retry, unlike release', () => {
+  const t = createTank(DEFAULTS, 'manual');
+  launch(t, 6.6);
+  assert.equal(t.tow.knees, 1);
+  while (t.state.time < 9.2) stepTank(t, { cut: true });
+  assert.ok(t.tow.aborted && !t.tow.progress && !t.tow.released && !t.tow.rope.tension);
+  while (t.state.time < 20) stepTank(t, { level: .7 });
+  assert.ok(t.tow.popAt > 9.2 && t.tow.stoodAt > t.tow.popAt && t.tow.sustained);
+});
+
 test('pitch input shifts weight and changes actual mast immersion, surface support and drag', () => {
   const t = createTank(DEFAULTS, 'manual');
   const tape = recordDrive(t);
@@ -104,7 +157,9 @@ test('tick replay restores both solvers through changing stick, trim, release, n
     pair.tank.handling.manual, pair.ghost.state, pair.ghost.tow.state, pair.ghost.forces.helm]);
   for (let i = 1; i <= 15 * HZ; i++) {
     const turn = i <= 11 * HZ || i === 13 * HZ + 2 ? 0 : .6 + .1 * Math.sin(i / 100);
-    tape.advance({ level: Math.min(i / (8 * HZ), .7), turn, pitch: i > 2900 && i < 2950 ? 1 : 0 });
+    const aft = (i > 1300 && i < 2230) || (i > 2900 && i < 2950);
+    const pitch = i > 900 && i < 1020 ? -.5 : Number(aft);
+    tape.advance({ level: Math.min(i / (8 * HZ), .7), turn, pitch });
     if (i === 13 * HZ) {
       assert.ok(t.tow.carving && t.forces.helm === 0 && t.tow.rope.tension > 0);
       const line = driveLoad(t, 'line');

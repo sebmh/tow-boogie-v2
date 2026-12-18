@@ -84,15 +84,24 @@ function installation(p, m) {
       mast.plate.x1 > p.channelLen || mast.bot > 0) return 'Drive, mount or plate clearance';
 }
 
-function screen(p) {
+export function screen(p, correction = {}, construction = false) {
   try {
-    const t = createTank(p, 'handling', { withRider: false });
+    const t = createTank(p, 'handling', { withRider: false, ...correction });
     const issue = installation(p, t.model);
     if (issue) return { issue };
+    const { mast, layers, foamVol } = t.model;
+    if (construction && !p.beater) {
+      if (mast.well.wallTest < 4 || mast.well.wallShown < 4 || mast.sf < 2 ||
+          Math.max(mast.bearBottom, mast.bearTop) > 15 || p.plateW < mast.well.W + 100 ||
+          p.topPlateL < mast.well.L + 2 * mast.well.f + 40 || p.topPlateW < mast.well.W + 2 * mast.well.f + 30)
+        return { issue: 'Cassette wall, bearing or reinforcement' };
+      if (p.thickness - p.deckDrop < p.floor + 10 || p.shaftDepth - p.propD / 2 < 70 ||
+          p.towMount > p.plateLen) return { issue: 'Deck, tow strap or prop tip clearance' };
+    }
     const heel = Math.PI / 9;
     const moment = Math.min(rightingPoint(t, -heel).moment, -rightingPoint(t, heel).moment);
     if (!(moment > 0)) return { issue: 'No restoring moment on both sides at 20°' };
-    return { mass: t.model.mass, moment, wall: t.model.wallAll?.min };
+    return { mass: t.model.mass, moment, wall: t.model.wallAll?.min, layers, foam: p.beater ? undefined : foamVol / 1e6 };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return { issue: error.message };
@@ -158,6 +167,11 @@ export function labSettings(base, task, design, scenario) {
   return cfg;
 }
 
+export function modelLimit(h) {
+  return h.bow.onset != null ? 'Bow deck wet' : h.events.large != null ? 'Heel ≥35°'
+    : h.events.disk != null ? 'Disk emerged' : h.events.outward != null ? 'Outward buoyancy' : null;
+}
+
 export function labRun(base, task, design, scenario) {
   const cfg = labSettings(base, task, design, scenario);
   if (!(cfg.staticKT >= 0.1 && cfg.staticKT <= 0.4 && cfg.ventLoss <= 100 && cfg.bodyDragArea <= 0.2)) {
@@ -198,8 +212,7 @@ export function labRun(base, task, design, scenario) {
   }
   const { handling: h, tow: r, state: a } = t;
   const rail = Math.min(h.starboard.min, h.port.min);
-  const uncertainty = reason ?? (h.bow.onset != null ? 'Bow deck wet' : h.events.large != null ? 'Heel ≥35°'
-    : h.events.disk != null ? 'Disk emerged' : h.events.outward != null ? 'Outward buoyancy' : null);
+  const uncertainty = reason ?? modelLimit(h);
   const failed = r.aborted ? 'Pop-up aborted' : r.stoodAt == null ? 'Stayed prone' : launch == null ? 'No sustained flight'
     : scenario.dip && !(h.reapplyAt != null && h.dipPhase === 'Recovered command') ? 'No reapplication'
     : cfg.releaseAt && (!releaseFlight || r.releasedAt !== cfg.releaseAt || r.rope.tension) ? 'Release not from flight'

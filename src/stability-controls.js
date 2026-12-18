@@ -117,15 +117,15 @@ export function setupLab(snapshot, apply) {
     const p = base.p.beater ? DEFAULTS : base.p;
     $('#lab-base').textContent = `${base.p.beater ? 'Stock V2 (V1 in tank)' : 'V2 snapshot'} · ${p.L} × ${p.sternWidth} × ${p.thickness} mm · ${wingName(base.tow)}`;
   }
-  function mode(lab) {
-    $('#lab').hidden = !lab;
-    $('#calm-panel').hidden = lab;
-    $('#calm-tab').setAttribute('aria-pressed', String(!lab));
-    $('#lab-tab').setAttribute('aria-pressed', String(lab));
-    if (lab && !base) capture();
+  function mode(tab) {
+    for (const [id, panel] of [['lab', '#lab'], ['calm', '#calm-panel'], ['opt', '#opt-panel']]) {
+      $(panel).hidden = tab !== id;
+      $(`#${id}-tab`).setAttribute('aria-pressed', String(tab === id));
+    }
+    if (tab === 'lab' && !base) capture();
   }
   function busy(value) {
-    $('#lab-fields').disabled = $('#lab-capture').disabled = $('#calm-tab').disabled = value;
+    $('#lab-fields').disabled = $('#lab-capture').disabled = $('#calm-tab').disabled = $('#opt-tab').disabled = value;
     $('#lab-run').hidden = value;
     $('#lab-stop').hidden = progress.hidden = !value;
   }
@@ -136,8 +136,7 @@ export function setupLab(snapshot, apply) {
     busy(false);
     status.textContent = message;
   }
-  $('#lab-tab').onclick = () => mode(true);
-  $('#calm-tab').onclick = () => mode(false);
+  for (const tab of ['lab', 'calm', 'opt']) $(`#${tab}-tab`).onclick = () => mode(tab);
   $('#lab-capture').onclick = capture;
   $('#lab-stop').onclick = () => stop('Cancelled. No partial rankings retained.');
   dialog.addEventListener('close', () => { if (worker) $('#lab-stop').click(); });

@@ -1,0 +1,56 @@
+import { DEFAULTS } from './geom.js';
+import { ranges, screen } from './stability-lab.js';
+
+const shape = [
+  ranges[0], ['widest', 'Beam', 450, 700, 5], ['widestFromBow', 'Widest from bow', 150, 500, 10],
+  ranges[1], ['aftShape', 'Aft taper', 1, 4, .1], ranges[2], ['deckDrop', 'Deck drop', 0, 75, 5],
+  ['rockerH', 'Bow rise', 75, 190, 5], ['rockerFromBow', 'Rocker from bow', 150, 400, 10],
+  ['rockerShape', 'Rocker curve', 1.2, 4, .1], ranges[4],
+];
+const placement = [['v2BoxY', 'Case Y (+ right)', -3, 3, 1]];
+const mount = [ranges[5], ranges[6], ['thrustDeg', 'Thrust tilt °', -4, 8, .5],
+  ['towBar', 'Tow bar', 80, 320, 10], ['podYaw', 'Thrust right °', -5, 5, .5]];
+export const families = {
+  hull: shape, offset: [...shape, ...placement], install: [...shape, ...mount],
+  flap: [...shape, ...ranges.slice(8)],
+};
+
+export function dimensions(family, bounds = {}) {
+  return families[family].map(([key, name, min, max, step]) => {
+    const [low, high] = bounds[key] ?? [min, max];
+    const aligned = n => Math.abs(n - Math.round(n)) < 1e-7;
+    if (!(low >= min && low <= high && high <= max && aligned((low - min) / step) && aligned((high - min) / step)))
+      throw new RangeError(`Invalid ${name} limits.`);
+    return { key, name, low, high, step, steps: Math.round((high - low) / step) };
+  });
+}
+
+export function candidate(template, genes) {
+  const { v2BoxY = 0, podYaw = 0, flapSpan, flapChord, flapDeg, ...hull } = genes;
+  const p = { ...template, ...hull };
+  p.bowHandleX = p.L - (template.L - template.bowHandleX);
+  p.channelLen = Math.min(template.channelLen, p.L - p.rockerFromBow);
+  p.trackFront = Math.min(template.trackFront, p.channelLen - 5);
+  p.plateLen = Math.max(template.plateLen, p.propX + 20 + p.podLen);
+  const correction = { v2BoxY, podYaw };
+  if (flapSpan != null) {
+    const flapY = Math.min(260, Math.floor((p.sternWidth - flapSpan - 10) / 10) * 5);
+    Object.assign(correction, { flap: true, flapSpan, flapChord, flapDeg, flapY });
+  }
+  return { p, correction, genes };
+}
+
+export function assess({ p, correction }) {
+  if (!p.beater && correction.flap && correction.flapY - correction.flapSpan / 2 < p.towW / 2 + 5)
+    return { issue: 'Flap overlaps tow strap clearance' };
+  const fit = screen(p, correction, true);
+  if (fit.issue || p.beater) return fit;
+  // Count separate build operations, not cost or strength.
+  const changes = ['propX', 'shaftDepth', 'thrustDeg', 'towBar', 'plateLen'].filter(k => p[k] !== DEFAULTS[k]);
+  const extras = [correction.v2BoxY, correction.podYaw, correction.flap].filter(Boolean);
+  return { ...fit, build: fit.layers + changes.length + extras.length };
+}
+
+export function pairedHull(template, design) {
+  return candidate(template, Object.fromEntries(shape.map(([key]) => [key, design.genes[key]])));
+}

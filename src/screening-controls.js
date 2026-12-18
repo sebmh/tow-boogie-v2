@@ -115,7 +115,7 @@ export function setupScreening(snapshot, apply) {
 
   function busy(active) {
     running = active;
-    fields.disabled = $('#lab-tab').disabled = $('#recapture').disabled = $('#restore-base').disabled = active;
+    fields.disabled = $('#lab-tab').disabled = $('#opt-tab').disabled = $('#recapture').disabled = $('#restore-base').disabled = active;
     $('#screen-run').hidden = active;
     $('#screen-stop').hidden = progress.hidden = !active;
   }

@@ -1,7 +1,13 @@
 import { compareLab, labRun, scenarios, shortlist, summarizeLab } from './stability-lab.js';
 import { driveTrial } from './drive-trial.js';
+import { optimize, sensitivity } from './optimizer.js';
 
-self.onmessage = ({ data: { base, task, tape, designs } }) => {
+self.onmessage = ({ data: { base, task, tape, designs, vary } }) => {
+  if (task?.family) {
+    const report = update => postMessage(update);
+    postMessage({ result: vary ? sensitivity(base, task, vary, report) : optimize(base, task, report) });
+    return;
+  }
   if (tape) {
     for (const design of [null, ...designs]) postMessage({ trial: driveTrial(tape, design) });
     return;

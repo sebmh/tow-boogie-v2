@@ -24,6 +24,7 @@
         <option value="viewer">V2 · Saved viewer settings</option>
         <option value="stock">V2 · Default hull</option>
         <option value="beater">V1 · Beater 54″ reference</option>
+        <option value="candidate" hidden disabled>V2 · Unsaved candidate</option>
         <optgroup id="saved-hulls" label="My V2 designs" hidden></optgroup>
       </select>
       <p id="beater-note" hidden>Approximate soft-top · forward box · GONG Galaxy V1 stump · ~250 mm shaft. Shape, mass, positioning and drive losses are estimates.</p>
@@ -35,6 +36,7 @@
       <p id="fit" role="status" hidden></p>
       <p id="save-message" role="status" hidden></p>
       <div id="studio-panel" hidden>
+        <button id="optimize-hull" aria-haspopup="dialog">Optimize hulls</button>
         <form id="save-design">
           <input id="design-name" aria-label="New V2 design name" placeholder="New design name" maxlength="40" required>
           <button>Save as</button>
@@ -471,8 +473,79 @@
   <div class="row" id="study-mode">
     <button id="calm-tab" aria-pressed="true">Calm tow</button>
     <button id="lab-tab" aria-pressed="false">Stability lab</button>
+    <button id="opt-tab" aria-pressed="false">Hull optimizer</button>
   </div>
   <p class="caution">Unvalidated estimates. No CFD or measured rider loads. Small differences may not hold on the water.</p>
+  <div id="opt-panel" hidden>
+    <form id="opt-form">
+      <fieldset id="opt-fields">
+        <div class="row">
+          <label>Search <select name="family">
+            <option value="hull">Hull + centred battery</option>
+            <option value="offset">Hull + lateral battery</option>
+            <option value="install">Hull + motor and tow bar</option>
+            <option value="flap">Hull + starboard flap</option>
+          </select></label>
+          <label>Start from <select name="template"><option value="stock">Stock V2</option><option value="draft">Current V2 draft</option></select></label>
+          <details id="opt-config"><summary>Search settings</summary>
+            <div class="numbers">
+              <label>Seed<input name="seed" type="number" value="647" min="1" max="1000000" required></label>
+              <label>Per generation<input name="samples" type="number" value="512" min="1" max="2000" required></label>
+              <label>Generations<input name="generations" type="number" value="4" min="2" max="12" required></label>
+              <label>Probe per gen<input name="population" type="number" value="6" min="2" max="24" required></label>
+              <label>Confirm up to<input name="finalists" type="number" value="6" min="1" max="20" required></label>
+            </div>
+            <p>Minimum and maximum in mm unless marked. Set equal limits to lock a dimension. Taper and rocker curve are exponents.</p>
+            <div id="opt-bounds"></div>
+          </details>
+        </div>
+      </fieldset>
+      <div class="row">
+        <button id="opt-run">Run search</button><button id="opt-stop" type="button" hidden>Cancel</button>
+        <progress id="opt-progress" hidden aria-label="Current search stage"></progress>
+        <span role="status" id="opt-status"></span>
+      </div>
+    </form>
+    <p id="opt-help">70 kg rider, 181 cm, 8 kg gear, 28 L Swell. Nine tasks on Code and AXIS, stock drive settings, neutral helm. Controls include your draft and a separate V1 reference. Runs locally. Closing cancels the search.</p>
+    <div id="opt-results" hidden>
+      <p id="opt-counts"></p>
+      <div class="opt-plots">
+        <div>
+          <h3>Efficiency vs peak heel</h3>
+          <svg id="opt-plot" viewBox="0 0 410 195" aria-label="Select a passing V2 design by energy and heel"></svg>
+          <p id="opt-key"></p>
+        </div>
+        <div>
+          <div class="row"><h3 id="opt-selected"></h3><button id="opt-test">Drive this hull</button>
+            <select id="opt-wing" aria-label="Wing for manual test"><option value="code">Code 810X</option><option value="axis">AXIS 1150</option></select>
+          </div>
+          <svg id="opt-shapes" viewBox="0 0 420 162" role="img" aria-label="Stock V2 and selected hull at equal scale, plan and elevation"></svg>
+          <p id="opt-delta"></p>
+        </div>
+      </div>
+      <div class="row"><h3>Confirmed trials</h3><label>Within each Pareto tier <select id="opt-sort">
+        <option value="heel">Least heel</option><option value="starboard">Most starboard clearance</option>
+        <option value="whKm">Least energy</option><option value="launch">Earliest flight</option>
+        <option value="mass">Lightest</option><option value="turn">Quickest half turn</option>
+      </select></label></div>
+      <div class="lab-scroll" tabindex="0" role="region" aria-label="Hull trade-offs">
+        <table><thead><tr><th>Design</th><th>Tier / status</th><th>Pass</th><th>Heel °</th><th>Rail mm</th><th>Stbd mm</th><th>Bow mm</th><th>Wh/km</th><th>Flight s</th><th>180° s</th><th>Start °</th><th>kg</th><th>XPS L</th><th>Build</th></tr></thead>
+        <tbody id="opt-rows"></tbody></table>
+      </div>
+      <p>Tier 1 shows non-dominated trade-offs. Values are worst cases except mean energy to 60 m on two cruise runs. Start = first 12 s. Build = sheet layers + changed installation operations. Failed rows show observed extrema only.</p>
+      <details id="opt-inspect"><summary id="opt-detail"></summary>
+        <p id="opt-spec"></p>
+        <div class="lab-scroll" tabindex="0" role="region" aria-label="Individual trial results">
+          <table><thead><tr><th>Task</th><th>Result</th><th>Heel °</th><th>Rail mm</th><th>Bow mm</th><th>3 m/s</th><th>Stand s</th><th>Flight s</th><th>Sweep °</th><th>Wh/km</th></tr></thead><tbody id="opt-cases"></tbody></table>
+        </div>
+      </details>
+      <details id="opt-sensitivity"><summary>Parameter sensitivity</summary>
+        <p>Change one dimension at a time by about 10% of its range. Refit dependent parts. Compare Code hard-right peak heel and cruise Wh/km with the selected design. These local probes do not qualify a hull.</p>
+        <button id="opt-vary">Run sensitivity</button><div id="opt-bars"></div>
+      </details>
+      <details><summary>Screening, parent selection and exclusions</summary><div id="opt-log"></div></details>
+    </div>
+  </div>
   <div id="calm-panel">
   <div class="row" id="capture">
     <strong id="base-name"></strong>

@@ -10,6 +10,7 @@ import { towControls, towFields } from './tow-controls.js';
 import { designFields } from './screening.js';
 import { setupScreening } from './screening-controls.js';
 import { setupLab } from './stability-controls.js';
+import { setupOptimizer } from './optimizer-controls.js';
 import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse, weatherFields } from './handling-controls.js';
 import { recordDrive as newDrive, drivePlayback } from './drive-record.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
@@ -943,6 +944,23 @@ function snapshot() {
   if (running) playback('Paused');
   return structuredClone({ p, drive: settings.acceleration, tow: settings.tow, source: $('#source').value, viewerDiameter });
 }
+setupOptimizer(() => ({ ...snapshot(), mount: installation(settings.handling) }), (design, wing) => {
+  if (replay) showReplay(false);
+  p = { ...design.p };
+  viewerDiameter = p.propD;
+  $('#source').value = p.beater ? 'beater' : 'candidate';
+  $('#source option[value=candidate]').textContent = `V2 · ${design.label} (unsaved)`;
+  settings.acceleration = { ...TESTS.acceleration, ...(p.beater ? V1_DRIVE : DRIVE) };
+  Object.assign(settings.handling, TESTS.handling, design.correction);
+  settings.manual = { ...TESTS.manual, ...wing.geometry };
+  scene.value = 'tank';
+  $('#progressive').checked = true;
+  $('#wide').value = '';
+  driveControls();
+  craftControls();
+  experiment('manual', true);
+  $('#scene').focus({ preventScroll: true });
+});
 setupScreening(snapshot, (design, result) => {
   const copy = structuredClone(design);
   p = copy.p;
@@ -1037,7 +1055,11 @@ try {
     $('[data-camera=stern]').click();
     $('#rail-setup').open = true;
   }
-  if (location.hash === '#lab') {
+  if (location.hash === '#optimizer') {
+    $('#source').value = 'stock';
+    configure();
+    $('#optimize-hull').click();
+  } else if (location.hash === '#lab') {
     $('#source').value = 'stock';
     configure();
     $('#designs').click();

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { FOOT_OFFSET } from './rider-board.js';
 
 const V = THREE.Vector3, up = new V(0, 0, 1);
-const neoprene = 0x142331, panel = 0x28505e, rubber = 0x0b151e, tape = 0x86e1d6;
-const vest = 0xff642d, piping = 0xffaa53, shell = 0xffeee0, skin = 0xc7825b;
+const neoprene = 0x151619, skin = 0xc7825b;
+const rubber = 0x0b151e, piping = 0xffaa53;
 
 // Keep smooth normals across the seams, but give each fabric panel a sharp colour boundary.
 export function skinGeometry(rows, colour) {
@@ -24,12 +24,13 @@ export function skinGeometry(rows, colour) {
 }
 
 // Cross sections: height, fore/aft radius, lateral radius, base colour, centre offset.
-function form(parent, material, sections, detail, sides = 16) {
+function form(parent, material, sections) {
+  const sides = 16;
   const rows = sections.map(([z, x, y, , dx = 0]) => Array.from({ length: sides }, (_, j) => {
     const a = 2 * Math.PI * j / sides;
     return [dx + x * Math.cos(a), y * Math.sin(a), z];
   }));
-  const geometry = skinGeometry(rows, (i, j) => detail?.(i, Math.min(j, sides - 1 - j)) ?? sections[i][3]);
+  const geometry = skinGeometry(rows, i => sections[i][3] ?? neoprene);
   const mesh = new THREE.Mesh(geometry, material);
   parent.add(mesh);
   return mesh;
@@ -50,40 +51,49 @@ function joint(a, b, pole, length) {
   return a.clone().lerp(b, .5).addScaledVector(pole, Math.sqrt(Math.max(0, length ** 2 - half ** 2)));
 }
 
-function helmet(head, cloth, hard) {
-  form(head, cloth, [
-    [-109, 0, 0, skin, 46], [-96, 42, 44, skin, 41], [-56, 80, 72, skin, 12],
-    [-20, 96, 82, skin], [8, 101, 86, rubber], [37, 99, 86, rubber], [81, 0, 0, skin],
-  ], (i, j) => i === 5 && j < 3 ? 0x168597 : i < 4 && j >= 4 ? neoprene : null);
-  form(head, hard, [
-    [-30, 0, 0, rubber], [-21, 100, 88, rubber, -19], [24, 118, 101, neoprene, -8],
-    [38, 122, 104, rubber, -5], [56, 121, 105, shell, -6], [92, 106, 94, shell, -10],
-    [122, 71, 66, shell, -12], [134, 34, 34, shell, -12], [137, 0, 0, shell, -12],
-  ], (i, j) => i === 5 && (j === 5 || j === 9) ? rubber :
-    i >= 4 && j >= 10 ? vest : i === 6 && j === 3 ? neoprene : null, 24);
-  form(head, cloth, [[-36, 0, 0, skin], [-24, 19, 15, skin], [12, 0, 0, skin]]).position.x = 91;
+function hood(head, cloth) {
+  // Sections run from the nape toward the face, turning inward at the hood opening.
+  const sections = [
+    [-109, 0, 0, 17], [-98, 41, 55, 15], [-70, 70, 89, 10], [-26, 86, 108, 5],
+    [16, 85, 111, -3], [46, 77, 103, -10], [65, 69, 93, -15], [67, 64, 86, -15],
+    [62, 61, 82, -15], [80, 54, 74, -16], [92, 38, 60, -18], [98, 0, 0, -18],
+  ];
+  const rows = sections.map(([x, width, height, z]) => Array.from({ length: 32 }, (_, j) => {
+    const a = Math.PI * j / 16, jaw = Math.min(0, Math.sin(a));
+    return [x, width * Math.cos(a) * (1 + .24 * jaw), z + height * Math.sin(a)];
+  }));
+  head.add(new THREE.Mesh(skinGeometry(rows, i => i <= 8 ? neoprene : skin), cloth));
+  const features = 0x34211e;
+  for (const side of [-1, 1]) {
+    form(head, cloth, [[-5, 0, 0], [0, 5, 8, features], [5, 0, 0, features]])
+      .position.set(93, side * 28, 1);
+    const brow = form(head, cloth, [[-3, 0, 0], [0, 4, 16, features], [4, 0, 0, features]]);
+    brow.position.set(91, side * 29, 15);
+    brow.rotation.z = side * .32;
+  }
+  form(head, cloth, [[-33, 0, 0], [-25, 16, 12, skin], [9, 0, 0, skin]]).position.x = 96;
+  form(head, cloth, [[-3, 0, 0], [0, 4, 20, 0x713f33], [3, 0, 0, 0x713f33]]).position.set(95, 0, -49);
 }
 
 function limbs(body, side, cloth, hard) {
   const thigh = form(body, cloth, [
-    [-.18, 0, 0], [-.11, 74, 67, neoprene], [.08, 97, 90, neoprene], [.32, 88, 84, neoprene],
-    [.63, 74, 68, neoprene], [.86, 54, 53, neoprene], [1, 56, 54, rubber], [1.12, 0, 0, rubber],
-  ], (i, j) => i >= 3 && i <= 5 && j === 4 ? panel : null);
+    [-.18, 0, 0], [-.11, 74, 67], [.08, 97, 90], [.32, 88, 84],
+    [.63, 74, 68], [.86, 54, 53], [1, 56, 54], [1.12, 0, 0],
+  ]);
   const shin = form(body, cloth, [
-    [-.12, 0, 0], [0, 57, 55, rubber], [.16, 56, 50, rubber], [.36, 62, 54, panel],
-    [.56, 55, 47, panel], [.84, 33, 32, neoprene], [.88, 34, 33, tape], [1.05, 32, 33, rubber],
+    [-.12, 0, 0], [0, 57, 55], [.16, 56, 50], [.36, 62, 54],
+    [.56, 55, 47], [.84, 33, 32], [1.05, 32, 33],
   ]);
   const boot = form(body, cloth, [
-    [0, 0, 0], [0, 115, 47, rubber, 48], [14, 119, 51, rubber, 48], [22, 118, 50, panel, 48],
-    [45, 109, 48, neoprene, 45], [69, 67, 41, rubber, 8], [95, 39, 37, neoprene], [103, 0, 0, neoprene],
+    [0, 0, 0], [0, 115, 47, rubber, 48], [14, 119, 51, rubber, 48], [22, 118, 50, neoprene, 48],
+    [45, 109, 48, neoprene, 45], [69, 67, 41, neoprene, 8], [95, 39, 37], [103, 0, 0],
   ]);
   const sleeve = form(body, cloth, [
-    [-.2, 0, 0], [-.12, 54, 57, panel], [.06, 68, 68, panel], [.28, 63, 60, panel],
-    [.31, 62, 59, tape], [.6, 54, 50, neoprene], [.93, 41, 40, neoprene], [1.13, 0, 0, neoprene],
+    [-.2, 0, 0], [-.12, 54, 57], [.06, 68, 68], [.28, 63, 60],
+    [.6, 54, 50], [.93, 41, 40], [1.13, 0, 0],
   ]);
   const forearm = form(body, cloth, [
-    [-.13, 0, 0], [0, 42, 41, neoprene], [.24, 49, 45, panel], [.6, 39, 36, panel],
-    [.79, 31, 30, neoprene], [.84, 32, 31, side > 0 ? piping : tape], [1, 27, 26, rubber],
+    [-.13, 0, 0], [0, 42, 41], [.24, 49, 45], [.6, 39, 36], [.79, 31, 30], [1, 27, 26],
   ]);
   const palm = new THREE.Group();
   body.add(palm);
@@ -92,10 +102,10 @@ function limbs(body, side, cloth, hard) {
     .position.set(23, -side * 32, 4);
   if (side < 0) {
     form(palm, hard, [
-      [-57, 0, 0], [-51, 21, 21, rubber], [26, 25, 23, rubber], [48, 49, 35, neoprene],
+      [-57, 0, 0], [-51, 21, 21, rubber], [26, 25, 23, rubber], [48, 49, 35, 0x142331],
       [67, 49, 35, piping], [73, 43, 31, rubber], [75, 0, 0, rubber],
     ]);
-    form(palm, hard, [[73, 21, 17], [82, 20, 16, tape], [84, 0, 0, tape]]);
+    form(palm, hard, [[73, 21, 17], [82, 20, 16, 0x86e1d6], [84, 0, 0, 0x86e1d6]]);
   }
   return { side, thigh, shin, boot, sleeve, forearm, palm };
 }
@@ -107,27 +117,17 @@ export function riderView(body, cfg, deckAt) {
   body.add(torso, head);
   form(torso, cloth, [
     [-111, 0, 0], [-75, 95, 126, neoprene, -17], [-10, 119, 160, neoprene, -14],
-    [65, 111, 144, neoprene], [122, 101, 130, panel], [210, 110, 147, neoprene],
-    [399, 119, 177, neoprene], [472, 96, 177, neoprene], [505, 74, 120, panel], [527, 59, 65, rubber],
+    [65, 111, 144], [122, 101, 130], [210, 110, 147],
+    [399, 119, 177], [472, 96, 177], [505, 74, 120], [527, 59, 65],
   ]);
-  form(torso, cloth, [
-    [120, 99, 128], [132, 119, 150, rubber], [182, 124, 157, vest], [190, 119, 153, neoprene],
-    [200, 126, 160, vest], [258, 132, 170, vest], [266, 129, 168, neoprene], [302, 132, 173, rubber],
-    [310, 134, 177, piping], [385, 140, 191, vest], [438, 127, 182, vest], [492, 96, 151, vest],
-    [510, 74, 123, piping], [488, 64, 110, rubber],
-  ], (i, j) => {
-    if (j === 0 && i > 1) return rubber;
-    if (j >= 5 && j <= 6 && i < 11) return neoprene;
-    if (i === 10 && j >= 9) return shell;
-    if (i === 9 && j === 8) return piping;
-  }, 24);
-  const neck = form(body, cloth, [[0, 65, 65], [.42, 59, 57, neoprene], [1, 49, 48, skin]]);
-  helmet(head, cloth, hard);
+  const neck = form(body, cloth, [[0, 82, 85], [.32, 63, 61], [.6, 59, 57], [1, 61, 60]]);
+  hood(head, cloth);
   const pairs = [-1, 1].map(side => limbs(body, side, cloth, hard));
+  const orange = 0xff642d, white = 0xffeee0;
   const grip = form(body, hard, [
-    [-112, 0, 0], [-108, 24, 24, rubber], [-94, 24, 24, vest], [-88, 17, 17, shell],
+    [-112, 0, 0], [-108, 24, 24, rubber], [-94, 24, 24, orange], [-88, 17, 17, white],
     [-47, 16, 16, piping], [47, 15, 15, rubber], [88, 16, 16, piping],
-    [94, 17, 17, shell], [108, 24, 24, vest], [112, 0, 0, rubber],
+    [94, 17, 17, white], [108, 24, 24, orange], [112, 0, 0, rubber],
   ]);
   const scale = (cfg.riderHeight ?? 1810) / 1810;
   body.scale.setScalar(scale);

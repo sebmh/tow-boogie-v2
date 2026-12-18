@@ -5,7 +5,15 @@ await mkdir('dist', { recursive: true });
 
 async function page(entry, shell, out, stylesheet = 'src/styles.css') {
   const css = await readFile(stylesheet, 'utf8');
+  const define = {};
+  if (entry === 'src/tank-main.js') {
+    // Keep the local worker in the single-file tank, including file:// use.
+    const worker = await build({ entryPoints: ['src/stability-worker.js'], bundle: true, minify: true,
+      target: 'es2020', write: false, legalComments: 'none' });
+    define.__STABILITY_WORKER__ = JSON.stringify(worker.outputFiles[0].text);
+  }
   const res = await build({
+    define,
     entryPoints: [entry],
     bundle: true,
     format: 'iife',

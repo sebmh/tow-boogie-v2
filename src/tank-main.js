@@ -9,6 +9,7 @@ import { TOW } from './tow.js';
 import { towControls, towFields } from './tow-controls.js';
 import { designFields } from './screening.js';
 import { setupScreening } from './screening-controls.js';
+import { setupLab } from './stability-controls.js';
 import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse } from './handling-controls.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
 import { manualControls, drawManual, setupFullscreen } from './manual-controls.js';
@@ -48,7 +49,7 @@ const hull = [
   ['mBattery', 'Battery module', 4, 25, 0.5, 'kg'],
   designFields.boxFront, designFields.L, designFields.widest,
   ['sternWidth', 'Stern width', 350, 650, 5, 'mm'],
-  ['rockerH', 'Bow rocker', 50, 190, 5, 'mm'],
+  ['rockerH', 'Bow rocker', 50, 200, 5, 'mm'],
   ['thickness', 'Thickness at bow', 100, 250, 5, 'mm'],
   ['floor', 'Channel floor', 30, 120, 5, 'mm'],
 ];
@@ -388,7 +389,7 @@ function report() {
     );
   }
   $('#operating-point').innerHTML = rows.map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join('');
-  const sweep = $('#sweep tbody');
+  const sweep = $('#prop-sweep tbody');
   sweep.replaceChildren();
   for (const inflow of [0, 2, 4, 6, 8, 10, 12]) {
     const point = drivePoint(p, tank.settings, {
@@ -741,10 +742,11 @@ setupReplay(() => {
   if (running) playback('Paused');
   return { p, config: settings.acceleration };
 });
-setupScreening(() => {
+function snapshot() {
   if (running) playback('Paused');
   return structuredClone({ p, drive: settings.acceleration, tow: settings.tow, source: $('#source').value, viewerDiameter });
-}, (design, result) => {
+}
+setupScreening(snapshot, (design, result) => {
   const copy = structuredClone(design);
   p = copy.p;
   viewerDiameter = copy.viewerDiameter;
@@ -759,6 +761,29 @@ setupScreening(() => {
   jumpTo(result.tick / HZ);
   $('#checkpoint').hidden = false;
   $('#checkpoint').textContent = `${design.label} · ${design.wing} · ${design.tow.riderMass} kg · ${result.distance.toFixed(1)} m rider travel · ${result.reason ?? `${result.energy.toFixed(2)} Wh at finish`}`;
+});
+setupLab(snapshot, (design, cfg, result, name) => {
+  p = { ...design.p };
+  viewerDiameter = p.propD;
+  $('#source').value = p.beater ? 'beater' : 'stock';
+  // Wide manoeuvres are applied by runSettings, not stored in the underlying straight tow.
+  const preset = cfg.hardCarve ? wideCarve(1) : {};
+  for (const group of ['acceleration', 'tow', 'handling']) {
+    const defaults = TESTS[group];
+    settings[group] = Object.fromEntries(Object.keys(defaults).map(key =>
+      [key, key === 'duration' || (key in preset && key !== 'throttle') ? defaults[key] : cfg[key]]));
+  }
+  $('#wide').value = cfg.hardCarve ? String(Math.sign(cfg.riderTurn)) : '';
+  $('#wide-power').value = String(cfg.throttle);
+  driveControls();
+  towControls(settings.tow, sliders, reset);
+  craftControls();
+  experiment('handling', true);
+  if (!tank || $('#play').disabled) return;
+  $('[data-camera=stern]').click();
+  jumpTo(result.time < cfg.duration ? cfg.duration : result.peakTick / HZ);
+  $('#checkpoint').hidden = false;
+  $('#checkpoint').textContent = `${design.label} · ${name} · ${cfg.riderMass} kg · ${result.reason ?? result.status} · Reset to replay`;
 });
 $('#results').onclick = () => $('#table').showModal();
 $('#report').onclick = report;
@@ -804,7 +829,12 @@ try {
     $('[data-camera=stern]').click();
     $('#rail-setup').open = true;
   }
-  if (location.hash === '#designs') $('#designs').click();
+  if (location.hash === '#lab') {
+    $('#source').value = 'stock';
+    configure();
+    $('#designs').click();
+    $('#lab-tab').click();
+  } else if (location.hash === '#designs') $('#designs').click();
 } catch (error) {
   fault(error);
 }

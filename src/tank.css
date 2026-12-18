@@ -272,6 +272,32 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
 #screening h2 { margin-bottom: 6px; }
 #screening .caution { color: #ffca8d; }
 #screening .row { flex-wrap: wrap; }
+#study-mode { margin: 12px 0 8px; }
+#study-mode [aria-pressed=true] { color: var(--mint); background: #103333; border-color: #27715f; }
+#lab { margin-top: 16px; }
+#lab-base { margin-right: auto; font-size: 15px; }
+#lab-fields { border: none; margin: 0; padding: 0; min-width: 0; }
+#lab-fields select { display: block; margin-top: 4px; width: 100%; padding: 8px; font-size: 14px; }
+#lab-options { margin: 6px 0 14px; gap: 12px; }
+#lab-bounds { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 6px 20px; }
+#lab-bounds label { display: grid; align-items: center; grid-template-columns: 1fr 70px 70px; gap: 5px; }
+#lab-actions { margin: 14px 0; }
+#lab-run { color: #06231f; background: var(--mint); font-weight: 650; }
+#lab-status, #lab .lab-note { color: var(--muted); font-size: 12px; }
+#lab-progress { accent-color: var(--mint); width: min(220px, 100%); }
+#lab-summary, #lab-selected { color: var(--mint); font-weight: 600; }
+.lab-scroll { max-height: 42dvh; overflow: auto; border-block: 1px solid var(--line); }
+.lab-scroll table { font-size: 12px; border-spacing: 0; white-space: nowrap; }
+.lab-scroll th { position: sticky; top: 0; background: var(--bg); color: #c3d3e1; z-index: 1; }
+.lab-scroll :is(th,td):nth-child(-n+2), #lab-rows td:last-child { text-align: left; font-family: system-ui, sans-serif; }
+.lab-scroll :is(th,td):first-child { position: sticky; left: 0; background: var(--panel); }
+.lab-scroll th:first-child { z-index: 2; }
+.lab-scroll tr[aria-current=true], .lab-scroll tr[aria-current=true] td { background: #103333; }
+.lab-scroll button { color: var(--mint); }
+.lab-scroll td:nth-child(2) { white-space: normal; min-width: 120px; }
+#lab-rows tr:last-child td { border-top: 2px solid #527083; }
+#lab-rows .front { color: var(--mint); }
+#lab-exclusions { margin-top: 12px; }
 #screening button:not(:where(form[method=dialog] button)) { float: none; font-size: 13px; padding: 6px 10px; }
 #screening form[method=dialog] { position: sticky; top: 0; z-index: 2; }
 #capture { margin-top: 18px; }
@@ -363,7 +389,7 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
   #drive-strip div + div:nth-child(even) { padding-left: 12px; }
   #drive-strip strong { font-size: 11px; }
   #drive-data { padding: 14px; }
-  #comparison td, #sweep td, #sweep th { padding: 6px 3px; font-size: 11px; }
+  #comparison td, #prop-sweep td, #prop-sweep th { padding: 6px 3px; font-size: 11px; }
   #operating-point dt, #operating-point dd { font-size: 11px; }
   .footer { font-size: 10px; }
   .readout { flex-wrap: wrap; gap: 4px; }

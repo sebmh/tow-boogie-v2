@@ -351,7 +351,12 @@
 <dialog id="screening" aria-labelledby="screen-title">
   <form method="dialog"><button aria-label="Close design sweep">×</button></form>
   <h2 id="screen-title">Design sweep</h2>
+  <div class="row" id="study-mode">
+    <button id="calm-tab" aria-pressed="true">Calm tow</button>
+    <button id="lab-tab" aria-pressed="false">Stability lab</button>
+  </div>
   <p class="caution">Unvalidated estimates. No CFD or measured rider loads. Small differences may not hold on the water.</p>
+  <div id="calm-panel">
   <div class="row" id="capture">
     <strong id="base-name"></strong>
     <button type="button" id="recapture">Use tank as baseline</button>
@@ -390,6 +395,58 @@
       <thead><tr><th>Design &amp; wing</th><th>Outcome</th><th>Launch<br>s</th><th>Flight<br>s</th><th>Energy<br>Wh</th><th>Δ vs base<br>Wh</th><th>Passed</th><th>Range<br>Wh</th><th>Tank</th></tr></thead>
       <tbody></tbody>
     </table>
+  </div>
+  </div>
+  <div id="lab" hidden>
+    <div class="row"><strong id="lab-base"></strong><button id="lab-capture">Use current tank</button></div>
+    <p>Centred V2 battery, stock shaft reaction, neutral helm. Same prone rider and gear for every case. V1 uses its own hardware and port offset.</p>
+    <form id="lab-form">
+      <fieldset id="lab-fields">
+        <div class="numbers">
+          <label>Hull samples<input type="number" name="count" required min="1" max="10000" value="1024"></label>
+          <label>Full trials · hulls<input type="number" name="finalists" required min="1" max="24" value="2"></label>
+          <label>Start index<input type="number" name="seed" required min="1" max="1000000" value="1"></label>
+          <label>Rider (kg)<input type="number" name="riderMass" required min="40" max="120" value="90"></label>
+          <label>Command<select name="throttle"><option value="70">70%</option><option value="75">75%</option></select></label>
+          <label>Cruise task (m)<input type="number" name="distance" required min="30" max="100" value="60"></label>
+        </div>
+        <div class="row" id="lab-options">
+          <strong>Also compare</strong>
+          <label><input name="yaw" type="checkbox" checked> Both pod angles</label>
+          <label><input name="flap" type="checkbox" checked> Starboard flap</label>
+          <label><input name="combined" type="checkbox"> Flap with angled pod</label>
+        </div>
+        <details><summary>Search bounds · mm unless marked</summary>
+          <p>Set equal ends to fix a dimension. Prop and case X are measured from the stern. The widest point, plate, channel, tracks and bow handle adapt to fit. Unworkable combinations are excluded.</p>
+          <div id="lab-bounds"></div>
+        </details>
+        <details><summary>Shortlist and pass criteria</summary>
+          <p>Check fit, flotation and restoring moment on the weaker side at 20°. Keep the strongest, then the lightest matching or exceeding the baseline moment, then the next strongest. The first stage does not simulate towing.</p>
+          <p>Every finalist faces seven trials: gradual cruise, hard launch, dip and reapply, both wide turns, release and chop. Five matched reruns vary thrust, rider drag, case flotation and ventilation. Cruise energy requires equal rider travel through water and 2 s continuous flight at that distance.</p>
+          <p>Any incomplete run, wet stern rail, missed task, wet bow, exposed disk, outward buoyancy or heel ≥35° excludes a design from the stability front. Mixed means a sensitivity rerun changed a pass. Vent risk can occur before disk exposure.</p>
+        </details>
+      </fieldset>
+      <div class="row" id="lab-actions">
+        <button id="lab-run">Run trials</button><button type="button" id="lab-stop" hidden>Cancel</button>
+        <progress id="lab-progress" aria-label="Stability trial progress" hidden></progress>
+        <span id="lab-status" role="status"></span>
+      </div>
+    </form>
+    <div id="lab-results" hidden>
+      <p id="lab-summary"></p>
+      <div class="lab-scroll" role="region" aria-label="Stability trade-offs" tabindex="0">
+        <table><thead><tr><th>Design</th><th>Checks</th><th>Peak heel<br>°</th><th>Min rail<br>mm</th><th>Min bow<br>mm</th><th>Takeoff<br>s</th><th>Cruise<br>Wh</th><th>Δ Wh</th><th>Mass<br>kg</th><th>Build changes</th></tr></thead>
+          <tbody id="lab-rows"></tbody></table>
+      </div>
+      <p class="lab-note">Select a design to inspect its trials. Front: no other passing V2 improves one stability measure without worsening another. Worst values include stress checks; stopped rows are partial. Takeoff and energy use gradual cruise. Mass excludes unweighed flap hardware.</p>
+      <details id="lab-exclusions"><summary></summary><div></div></details>
+      <h3 id="lab-selected"></h3><p id="lab-geometry"></p>
+      <div class="lab-scroll" role="region" aria-label="Scenario details and tank replay" tabindex="0">
+        <table><thead><tr><th>Scenario</th><th>Result</th><th>Heel °</th><th>Rail mm</th><th>Bow mm</th><th>Stand s</th><th>Flight s</th><th>Wh</th><th>Tank</th></tr></thead>
+          <tbody id="lab-cases"></tbody></table>
+      </div>
+      <p>Δ heel compares a stress check with its matching original trial. Inspect pauses at peak heel or at a stop. Reset in Handling to replay the exact inputs. Reopen Design sweep to return here.</p>
+    </div>
   </div>
 </dialog>
 <dialog id="replay" aria-labelledby="replay-title">
@@ -534,7 +591,7 @@ SOFTWARE.</pre>
   <details>
     <summary>Estimated thrust vs inflow</summary>
     <p>Target duty, starting charge and full immersion. Independent operating points, not measured curves.</p>
-    <table id="sweep"><thead><tr><th>m/s</th><th>RPM</th><th>N</th><th>N·m</th><th>DC W</th></tr></thead><tbody></tbody></table>
+    <table id="prop-sweep"><thead><tr><th>m/s</th><th>RPM</th><th>N</th><th>N·m</th><th>DC W</th></tr></thead><tbody></tbody></table>
   </details>
   <h3 id="run-title">Last two acceleration runs</h3>
   <p id="compare-help"></p>

@@ -68,7 +68,7 @@ export function towControls(cfg, sliders, reset) {
   $('#board-preset').onchange = () => {
     const swell = $('#board-preset').value === 'swell';
     if (swell) Object.assign(cfg, SWELL_RIDER);
-    else for (const key of ['boardLength', 'boardWidth', 'boardThickness', 'boardVolume']) cfg[key] = TOW[key];
+    else for (const key of ['boardLength', 'boardWidth', 'boardThickness', 'boardVolume', 'mastX']) cfg[key] = TOW[key];
     towControls(cfg, sliders, reset);
     reset();
   };
@@ -79,7 +79,7 @@ export function towControls(cfg, sliders, reset) {
   $('#launch option[value=crouched]').disabled = shaped;
   $('#board-note').textContent = shaped ? 'North Swell 2023 · 3′10″ · 28 L reference. Estimated rocker, rails and deck. Fullness adapts to volume.' :
     'Generic elliptical board. Crouched starts need enough volume to float the full load.';
-  $('#launch-note').textContent = shaped ? 'Use ↑ / ↓ to shift weight even while prone. A loaded line and board support start the rise. A failed rise can retry while attached. Pop-up duration excludes the knee hold and settling time.' :
+  $('#launch-note').textContent = shaped ? 'W shifts forward, S aft, even while prone. A loaded line and board support start the rise. A failed rise can retry while attached. Pop-up duration excludes the knee hold and settling time.' :
     'Wait for line pull above 20 N and at least 90% support from the board and foil. Releasing during the rise aborts it.';
   $('#launch').value = cfg.launch;
   $('#launch').onchange = () => { cfg.launch = $('#launch').value; change(); };
@@ -144,7 +144,8 @@ export function towControls(cfg, sliders, reset) {
     }
     const litres = cfg.boardVolume || Math.PI * cfg.boardLength * cfg.boardWidth * cfg.boardThickness / 4e6;
     $('#gear-summary').textContent = (manual ? `Rider ${cfg.riderMass} kg · ${cfg.riderHeight} mm · Gear ${cfg.gearMass} kg\n` : '') +
-      `${cfg.riderMass + cfg.gearMass} kg · ${litres.toFixed(1)} L board · ${cfg.ropeLen / 1000} m line\n${cfg.frontArea} cm² · ${cfg.frontSpan} mm · AR ${wingGeometry(cfg, 'front').ar.toFixed(2)}`;
+      `${cfg.riderMass + cfg.gearMass} kg · ${litres.toFixed(1)} L board · ${cfg.ropeLen / 1000} m line\n${cfg.frontArea} cm² · ${cfg.frontSpan} mm · AR ${wingGeometry(cfg, 'front').ar.toFixed(2)}` +
+      (shaped ? `\nMast ${cfg.mastX} mm · Front lift ${cfg.mastX + cfg.frontOffset} mm from stance centre` : '');
   }
   function change() {
     summary();

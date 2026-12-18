@@ -3,15 +3,29 @@ import assert from 'node:assert/strict';
 import { DEFAULTS } from '../src/geom.js';
 import { BEATER } from '../src/beater.js';
 import { createTank, HZ, releaseTow, stepTank } from '../src/tank.js';
-import { FRONT_WINGS } from '../src/tow.js';
-import { riderBoard, SWELL } from '../src/rider-board.js';
+import { FRONT_WINGS, TOW } from '../src/tow.js';
+import { FOOT_OFFSET, riderBoard, SWELL } from '../src/rider-board.js';
 import { gamepadInput } from '../src/manual-controls.js';
 import { drivePlayback, recordDrive } from '../src/drive-record.js';
 import { driveLoad } from '../src/drive-loads.js';
 
 function launch(tank, until, level = .7) {
-  while (tank.state.tick < until * HZ) stepTank(tank, { throttle: tank.state.time < level * 8 ? 1 : 0 });
+  while (tank.state.tick < until * HZ) stepTank(tank, { throttle: tank.state.time < level * 5 ? 1 : 0 });
 }
+
+test('Swell mast fits under the rear foot and puts front lift near stance centre without moving the pod', () => {
+  const { tow, p } = createTank(DEFAULTS, 'manual');
+  const { cfg } = tow;
+  const half = cfg.foilMastChord / 2;
+  assert.ok(cfg.mastX - half > -cfg.boardLength / 2 && Math.abs(cfg.mastX + FOOT_OFFSET) < half);
+  assert.ok(tow.mountZ > 0 && Math.abs(tow.front.x) < .04);
+  const other = createTank(DEFAULTS, 'manual', { mastX: -310 });
+  assert.equal(other.tow.front.x, 0);
+  assert.ok(other.tow.tail.x < tow.tail.x && other.tow.mountZ > tow.mountZ);
+  assert.equal(other.p.propX, p.propX);
+  assert.equal(createTank(DEFAULTS, 'tow').tow.cfg.mastX, TOW.mastX);
+  assert.throws(() => createTank(DEFAULTS, 'manual', { mastX: -550 }), /mast extends/);
+});
 
 test('Swell displacement shares rest support with the prone rider, not a full-volume prism', () => {
   const { tow, p } = createTank(DEFAULTS, 'manual');
@@ -38,7 +52,7 @@ test('both wings develop dynamic support, kneel, squat, stand and only then reac
     let knees, squat, stable;
     const prone = rider.handHeight;
     for (let i = 0; i < 14 * HZ; i++) {
-      stepTank(t, { throttle: i < 1344 ? 1 : 0 });
+      stepTank(t, { throttle: i < 3.5 * HZ ? 1 : 0 });
       if (rider.progress && !knees) assert.ok(rider.popAt != null && rider.rope.tension > 0);
       if (rider.knees === 1) knees ??= t.state.time;
       if (rider.squat > 0) squat ??= t.state.time;
@@ -58,9 +72,9 @@ test('both wings develop dynamic support, kneel, squat, stand and only then reac
   assert.ok(early.tow.aborted && !early.tow.progress && early.tow.stoodAt == null && !early.tow.rope.tension);
 });
 
-test('Swell balances through a full W ramp and a one-second pull on flat water and Sierra', () => {
-  for (const lake of [false, true]) for (const fast of [false, true]) {
-    const t = createTank(DEFAULTS, 'manual', { lake });
+test('Swell balances with either wing at full throttle and Code on a one-second pull on flat water and Sierra', () => {
+  for (const lake of [false, true]) for (const [wing, fast] of [['code', false], ['axis', false], ['code', true]]) {
+    const t = createTank(DEFAULTS, 'manual', { lake, ...FRONT_WINGS[wing].geometry });
     while (t.state.time < 14) {
       stepTank(t, fast ? { level: Math.min(1, t.state.time + 1 / HZ) } : { throttle: 1 });
     }
@@ -75,7 +89,7 @@ test('opposite pressure from the same launch pose moves the rider and pitches th
   const t = createTank(DEFAULTS, 'manual'), tape = recordDrive(t);
   const poses = new Map();
   while (t.state.time < 11) {
-    tape.advance({ throttle: t.state.time < 5.6 ? 1 : 0 });
+    tape.advance({ throttle: t.state.time < 3.5 ? 1 : 0 });
     const { knees, squat, stand, stoodAt } = t.tow;
     const pose = stoodAt != null ? 'planted' : stand > .4 ? 'standing up' : squat === 1 ? 'low'
       : squat > .4 ? 'spring' : knees === 1 ? 'knees' : knees > .4 ? 'tuck' : 'prone';
@@ -114,7 +128,7 @@ test('losing pull on the knees lets the attached rider settle prone and retry, u
 test('pitch input shifts weight and changes actual mast immersion, surface support and drag', () => {
   const t = createTank(DEFAULTS, 'manual');
   const tape = recordDrive(t);
-  while (t.state.time < 16) tape.advance({ throttle: t.state.time < 5.6 ? 1 : 0 });
+  while (t.state.time < 16) tape.advance({ throttle: t.state.time < 3.5 ? 1 : 0 });
   const run = drivePlayback(tape);
   const results = [-1, 0, 1].map(pitch => {
     run.seek(16 * HZ);
@@ -133,18 +147,51 @@ test('pitch input shifts weight and changes actual mast immersion, surface suppo
   assert.ok(up.support < 1 && up.rideHeight < t.tow.mast);
 });
 
+test('bank response depends on span and planform; twist leads with yaw and works alongside bank and pressure', () => {
+  const bankChange = [];
+  for (const { geometry } of Object.values(FRONT_WINGS)) {
+    const tape = recordDrive(createTank(DEFAULTS, 'manual', geometry));
+    while (tape.tank.state.time < 11) tape.advance({ throttle: Number(tape.tank.state.time < 3.5) });
+    const play = drivePlayback(tape);
+    function sample(input) {
+      play.seek(11 * HZ);
+      const { tank } = play;
+      for (let i = 0; i < .75 * HZ; i++) stepTank(tank, input);
+      assert.equal(tank.forces.helm, 0);
+      assert.ok(tank.tow.loads.flying);
+      return tank.tow.state;
+    }
+    const neutral = sample({});
+    const bank = sample({ bank: 1 });
+    bankChange.push(neutral.roll - bank.roll);
+    for (const sign of [-1, 1]) {
+      const twist = sample({ yaw: sign });
+      assert.ok(sign * (twist.heading - neutral.heading) > .12 && sign * twist.sway < -.3);
+      assert.ok(Math.abs(twist.roll - neutral.roll) < .04);
+      const level = sample({ bank: sign, yaw: sign });
+      const both = sample({ bank: sign, yaw: sign, pitch: .2 * sign });
+      assert.ok(sign * (both.heading - twist.heading) > .04 && sign * both.roll < -.12);
+      assert.ok(sign * (both.pitch - level.pitch) > 0);
+    }
+  }
+  assert.ok(bankChange[1] > .1 && bankChange[0] > 1.25 * bankChange[1]);
+});
+
 test('standard controller maps proportional inputs and rejects non-standard and disconnected devices', () => {
   const pad = { connected: true, mapping: 'standard', axes: [.13, 0, 0, .08],
-    buttons: Array.from({ length: 10 }, () => ({ pressed: false, value: 0 })) };
+    buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
   pad.buttons[7].value = .05;
   assert.ok(!Object.values(gamepadInput(pad)).some(Boolean));
   pad.axes[0] = -.57;
+  pad.axes[2] = .57;
   pad.axes[3] = -.57;
+  pad.buttons[14].pressed = true;
   pad.buttons[7].value = .43;
   pad.buttons[6].value = .3;
   pad.buttons[0].pressed = pad.buttons[9].pressed = true;
   const input = gamepadInput(pad);
-  assert.ok(Math.abs(input.turn + .5) < 1e-12 && Math.abs(input.pitch - .5) < 1e-12);
+  assert.ok(Math.abs(input.bank + .5) < 1e-12 && Math.abs(input.pitch + .5) < 1e-12);
+  assert.ok(input.rudder === -1 && Math.abs(input.yaw - .5) < 1e-12);
   assert.ok(Math.abs(input.level - .4) < 1e-12 && input.cut && input.release && input.pause);
   assert.equal(gamepadInput({ ...pad, mapping: '' }), null);
   assert.equal(gamepadInput({ ...pad, connected: false }), null);
@@ -156,10 +203,12 @@ test('tick replay restores both solvers through changing stick, trim, release, n
   const sample = pair => structuredClone([pair.tank.state, pair.tank.tow.state, pair.tank.tow.rope,
     pair.tank.handling.manual, pair.ghost.state, pair.ghost.tow.state, pair.ghost.forces.helm]);
   for (let i = 1; i <= 15 * HZ; i++) {
-    const turn = i <= 11 * HZ || i === 13 * HZ + 2 ? 0 : .6 + .1 * Math.sin(i / 100);
+    const bank = i <= 11 * HZ || i > 13 * HZ ? 0 : .6 + .1 * Math.sin(i / 100);
+    const yaw = i > 13 * HZ + 12 && i < 13 * HZ + 80 ? -.45 : 0;
+    const rudder = i > 12 * HZ && i !== 13 * HZ + 2 ? 1 : 0;
     const aft = (i > 1300 && i < 2230) || (i > 2900 && i < 2950);
     const pitch = i > 900 && i < 1020 ? -.5 : Number(aft);
-    tape.advance({ level: Math.min(i / (8 * HZ), .7), turn, pitch });
+    tape.advance({ level: Math.min(i / (8 * HZ), .7), bank, yaw, rudder, pitch });
     if (i === 13 * HZ) {
       assert.ok(t.tow.carving && t.forces.helm === 0 && t.tow.rope.tension > 0);
       const line = driveLoad(t, 'line');

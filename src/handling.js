@@ -76,25 +76,31 @@ export function startHandling(tank) {
   tank.handling = { sea: seaState(cfg), rollInertia, yawInertia, peakRoll: 0, peakPitch: 0, peakYaw: 0 };
   if (tank.test === 'manual') {
     const steering = cfg.withRider ? 'rider' : p.beater ? 'none' : 'rudder';
-    tank.handling.manual = { throttle: 0, angle: 0, steering, turn: 0, stick: 0 };
+    tank.handling.manual = { throttle: 0, angle: 0, steering, bank: 0, yaw: 0, rudder: 0, turn: 0 };
   }
   startRails(tank);
 }
 
 // Commands slew in simulated time, not at the keyboard's repeat rate.
-export function advanceManual(tank, input, dt) {
+export const THROTTLE_SECONDS = 5;
+
+export function advanceManual(tank, input = {}, dt) {
   const m = tank.handling.manual;
-  m.throttle = input?.cut ? 0 : clamp(input?.level ?? (m.throttle + (input?.throttle ?? 0) * dt / 8), 0, 1);
-  const turn = input?.turn ?? 0;
-  if (!turn) m.waitForNeutral = false;
-  const next = m.waitForNeutral || m.steering === 'none' ? 0 : turn;
+  m.throttle = input.cut ? 0 : clamp(input.level ?? (m.throttle + (input.throttle ?? 0) * dt / THROTTLE_SECONDS), 0, 1);
+  m.rudder = input.rudder ?? 0;
+  if (!m.rudder) m.waitForNeutral = false;
+  const helm = m.steering === 'rudder' && !m.waitForNeutral ? clamp(m.rudder, -1, 1) : 0;
+  m.angle += clamp(12 * helm - m.angle, -24 * dt, 24 * dt);
+  const bank = tank.tow ? clamp(input.bank ?? 0, -1, 1) : 0;
+  const yaw = tank.tow ? clamp(input.yaw ?? 0, -1, 1) : 0;
+  m.bank += clamp(bank - m.bank, -3 * dt, 3 * dt);
+  m.yaw += clamp(yaw - m.yaw, -4 * dt, 4 * dt);
+  const next = m.steering === 'rider' ? bank || yaw : helm;
   if (next && Math.sign(next) !== Math.sign(m.turn)) {
     tank.handling.turn = turnReference(tank.state, tank.handling.sea);
     if (m.steering === 'rider') tank.tow.sweep = null;
   }
   m.turn = next;
-  m.stick += clamp(next - m.stick, -2 * dt, 2 * dt);
-  m.angle = m.stick * (m.steering === 'rudder' ? 12 : 18);
 }
 
 function turnReference(state, sea) {
@@ -211,8 +217,8 @@ export function handlingLoads(tank, wet, wave, rudder, mast, dt, rotate) {
   const manual = h.manual;
   if (manual?.steering === 'rider' && tank.tow.released) {
     manual.steering = p.beater ? 'none' : 'rudder';
-    manual.waitForNeutral = !!manual.turn && !p.beater;
-    manual.stick = manual.turn = 0;
+    manual.waitForNeutral = !!manual.rudder && !p.beater;
+    manual.turn = 0;
     manual.angle = 0;
     h.turn = null;
   }
@@ -302,27 +308,58 @@ function recordSweep(tow, a, angle, speed) {
   sweep.minSpeed = Math.min(sweep.minSpeed, Math.hypot(a.speed, a.sway));
 }
 
+function manualCarve(tow, manual, speed, beta, angle, rollMoment, yawMoment, mastYaw) {
+  const { state: b, loads, front, rope, mass, rise, cfg } = tow;
+  const progressive = cfg.hardCarve && loads.flying && !tow.released ? clamp(tow.held - .5, 0, 1) : 0;
+  const edge = manual.bank * (.32 + .16 * progressive);
+  const easing = rope.tension && edge * Math.sin(angle) > 0 ? Math.max(0, Math.cos(angle)) : 1;
+  const grip = clamp(b.speed / 2, 0, 1);
+  tow.twist = manual.yaw * (tow.stages ? tow.squat : rise);
+  // A relaxed rider balances back towards the pull. Give way to foot
+  // steering or an established carve, including at a beam reach.
+  const follow = rope.tension && !tow.carving ? 1 - Math.min(1, progressive * 2) : 0;
+  const error = Math.atan2(Math.sin(angle), Math.cos(angle));
+  const lean = Math.atan2(b.speed * clamp(2.5 * error, -.9, .9) * grip, g);
+  const target = clamp(follow * (1 - Math.abs(tow.twist)) * lean - edge * easing * rise, -.48, .48);
+  // Spanwise velocity from rolling changes local incidence by -p*y/U.
+  // Integrate the lift slope over an elliptical or tapered planform.
+  const second = front.span ** 2 * (front.shape === 'ellipse' ? 1 / 16 : (3 - front.root / front.chord) / 24);
+  const damping = .5 * tow.density * Math.abs(b.speed) * front.area * front.slope * second * loads.front.support;
+  const rollI = tow.inertia;
+  loads.rollAcc = 32 * (target - b.roll) - (7 + damping / rollI) * b.rollRate + rollMoment / rollI;
+
+  // A foot couple twists the board against yaw damping and slip alignment.
+  // No desired heading or tow-eye angle is commanded by the bank input.
+  const yawI = mass * .42 ** 2;
+  const courseRate = (b.speed * loads.ay - b.sway * loads.ax) / Math.max(4, speed ** 2);
+  const align = yawI * 9 * (courseRate + 3 * beta * grip) - (1 - follow) * yawMoment;
+  loads.twistMoment = mass * g * .075 * tow.twist * grip * loads.front.support;
+  const bound = mass * g * .25 - Math.abs(loads.twistMoment);
+  loads.yawAcc = (clamp(align, -bound, bound) + loads.twistMoment + yawMoment + mastYaw) / yawI - 9 * b.yawRate;
+}
+
 export function riderTurn(tank, dt) {
   const { tow, state, handling: h } = tank, { cfg, loads, rope, state: b } = tow;
   const elapsed = state.time - cfg.turnStart;
   const timed = elapsed >= 0 && elapsed < cfg.turnDuration;
-  const aim = h.manual ? h.manual.angle : cfg.riderTurn * command(cfg, state.time);
   const { hand, eye } = rope;
   const bearing = Math.atan2(eye.y - hand.y, eye.x - hand.x);
+  const mastArm = h.manual ? cfg.mastX / 1000 - tow.fraction * b.shift : 0;
+  const crossflow = -(35 + 24 * Math.abs(b.speed)) * (b.sway + mastArm * b.yawRate);
   const yawMoment = hand.dx * rope.fy - hand.dy * rope.fx;
   const rollMoment = hand.dy * rope.fz - hand.dz * rope.fy;
   const air = wind(b, h.sea, tow.airArea);
-  const lateral = loads.front.fy + loads.tail.fy - (35 + 24 * Math.abs(b.speed)) * b.sway;
+  const lateral = loads.front.fy + loads.tail.fy + crossflow;
   loads.ay = (rope.fy + lateral + air.fy) / tow.mass;
   const extra = air.fx + 0.6 * tow.airArea * b.speed * Math.abs(b.speed);
   loads.ax += extra / tow.mass;
   loads.angular -= extra * (tow.airHeight - tow.cgHeight) / tow.inertia;
 
-  const input = h.manual ? h.manual.turn : timed ? Math.sign(cfg.riderTurn) : 0;
+  const input = h.manual ? h.manual.bank : timed ? Math.sign(cfg.riderTurn) : 0;
   const speed = Math.hypot(b.speed, b.sway);
   const beta = Math.atan2(b.sway, b.speed);
   const angle = b.heading + beta - bearing;
-  if (cfg.hardCarve && !tow.released && (input || tow.sweep)) recordSweep(tow, state, angle, speed);
+  if (cfg.hardCarve && !tow.released && (input || h.manual?.yaw || tow.sweep)) recordSweep(tow, state, angle, speed);
   if (input && cfg.hardCarve && !tow.released && loads.flying) {
     if (Math.sign(input) !== Math.sign(tow.side)) tow.held = 0;
     tow.side = Math.sign(input);
@@ -330,6 +367,7 @@ export function riderTurn(tank, dt) {
     if (tow.held >= 1 && rope.tension > 0) tow.carving = true;
   } else tow.held = 0;
   if (!tow.released && !input && Math.cos(angle) > 0.97 && Math.abs(b.roll) < 0.1) tow.carving = false;
+  if (h.manual) return manualCarve(tow, h.manual, speed, beta, angle, rollMoment, yawMoment, mastArm * crossflow);
   const yawInertia = tow.mass * 0.42 ** 2;
   if (tow.carving || !rope.tension) {
     // Edge the foil out, easing the bank as the course becomes beam-on
@@ -344,7 +382,7 @@ export function riderTurn(tank, dt) {
     loads.yawAcc = (clamp(steering, -maxMoment, maxMoment) + yawMoment) / yawInertia;
     loads.rollAcc = 32 * (bank - b.roll) - 10 * b.rollRate + rollMoment / tow.inertia;
   } else {
-    const target = bearing + aim * rad;
+    const target = bearing + cfg.riderTurn * command(cfg, state.time) * rad;
     const error = Math.atan2(Math.sin(target - b.heading), Math.cos(target - b.heading));
     const rate = clamp(2.5 * error, -0.9, 0.9) * clamp(b.speed / 2, 0, 1);
     const lean = -Math.atan2(b.speed * rate, g);

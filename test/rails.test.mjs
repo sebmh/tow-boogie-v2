@@ -106,13 +106,13 @@ test('high heel may recover without inversion, while outward buoyancy, ventilati
 
 test('imposed fall preserves craft momentum, unlike a continuing glide; bow edge and crown events are separate', () => {
   const t = createTank(DEFAULTS, 'manual');
-  for (let i = 0; i < 120; i++) stepTank(t, { throttle: 1, turn: 1 });
+  for (let i = 0; i < 120; i++) stepTank(t, { throttle: 1, bank: 1, rudder: 1 });
   const a = { ...t.state };
   riderFall(t);
   assert.deepEqual(t.state, a);
   assert.equal(t.tow, null);
   assert.equal(t.handling.events.fall, a.time);
-  stepTank(t, { turn: 1 });
+  stepTank(t, { bank: 1, rudder: 1 });
   assert.equal(t.forces.helm, 0);
   const b = t.handling.bow;
   t.state.z = -0.3;

@@ -1,6 +1,7 @@
 // North Swell 2023 3'10" catalogue envelope. Shape below is an estimate.
 export const SWELL = { boardLength: 1168.4, boardWidth: 479.425, boardThickness: 73.025, boardVolume: 28 };
-export const SWELL_RIDER = { ...SWELL, riderMass: 70, riderHeight: 1810, leadFoot: 'right', launch: 'prone' };
+export const SWELL_RIDER = { ...SWELL, mastX: -280, riderMass: 70, riderHeight: 1810, leadFoot: 'right', launch: 'prone' };
+export const FOOT_OFFSET = 235;
 
 // Half-section across the board: bevel, rail, shoulder and recessed deck.
 const contour = [[0, 0], [.66, 0], [1, .33], [1, .75], [.86, 1], [.69, .92], [0, .92]];
@@ -12,6 +13,17 @@ function profile(x, length, width) {
   const half = width / 2 * (u > .14 ? Math.sqrt(Math.max(0, 1 - t * t)) : 1 - .44 * t * t);
   const rocker = .064 * Math.max(0, u) ** 3 + .012 * Math.min(0, u) ** 2;
   return { x, half, rocker, taper: Math.abs(t) };
+}
+
+export function mastMount(cfg, thickness) {
+  const x = cfg.mastX / 1000, halfChord = cfg.foilMastChord / 2000;
+  const length = cfg.boardLength / 1000, width = cfg.boardWidth / 1000;
+  for (const end of [x - halfChord, x + halfChord]) {
+    if (Math.abs(end) >= length / 2 || profile(end, length, width).half < halfChord * thickness) {
+      throw new RangeError('Foil mast extends outside the Swell. Move it inboard or reduce its chord.');
+    }
+  }
+  return profile(x, length, width).rocker;
 }
 
 // Integrate matching strips between the same section vertices as the mesh.

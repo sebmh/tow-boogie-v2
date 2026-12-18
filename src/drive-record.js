@@ -58,7 +58,8 @@ export function recordDrive(tank) {
   tape.advance = input => {
     stepTank(tank, input);
     const last = tape.inputs.at(-1);
-    tape.inputs.push(last && last.throttle === input.throttle && last.turn === input.turn &&
+    tape.inputs.push(last && last.throttle === input.throttle && last.bank === input.bank &&
+      last.yaw === input.yaw && last.rudder === input.rudder &&
       last.cut === input.cut && last.level === input.level && last.pitch === input.pitch ? last : { ...input });
     ghostStep(tape, ghost => stepTank(ghost, input));
     if (!(tank.state.tick % HZ)) save();

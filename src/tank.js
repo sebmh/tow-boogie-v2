@@ -195,6 +195,9 @@ export function resetTank(tank, test, overrides = {}) {
 }
 
 export function releaseTow(tank) {
+  // A beam reach eases the bank demand nearly to zero. Don't reapply the
+  // stored full edge when the line disappears; slew into any glide input.
+  if (tank.handling?.manual && !tank.tow.released) tank.handling.manual.bank = 0;
   tank.tow.released = true;
   evaluate(tank, tank.state);
 }

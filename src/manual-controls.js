@@ -1,5 +1,6 @@
 const $ = selector => document.querySelector(selector);
-const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyR', 'ArrowUp', 'ArrowDown'];
+const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'KeyR',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 function axis(value, dead) {
   return Math.sign(value) * Math.min(1, Math.max(0, (Math.abs(value) - dead) / (1 - dead)));
@@ -8,7 +9,9 @@ function axis(value, dead) {
 export function gamepadInput(pad) {
   if (!pad?.connected || pad.mapping !== 'standard' || !Number.isFinite(pad.axes[0]) ||
       !Number.isFinite(pad.buttons[7]?.value) || pad.buttons.length < 10) return null;
-  return { turn: axis(pad.axes[0], .14), pitch: -axis(pad.axes[3] ?? 0, .14), level: axis(pad.buttons[7].value, .05),
+  return { bank: axis(pad.axes[0], .14), yaw: axis(pad.axes[2] ?? 0, .14),
+    pitch: axis(pad.axes[3] ?? 0, .14), level: axis(pad.buttons[7].value, .05),
+    rudder: Number(!!pad.buttons[15]?.pressed) - Number(!!pad.buttons[14]?.pressed),
     cut: pad.buttons[6].value > .2, release: pad.buttons[0].pressed, pause: pad.buttons[9].pressed };
 }
 
@@ -46,35 +49,40 @@ export function setupFullscreen(clear) {
 export function manualControls({ active, running, start, pause, cut, manual }) {
   const held = new Map();
   const buttons = [...document.querySelectorAll('[data-drive]')];
-  const input = { throttle: 0, turn: 0, pitch: 0, cut: false };
-  let pad, previous, ready = false, connected, used = false, blocked = false, centreStick = false;
+  const input = { throttle: 0, bank: 0, yaw: 0, rudder: 0, pitch: 0, cut: false };
+  let pad, ready = false, connected, used = false, blocked = false, centreHelm = false, centreTrigger = false;
   function sync() {
     const down = new Set(held.values());
-    input.throttle = Number(down.has('KeyW')) - Number(down.has('KeyS'));
-    input.turn = Number(down.has('KeyD')) - Number(down.has('KeyA')) || (!centreStick && pad?.turn) || 0;
-    input.pitch = Number(down.has('ArrowUp')) - Number(down.has('ArrowDown')) || pad?.pitch || 0;
-    input.cut = down.has('Space') || !!pad?.cut;
+    const pair = (neg, pos, stick) => down.has(neg) || down.has(pos)
+      ? Number(down.has(pos)) - Number(down.has(neg)) : stick ?? 0;
+    input.throttle = Number(down.has('ArrowUp'));
+    input.bank = pair('KeyA', 'KeyD', pad?.bank);
+    input.yaw = pair('KeyQ', 'KeyE', pad?.yaw);
+    input.pitch = pair('KeyW', 'KeyS', pad?.pitch);
+    input.rudder = pair('ArrowLeft', 'ArrowRight', centreHelm ? 0 : pad?.rudder);
+    input.cut = down.has('Space') || down.has('ArrowDown') || !!pad?.cut;
     if (input.cut || input.throttle) input.level = undefined;
-    else if (pad?.level || previous?.level) input.level = pad?.level ?? 0;
-    for (const button of buttons) button.setAttribute('aria-pressed', down.has(button.dataset.drive));
+    else if (pad?.level && !centreTrigger) input.level = pad.level;
+    else if (input.level) input.level = 0;
+    for (const button of buttons) button.setAttribute('aria-pressed', !button.disabled && down.has(button.dataset.drive));
   }
   function clear() {
     held.clear();
     ready = false;
-    pad = previous = undefined;
+    pad = undefined;
+    centreTrigger = false;
     input.level = undefined;
     sync();
   }
   function press(id, code) {
     if (code === 'KeyR') return $('#release').click();
-    if (!running() && code === 'KeyW') start();
-    if (code === 'Space') {
-      // Require a fresh W press after a cut, even if the old key is still down.
-      for (const [key, value] of held) if (value === 'KeyW') held.delete(key);
-      ready = false;
-      pad = previous = undefined;
+    if (code === 'ArrowUp' && input.cut) return;
+    if (!running() && code === 'ArrowUp') start();
+    if (code === 'Space' || code === 'ArrowDown') {
+      for (const [key, value] of held) if (value === 'ArrowUp') held.delete(key);
+      centreTrigger = true;
       cut();
-    } else if ((!running() && !code.startsWith('Arrow')) || (input.cut && code === 'KeyW')) return;
+    } else if (!running() && !['KeyW', 'KeyS'].includes(code)) return;
     held.set(id, code);
     sync();
   }
@@ -114,9 +122,9 @@ export function manualControls({ active, running, start, pause, cut, manual }) {
   }
   window.addEventListener('blur', suspend);
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
-  function clearTurn() {
-    centreStick = true;
-    for (const [key, code] of held) if (code === 'KeyA' || code === 'KeyD') held.delete(key);
+  function clearHelm() {
+    centreHelm = true;
+    for (const [key, code] of held) if (code === 'ArrowLeft' || code === 'ArrowRight') held.delete(key);
     sync();
   }
 
@@ -166,7 +174,7 @@ export function manualControls({ active, running, start, pause, cut, manual }) {
     }
     if (!ready) {
       ready = !Object.values(next).some(Boolean);
-      if (ready) centreStick = false;
+      if (ready) centreHelm = false;
       status.textContent = ready ? 'Pad ready' : 'Centre pad';
       return;
     }
@@ -176,22 +184,23 @@ export function manualControls({ active, running, start, pause, cut, manual }) {
       clear();
       return;
     }
-    if (next.level && !running() && !next.cut && !input.cut) start();
-    if (!running()) return;
-    if (next.cut && !pad?.cut) {
-      clear();
-      cut();
+    if (next.cut && !pad?.cut) press('pad-cut', 'ArrowDown');
+    if (!next.cut) release('pad-cut');
+    if (!next.level && !input.cut && !next.cut) centreTrigger = false;
+    if (next.level && !centreTrigger && !running() && !input.cut) start();
+    if (!running()) {
+      pad = next;
+      sync();
       return;
     }
     if (next.release && !pad?.release) $('#release').click();
-    if (!next.turn) centreStick = false;
-    if (next.turn || next.level || next.pitch) used = true;
-    previous = pad;
+    if (!next.rudder) centreHelm = false;
+    if (next.bank || next.yaw || next.rudder || next.level || next.pitch) used = true;
     pad = next;
     sync();
   }
   let polling;
-  return { input, clear, clearTurn, updateGamepad() {
+  return { input, clear, clearHelm, updateGamepad() {
     cancelAnimationFrame(polling);
     polling = requestAnimationFrame(poll);
   } };
@@ -202,10 +211,8 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
   const degrees = n => (n * 180 / Math.PI).toFixed(1);
   $('#manual-throttle').textContent = `${(throttle * 100).toFixed(1)}%`;
   $('#manual-bar').value = throttle;
-  $('#manual-mode').textContent = steering === 'rider' ? (p.beater ? 'Rider carve · no rudder' : 'Rider carve · zero helm')
-    : steering === 'rudder' ? 'V2 recovery' : 'Throttle only';
-  $('#manual-helm').textContent = steering === 'rider' && tow.carving ? `Bank ${degrees(-tow.state.roll)}°` : steering === 'none' ? 'No steering' :
-    `${steering === 'rider' ? 'Rider' : 'Rudder'} ${angle.toFixed(1)}°`;
+  $('#manual-mode').textContent = p.beater ? 'V1 boogie' : steering === 'rider' ? 'V2 tow · locked' : 'V2 recovery';
+  $('#manual-helm').textContent = p.beater ? 'No rudder' : `Rudder ${angle.toFixed(1)}°`;
   $('#manual-speed').textContent = `${h.waterSpeed.toFixed(2)} m/s`;
   $('#manual-trim').textContent = `${degrees(a.pitch)}° / ${degrees(a.roll)}°`;
   const warning = $('#manual-warning');
@@ -214,15 +221,17 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
   ride.hidden = !tow;
   if (tow) {
     const { front, tail, wetMast, rideHeight } = tow.loads;
-    const command = tow.pitchInput > 0 ? '↑ Nose up' : tow.pitchInput < 0 ? '↓ Nose down'
+    const command = tow.pitchInput > 0 ? 'S nose up' : tow.pitchInput < 0 ? 'W nose down'
       : tow.stoodAt == null && settings.launch === 'prone' ? 'Launch' : settings.pitchAssist ? 'Assist' : 'Trim';
     const shift = Math.round(tow.state.shift * 1000);
     const position = shift ? `${Math.abs(shift)} mm ${shift < 0 ? 'aft' : 'fwd'}` : 'centred';
-    ride.textContent = `${command} · Position ${position} · Board ${degrees(tow.state.pitch)}° · Ride ${Math.round(rideHeight * 1000)} mm · Wet mast ${Math.round(wetMast * 1000)} mm`;
+    const twist = h.manual.yaw && !tow.twist ? 'feet not set' : `${Math.round(tow.loads.twistMoment)} N·m`;
+    ride.textContent = `${tow.released ? 'Glide' : 'Rider'} · Bank ${degrees(-tow.state.roll)}° · Twist ${twist} · Yaw ${degrees(tow.state.yawRate)}°/s` +
+      `\n${command} · ${position} · Pitch ${degrees(tow.state.pitch)}° · Ride ${Math.round(rideHeight * 1000)} mm · Wet mast ${Math.round(wetMast * 1000)} mm`;
     if (!settings.shiftLimit && tow.pitchInput) alerts.push('Fixed stance · increase travel to shift weight');
     if (tow.stages && !tow.released) {
       if (tow.aborted) alerts.push(tow.progress ? 'Lost support or line pull' : 'Waiting for pull and support to retry');
-      else if (tow.popAt != null && rideHeight < -tow.height && tow.state.pitch < 0 && tow.loads.origin.w < 0) alerts.push('Nose sinking · shift aft ↑');
+      else if (tow.popAt != null && rideHeight < -tow.height && tow.state.pitch < 0 && tow.loads.origin.w < 0) alerts.push('Nose sinking · shift aft with S');
     }
     if (front.support <= 0 || tail.support <= 0) alerts.push('Wing breached');
     else if (front.support < 1 || tail.support < 1) alerts.push('Near surface · reduced foil support');
@@ -238,16 +247,12 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
   if (throttle && forces.drive.ventilation > 0) alerts.push(forces.drive.immersion < 1 ? 'Partial prop disk' : 'Ventilation risk');
   if (throttle && forces.axialFlow < -0.01) alerts.push('Reverse inflow · static prop estimate');
   warning.textContent = alerts.join(' · ');
-  $('#manual-guide').textContent = h.manual.waitForNeutral ? 'Line released. Let go of A / D before steering the rudder.' :
-    steering === 'rudder' ? 'A / D steer the V2 rudder left / right.' :
-    steering === 'rider' ? 'A: rider left, bow right. D: rider right, bow left.' +
-      (settings.hardCarve ? ' Hold on foil to bank out. R releases.' : ' R releases.') :
-      'V1 has no rudder. Throttle only.';
-  for (const button of document.querySelectorAll('[data-drive=KeyA], [data-drive=KeyD]')) {
-    button.disabled = steering === 'none';
-  }
-  for (const button of document.querySelectorAll('[data-drive^=Arrow]')) {
-    button.hidden = !tow;
-    button.disabled = !tow;
+  $('#manual-guide').textContent = h.manual.waitForNeutral ? 'Centre ← / → before steering.' :
+    steering === 'rider' ? 'Rider right pulls the bow left. R releases.' :
+    (steering === 'rudder' ? '← / → steer V2.' : 'V1 has no rudder.') + (tow ? ' Rider controls still work in glide.' : '');
+  $('#rider-keys').hidden = !tow;
+  for (const button of document.querySelectorAll('[data-drive=ArrowLeft], [data-drive=ArrowRight]')) {
+    button.disabled = steering !== 'rudder';
+    button.hidden = p.beater;
   }
 }

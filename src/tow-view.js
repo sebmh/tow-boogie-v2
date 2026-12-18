@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MASTS } from './tow.js';
-import { riderBoard } from './rider-board.js';
+import { FOOT_OFFSET, riderBoard } from './rider-board.js';
 
 export function boardGeometry(cfg, pad = false) {
   if (!cfg.boardVolume) {
@@ -74,12 +74,13 @@ export function towView(viewer, tow) {
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, cfg.mastLength, 24), foil);
   mast.rotation.x = Math.PI / 2;
   mast.scale.set(chord / 2, 1, chord * MASTS[cfg.mastProfile].thickness / 2);
-  mast.position.set(cfg.mastX, 0, -cfg.mastLength / 2);
+  const foilZ = tow.mountZ * 1000 - cfg.mastLength;
+  mast.position.set(cfg.mastX, 0, foilZ + cfg.mastLength / 2);
   board.add(mast);
-  viewer.cylX(board, tail.x * 1000, front.x * 1000, cfg.fuselageD / 2, 0, -cfg.mastLength, dark);
+  viewer.cylX(board, tail.x * 1000, front.x * 1000, cfg.fuselageD / 2, 0, foilZ, dark);
   for (const wing of [front, tail]) {
     const mesh = wingMesh(wing, foil);
-    mesh.position.set(wing.x * 1000, 0, -cfg.mastLength);
+    mesh.position.set(wing.x * 1000, 0, foilZ);
     board.add(mesh);
   }
   // Reuse the same capsules from the prone reach through the knee tuck and stance.
@@ -123,6 +124,7 @@ export function towView(viewer, tow) {
     }
     const mix = (a, b) => a + t * (b - a);
     const lead = cfg.leadFoot === 'left' ? -1 : 1;
+    const twist = tow.twist ?? 0;
     const knees = tow.stages ? tow.knees : t, squat = tow.stages ? tow.squat : t;
     const stand = tow.stages ? tow.stand : cfg.launch === 'prone' ? t : 0;
     const pose = (flat, kneel, low, high) => flat + knees * (kneel - flat) + squat * (low - kneel) + stand * (high - low);
@@ -131,13 +133,13 @@ export function towView(viewer, tow) {
     segment(hip, shoulder, 110, suit);
     const spine = new THREE.Vector3(...shoulder).sub(new THREE.Vector3(...hip));
     chest.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), spine.clone().normalize());
-    chest.rotateZ(-lead * squat * .48);
+    chest.rotateZ(-lead * squat * .48 - twist * .25);
     belt.quaternion.copy(chest.quaternion);
     chest.position.set(...hip).addScaledVector(spine, .7);
     belt.position.set(...hip).addScaledVector(spine, .54);
     head.visible = !firstPerson;
     head.position.set(shoulder[0] + mix(182, 54), shoulder[1], shoulder[2] + mix(74, 185));
-    head.rotation.set(-.5 * lean, .09 + flex * .18, -lean * .65);
+    head.rotation.set(-.5 * lean, .09 + flex * .18, -lean * .65 - twist * .3);
     eyes.copy(head.position).add(new THREE.Vector3(118, 0, 20));
     const reach = tow.reach * 1000 / scale, hands = tow.handHeight * 1000 / scale, across = tow.gripY * 1000 / scale;
     grip.position.set(reach, across, hands);
@@ -147,8 +149,9 @@ export function towView(viewer, tow) {
       const shift = tow.state.shift * 1000 / scale;
       const step = side * lead;
       const knee = [pose(-534, 100, step * 220 + 125, step * 170 + 48 + 70 * flex) - .5 * knees * shift,
-        side * 88 - lean * 84 - lead * squat * (185 - 138 * stand), deck + pose(74, 66, 292, 420 - flex * 55)];
-      const foot = [pose(-940, -295, step * 235, step * 235) - knees * shift,
+        side * 88 - lean * 84 - lead * squat * (185 - 138 * stand) - step * 62 * twist, deck + pose(74, 66, 292, 420 - flex * 55)];
+      const planted = step * FOOT_OFFSET / (cfg.boardVolume ? scale : 1);
+      const foot = [pose(-940, -295, planted, planted) - knees * shift,
         side * (90 - 40 * squat), deck + pose(40 - cfg.overhang, 47, 46, 46) + 290 * squat * (1 - squat)];
       segment([hip[0], hip[1] + side * 68, hip[2]], knee, 75, suit);
       segment(knee, foot, 54, suit);

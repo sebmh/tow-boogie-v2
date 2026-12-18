@@ -14,7 +14,7 @@ import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHan
 import { recordDrive as newDrive, drivePlayback } from './drive-record.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
 import { manualControls, drawManual, setupFullscreen } from './manual-controls.js';
-import { wideCarve } from './handling.js';
+import { THROTTLE_SECONDS, wideCarve } from './handling.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -43,7 +43,7 @@ setup.handling = {
   inputs: setup.acceleration.inputs,
 };
 setup.manual = {
-  text: 'Hold W for 5.6 s to reach 70%. S eases off, Space cuts thrust. Shift weight with ↑ / ↓ from prone to flight. A/D carve, R releases the line. Switching tabs pauses. Simulation only.',
+  text: `Hold ↑ for ${THROTTLE_SECONDS * .7} s to reach 70%. Release to hold. ↓ or Space cuts thrust. W shifts forward, S aft, even prone. A/D bank, Q/E twist with planted feet. R releases. Only untowed V2 uses ←/→. Simulation only.`,
   inputs: [],
 };
 const hull = [
@@ -772,7 +772,7 @@ $('#play').onclick = () => {
 $('#reset').onclick = () => replay ? seekDrive(0) : reset();
 $('#fall').onclick = () => {
   if (replay) return;
-  controls.clearTurn();
+  controls.clearHelm();
   if (recording) recording.act('fall');
   else riderFall(tank);
   $('#tow-tools').hidden = $('#tow-strip').hidden = true;
@@ -783,7 +783,7 @@ $('#fall').onclick = () => {
 };
 $('#release').onclick = () => {
   if (replay || !tank?.tow || tank.tow.released) return;
-  controls.clearTurn();
+  controls.clearHelm();
   if (recording) recording.act('release');
   else releaseTow(tank);
   draw();

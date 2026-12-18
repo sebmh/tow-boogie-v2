@@ -3,7 +3,7 @@
 import { clamp, DEFAULTS, towEye } from './geom.js';
 import { advanceMotion, elevation, initMotion, riderTurn, waveFrame } from './handling.js';
 import { verticalFlow } from './lake.js';
-import { riderBoard, submergedArea } from './rider-board.js';
+import { mastMount, riderBoard, submergedArea } from './rider-board.js';
 
 const g = 9.81, rad = Math.PI / 180;
 export const FRONT_WINGS = {
@@ -153,6 +153,7 @@ export function startTow(tank) {
   const cfg = tank.settings, mass = cfg.riderMass + cfg.gearMass;
   const length = cfg.boardLength / 1000, width = cfg.boardWidth / 1000, height = cfg.boardThickness / 1000;
   const shaped = cfg.boardVolume ? riderBoard(cfg) : null;
+  const mountZ = shaped ? mastMount(cfg, MASTS[cfg.mastProfile].thickness) : 0;
   const area = shaped?.area ?? Math.PI * length * width / 4, prone = cfg.launch === 'prone';
   let draft = mass / (tank.p.water * area);
   if (prone) {
@@ -185,7 +186,7 @@ export function startTow(tank) {
     stages: !!shaped, knees: 0, squat: 0, stand: 0, support: 0, dynamic: 0, unsupported: 0, trimShift: 0,
     pitchInput: 0, pressure: 0,
     popAt: null, stoodAt: null, aborted: false,
-    mast: cfg.mastLength / 1000, front: wingGeometry(cfg, 'front'), tail: wingGeometry(cfg, 'tail'),
+    mast: cfg.mastLength / 1000, mountZ, front: wingGeometry(cfg, 'front'), tail: wingGeometry(cfg, 'tail'),
     released: false, flight: 0, longest: 0, liftOff: null, peak: 0 };
   posture(tank.tow, 0);
   if (shaped) tank.tow.inertia += cfg.gearMass * fraction * state.shift ** 2;
@@ -245,8 +246,9 @@ export function coupleTow(tank, dt) {
     planing += dynamic;
     wet += contact * strip.area;
   }
+  const foilZ = tow.mountZ - mast;
   const wing = geometry => {
-    const at = point(geometry.x, -mast);
+    const at = point(geometry.x, foilZ);
     const z = at.z - surface(at);
     const w = at.w - verticalFlow(sea, at.dx, at.dy, Math.max(0, -z));
     // Resolve flow in the banked foil section, not the vertical plane.
@@ -260,12 +262,12 @@ export function coupleTow(tank, dt) {
     return load;
   };
   const front = wing(tow.front), tail = wing(tow.tail);
-  const mx = cfg.mastX / 1000, bottom = point(mx, -mast);
+  const mx = cfg.mastX / 1000, bottom = point(mx, foilZ);
   const wetMast = clamp((surface(bottom) - bottom.z) / (c * (tow.stages ? Math.cos(b.roll ?? 0) : 1)), 0, mast);
   const q = 0.5 * rho * b.speed * Math.abs(b.speed), diameter = cfg.fuselageD / 1000;
   const mastDrag = q * wetMast * cfg.foilMastChord / 1000 * MASTS[cfg.mastProfile].cd;
-  apply(point(mx, -mast + wetMast / 2), -mastDrag, 0);
-  const fus = point((tow.front.x + tow.tail.x) / 2, -mast);
+  apply(point(mx, foilZ + wetMast / 2), -mastDrag, 0);
+  const fus = point((tow.front.x + tow.tail.x) / 2, foilZ);
   const fusArea = Math.PI * diameter * (0.006 * cfg.fuselage / 1000 + 0.12 * diameter / 4);
   apply(fus, -q * fusArea * clamp(0.5 + (surface(fus) - fus.z) / diameter, 0, 1), 0);
   // A submerged low-volume board has no waterplane of its own. Resolve
@@ -349,7 +351,7 @@ function stagedLaunch(tow, dt, time) {
   }
 }
 
-function launchBalance(tow, dt, limit) {
+function launchBalance(tow, dt, limit, foilTrim) {
   const { state: b, cfg, loads, front, rope, pressure } = tow;
   const weight = tow.mass * g;
   const moving = clamp(b.speed / 2, 0, 1);
@@ -369,7 +371,7 @@ function launchBalance(tow, dt, limit) {
   const authority = Math.max(tow.rise, moving);
   const centre = ((1 - tow.rise) * cfg.proneShift + tow.rise * cfg.stance) / 1000;
   const submerged = smooth(-loads.rideHeight / tow.height);
-  const correction = tow.trimShift + 1.8 * error + .45 * b.rate + approach * submerged * rope.riderMoment / weight;
+  const correction = tow.trimShift + 1.8 * error + .45 * b.rate + approach * submerged * rope.riderMoment / weight + .8 * foilTrim;
   // Leave some travel for a deliberate shift even at maximum assist.
   const shift = authority * clamp(correction, -.85 * limit, .85 * limit);
   return centre + clamp(shift - pressure * (.055 + .035 * tow.rise), -limit, limit);
@@ -413,11 +415,14 @@ export function advanceRider(tow, dt, sea, time, pitch = 0) {
     else if (cfg.pitchAssist === false && tow.stoodAt != null) desired = cfg.trimBias * rad;
   }
   const limit = cfg.shiftLimit / 1000;
-  const balance = cfg.stance / 1000 + clamp(1.8 * (b.pitch - desired) + 0.45 * b.rate, -limit, limit);
+  // Anticipate the lever change at the target foil load (80% of weight
+  // skimming, 100% flying). Only move the rider, never add a trim moment.
+  const foilTrim = tow.stages ? (cfg.mastX - TOW.mastX) / 1000 * smooth((b.speed - 2) / 2) / tow.fraction : 0;
+  const balance = cfg.stance / 1000 + clamp(foilTrim + 1.8 * (b.pitch - desired) + 0.45 * b.rate, -limit, limit);
   const lift = tow.stages ? (tow.stoodAt == null ? 0 : smooth((time - tow.stoodAt) / .65)) : tow.rise;
   let aim = balance;
   if (lift < 1) {
-    const prone = tow.stages ? launchBalance(tow, dt, limit)
+    const prone = tow.stages ? launchBalance(tow, dt, limit, foilTrim)
       : cfg.proneShift / 1000 - tow.pressure * Math.min(.065, limit);
     aim = (1 - lift) * prone + lift * balance;
   }

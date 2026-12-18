@@ -46,13 +46,16 @@ aside h2 { margin-bottom: 14px; }
 #manual-readings strong { display: block; color: #eff8ff; font: 600 16px/1.65 var(--mono); }
 #manual-readings #manual-throttle { color: var(--mint); }
 #manual-panel #manual-bar { display: block; width: 90%; margin: 0; height: 4px; }
-#manual-keys { margin: 10px 0 7px; flex-wrap: wrap; gap: 6px; }
+#manual-keys { display: flex; margin: 10px 0 7px; flex-wrap: wrap; gap: 6px 14px; }
+#manual-keys > div { display: flex; flex: 5 1 385px; gap: 5px; }
+#manual-keys #rider-keys { flex: 6 1 480px; }
 #manual-keys button { touch-action: none; user-select: none; flex: 1; justify-content: center; padding: 8px 5px; }
 #manual-keys kbd { font: 600 13px var(--mono); }
-#manual-keys [data-drive=Space] { color: #ffba77; }
+#manual-keys :is([data-drive=Space], [data-drive=ArrowDown]) { color: #ffba77; }
+#rider-keys button { color: #aee3ff; }
 #manual-keys [aria-pressed=true] { color: var(--bg); background: var(--mint); }
 #manual-warning { color: #ffba77; }
-#ride-data { color: #aee3ff; font: 12px/1.5 var(--mono); }
+#ride-data { color: #aee3ff; font: 12px/1.5 var(--mono); white-space: pre-line; }
 #manual-warning:not(:empty) { margin-top: 6px; }
 #drive-tools { display: none; align-items: center; gap: 8px; font-size: 13px; }
 #drive-tools label { font-size: 11px; color: var(--muted); }
@@ -105,7 +108,9 @@ article.expanded {
 @media (max-height: 550px) {
   .expanded #telemetry, .expanded #transport { padding: 4px 8px; }
   .expanded #manual-keys { margin: 3px 0; }
-  .expanded #manual-keys button { padding: 4px; }
+  .expanded #manual-keys button { padding: 4px 2px; font-size: 11px; gap: 3px; }
+  .expanded #manual-keys > div { flex-basis: 315px; }
+  .expanded #manual-keys #rider-keys { flex-basis: 380px; }
   .expanded #manual-panel p:has(#manual-guide), .expanded #progress, .expanded #rate,
   .expanded #distance, .expanded #course { display: none; }
   body.manual .expanded #drive-tools { flex-basis: auto; margin-left: auto; }

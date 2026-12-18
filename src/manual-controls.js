@@ -118,7 +118,10 @@ export function drawManual({ handling: h, state: a, p, tow, settings, forces }) 
   else if (h.bow.plough) alerts.push('Plough risk');
   if (h.port.freeboard <= 0) alerts.push('Port rail wet');
   if (h.starboard.freeboard <= 0) alerts.push('Starboard rail wet');
-  if (Math.abs(a.roll) > 25 * Math.PI / 180) alerts.push('Large heel');
+  if (h.events.beamEnds != null) alerts.push('Beam ends');
+  else if (Math.abs(a.roll) >= 35 * Math.PI / 180) alerts.push('Large heel · exploratory');
+  if (h.outward) alerts.push('Buoyancy acting outward');
+  if (throttle && forces.drive.ventilation > 0) alerts.push(forces.drive.immersion < 1 ? 'Partial prop disk' : 'Ventilation risk');
   if (throttle && forces.axialFlow < -0.01) alerts.push('Reverse inflow · static prop estimate');
   warning.textContent = alerts.join(' · ');
   $('#manual-guide').textContent = h.manual.waitForNeutral ? 'Line released. Let go of A / D before steering the rudder.' :

@@ -1,6 +1,6 @@
 import { CASES, DEFAULTS, caseName } from './geom.js';
 import { loadParams } from './params.js';
-import { createTank, cutThrottle, HZ, releaseTow, resetTank, stepTank, TESTS } from './tank.js';
+import { createTank, cutThrottle, HZ, releaseTow, riderFall, resetTank, stepTank, TESTS } from './tank.js';
 import { DRIVE, V1_DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
 import { TankView } from './tank-view.js';
 import { BEATER } from './beater.js';
@@ -120,7 +120,7 @@ const stump = [
   ['podLen', 'Pod length', 160, 300, 5, 'mm'],
 ];
 const settings = structuredClone(TESTS);
-const rollPreview = location.hash === '#roll';
+const rollPreview = ['#roll', '#stability'].includes(location.hash);
 let test = ['#manual', '#lake'].includes(location.hash) ? 'manual' : rollPreview || ['#handling', '#carve'].includes(location.hash) ? 'handling'
   : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
@@ -217,7 +217,7 @@ function runSettings() {
     const gear = Object.fromEntries(Object.keys(TOW).map(key => [key, settings.tow[key]]));
     const config = { ...settings.acceleration, ...settings.handling, ...gear };
     if (test === 'handling' && config.withRider && $('#wide').value) {
-      Object.assign(config, wideCarve(Number($('#wide').value)));
+      Object.assign(config, wideCarve(Number($('#wide').value), Number($('#wide-power').value)));
     }
     if (test === 'manual') Object.assign(config, {
       hardCarve: $('#progressive').checked,
@@ -451,6 +451,8 @@ function report() {
 
 function draw() {
   const { state: a, forces: f, settings: config } = tank;
+  $('#fall').hidden = test !== 'manual' || !tank.tow || tank.tow.released;
+  $('#fall').disabled = !a.tick || a.time >= config.duration;
   if (!tank.handling) $('#sweep').hidden = true;
   if (tank.tow?.released && view.focus === 'pair') {
     $('#focus').value = view.focus = test === 'manual' && !tank.tow.carving ? 'craft' : 'rider';
@@ -516,7 +518,7 @@ function fault(error, duringRun = false) {
   $('#fault').textContent = error.message;
   $('#fault').hidden = false;
   $('#play').disabled = true;
-  $('#release').disabled = true;
+  $('#release').disabled = $('#fall').disabled = true;
   $('#focus').disabled = true;
   $('#report').disabled = true;
   if (!duringRun) $('#manual-panel').hidden = $('#sweep').hidden = true;
@@ -540,7 +542,7 @@ function reset() {
   }
   if (!tank) return build();
   try {
-    if (tank.tow?.released) $('#focus').value = 'pair';
+    if (tank.tow?.released || tank.handling?.events.fall != null) $('#focus').value = 'pair';
     resetTank(tank, test, runSettings());
     view.rig($('#focus').value);
   } catch (error) {
@@ -629,7 +631,7 @@ function jumpTo(time) {
 }
 
 $('#turn-point').onclick = () => jumpTo(tank.settings.turnStart + tank.settings.turnDuration / 2);
-$('#wide').onchange = () => {
+$('#wide-power').onchange = $('#wide').onchange = () => {
   $('#focus').value = 'pair';
   reset();
   if ($('#wide').value && !$('#play').disabled) $('[data-camera=top]').click();
@@ -706,6 +708,15 @@ $('#play').onclick = () => {
   frame = requestAnimationFrame(animate);
 };
 $('#reset').onclick = reset;
+$('#fall').onclick = () => {
+  controls.clearTurn();
+  riderFall(tank);
+  $('#tow-tools').hidden = $('#tow-strip').hidden = true;
+  view.rig('craft');
+  sample();
+  draw();
+  $('#scene').focus({ preventScroll: true });
+};
 $('#release').onclick = () => {
   if (!tank?.tow || tank.tow.released) return;
   controls.clearTurn();
@@ -781,12 +792,13 @@ try {
   experiment(test);
   configure();
   if (test === 'manual' && tank) $('[data-camera=follow]').click();
-  if (location.hash === '#carve') {
+  if (location.hash === '#carve' || location.hash === '#stability') {
     $('#source').value = 'stock';
     configure();
     $('#wide').value = '1';
+    $('#wide-power').value = rollPreview ? '75' : '70';
     $('#wide').onchange();
-    if (!$('#play').disabled) $('#before-release').click();
+    if (!$('#play').disabled) jumpTo(rollPreview ? 17 : 19.9);
   }
   if (rollPreview && tank) {
     $('[data-camera=stern]').click();

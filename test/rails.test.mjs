@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, clipBelow, polyArea, section } from '../src/geom.js';
 import { BEATER } from '../src/beater.js';
-import { createTank, resetTank, stepTank, releaseTow } from '../src/tank.js';
-import { boxLimit, heeledImmersion, orientation, surfaceLoads } from '../src/rails.js';
+import { createTank, resetTank, stepTank, releaseTow, riderFall, cutThrottle } from '../src/tank.js';
+import { boxLimit, heeledImmersion, orientation, rightingPoint, surfaceLoads } from '../src/rails.js';
+import { wideCarve } from '../src/handling.js';
 import { launchCases, railCases, railRun } from '../src/rail-runs.js';
 
 const close = (a, b, tol = 1e-7) => assert.ok(Math.abs(a - b) < tol, `${a} != ${b}`);
@@ -72,6 +73,54 @@ test('shaft torque reverses independently of the thrust lever and vanishes witho
     close(plus.moments.thrust, -minus.moments.thrust);
     close(plus.shaft.z, minus.shaft.z);
   }
+});
+
+test('fixed-trim cross curves refloat each angle; optional dry case is counted once and changes righting', () => {
+  for (const p of [BEATER, { ...DEFAULTS, vescY: 0 }]) {
+    const hull = createTank(p, 'handling', centred);
+    const sealed = createTank(p, 'handling', { ...centred, sealedBox: true });
+    const at = (tank, roll) => rightingPoint(tank, roll);
+    const r = at(hull, 1.1), l = at(hull, -1.1);
+    close(r.moment, -l.moment, 1e-5);
+    const wet = heeledImmersion(hull, { ...r, pitch: hull.handling.restPitch }, null);
+    close(wet.volume * p.water, hull.model.mass, 1e-4);
+    assert.ok(wet.waterI < hull.handling.restWaterI && r.moment < 0);
+    const sunk = { pitch: 0, roll: 1, z: -1 };
+    const extra = heeledImmersion(sealed, sunk, null).volume - heeledImmersion(hull, sunk, null).volume;
+    close(extra, p.boxL * p.boxH * p.boxW * 1e-9);
+    assert.ok(at(sealed, 1.1).moment < r.moment);
+    assert.ok(Math.abs(at(hull, 1.5).moment) < Math.abs(r.moment));
+  }
+});
+
+test('high heel may recover without inversion, while outward buoyancy, ventilation and beam ends are separate', () => {
+  const t = until(createTank(DEFAULTS, 'handling', wideCarve(1, 75)), 17);
+  assert.ok(t.state.roll < -35 * Math.PI / 180 && t.forces.moments.hydro > 0);
+  const e = t.handling.events;
+  assert.ok(e.vent < e.large && e.disk == null && e.righted == null);
+  until(t, 24);
+  assert.ok(e.righted > t.tow.releasedAt && e.beamEnds == null);
+  const hard = railRun(BEATER, {}, wideCarve(1)).handling.events;
+  assert.ok(hard.disk < hard.outward && hard.outward < hard.beamEnds);
+});
+
+test('imposed fall preserves craft momentum, unlike a continuing glide; bow edge and crown events are separate', () => {
+  const t = createTank(DEFAULTS, 'manual');
+  for (let i = 0; i < 120; i++) stepTank(t, { throttle: 1, turn: 1 });
+  const a = { ...t.state };
+  riderFall(t);
+  assert.deepEqual(t.state, a);
+  assert.equal(t.tow, null);
+  assert.equal(t.handling.events.fall, a.time);
+  stepTank(t, { turn: 1 });
+  assert.equal(t.forces.helm, 0);
+  const b = t.handling.bow;
+  t.state.z = -0.3;
+  cutThrottle(t);
+  assert.ok(b.buried && b.buriedAt != null && b.onset != null && b.reserve < 1e-9);
+  t.state.z = 0.2;
+  cutThrottle(t);
+  assert.ok(!b.buried && b.emergedAt != null && b.reserve > 0);
 });
 
 test('estimated tip and flap need immersion and flow; incidence reverses lift', () => {
@@ -166,6 +215,7 @@ test('matched launch comparisons distinguish wet keel, deck contact and physical
   const steady = run(cases[0]), dip = run(cases[1]), forward = run(cases.at(-1));
   assert.ok(dip.after.min < steady.after.min && dip.ploughAt > 0 && dip.onset === null);
   assert.ok(forward.onset > forward.ploughAt && forward.after.min < 0);
+  assert.equal(forward.buriedAt, undefined);
   assert.ok(forward.after.time >= forward.onset && forward.after.trim < 0);
   const invalid = launchCases(DEFAULTS, 90).at(-1);
   assert.match(railRun(invalid.hull, {}, invalid.config).error, /channel/);

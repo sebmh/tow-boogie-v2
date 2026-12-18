@@ -35,7 +35,7 @@ function strips(p) {
 }
 
 function immersion(tank, state, sin, cos, sea) {
-  if (tank.handling && (state.roll || tank.handling.cgY || sea)) return heeledImmersion(tank, state, sea);
+  if (tank.handling && (state.roll || tank.handling.cgY || sea || tank.settings.sealedBox)) return heeledImmersion(tank, state, sea);
   const { cgX, cgZ } = tank;
   const h = cgZ + (cgX * sin - state.z) / cos, m = -sin / cos;
   let volume = 0, moment = 0, wetted = 0, footprint = 0, aft = Infinity, fore = 0;
@@ -87,7 +87,8 @@ function evaluate(tank, state, dt = 0) {
   // Only the velocity-dependent Savitsky term. The actual immersed volume already
   // supplies static support. Fade in over length Froude 0.3..1; see README.
   const u = clamp((fr - 0.3) / 0.7, 0, 1);
-  const lift = u * u * (3 - 2 * u) * q * 0.012 * (incidence * DEG) ** 1.1 * beam ** 1.5 * Math.sqrt(length);
+  const lift = u * u * (3 - 2 * u) * q * 0.012 * (incidence * DEG) ** 1.1 * beam ** 1.5 * Math.sqrt(length)
+    * Math.max(0, Math.cos(state.roll ?? 0)) ** 1.5;
   const pressureDrag = lift * Math.tan(Math.max(0, angle));
   const re = Math.max(1e5, Math.abs(speed) * length / 1e-6);
   const direction = speed < 0 ? -1 : 1;
@@ -107,9 +108,10 @@ function evaluate(tank, state, dt = 0) {
     + (heave + state.rate * propArm + (state.rollRate ?? 0) * propY) * uz
     + (shaft ? (state.sway + state.yawRate * propArm - state.rollRate * propHeight) * shaft.y : 0);
   const lead = model.mast.fairing.le / 1000;
+  const leadPoint = rotate?.(lead - cgX, -tank.handling.cgY, rocker(lead) - cgZ);
   const drive = powered ? drivePoint(p, settings, {
     throttle, inflow: Math.max(0, axialFlow), depth: elevation(sea, propArm, propY) - state.z - propHeight, axis, usedAh: state.usedAh,
-    mastGap: state.z + rz(lead, rocker(lead)) - elevation(sea, rx(lead, rocker(lead))),
+    mastGap: state.z + (leadPoint?.z ?? rz(lead, rocker(lead))) - elevation(sea, leadPoint?.x ?? rx(lead, rocker(lead)), leadPoint?.y),
   }) : null;
   const thrust = drive ? drive.thrust : 0;
   const thrustX = thrust * ux, thrustZ = thrust * uz;
@@ -120,20 +122,26 @@ function evaluate(tank, state, dt = 0) {
   const app = tank.bareHull ? { pod: 0, strut: 0, rudder: 0 } : appendageParts(p, Math.abs(speed), model.mast);
   const density = direction * p.water / 1000;
   const podHeight = propHeight + (20 + p.podLen / 2) / 1000 * Math.sin(axis);
-  const podDrag = density * app.pod * submergedFraction(elevation(sea, propArm) - state.z - podHeight, p.podD / 2000);
-  const mastTop = rz(model.mast.fairing.mid / 1000, model.mast.bot / 1000);
-  const mastSpan = model.mast.span * c / 1000;
-  const mastLevel = elevation(sea, model.mast.fairing.mid / 1000 - cgX);
-  const mastWet = mastSpan > 0 ? clamp((mastLevel - state.z - mastTop + mastSpan) / mastSpan, 0, 1) : 0;
-  const mastDrag = density * app.strut * mastWet;
-  const rudderTop = p.beater ? 0 : rz(p.rudderX / 1000, -0.003);
-  const rudderSpan = p.beater ? 0 : p.rudderDepth * c * Math.cos(state.roll ?? 0) / 1000;
-  const rudderWet = rudderSpan ? clamp((elevation(sea, p.rudderX / 1000 - cgX) - state.z - rudderTop + rudderSpan) / rudderSpan, 0, 1) : 0;
-  const rudderDrag = density * app.rudder * rudderWet;
+  const podDrag = density * app.pod * submergedFraction(elevation(sea, propArm, propY) - state.z - podHeight, p.podD / 2000);
+  // Clip each tilted span between its two local water depths. Keep the
+  // centroid of the wet portion, not a fixed upright half-depth lever.
+  function blade(x, top, span) {
+    const at = depth => rotate ? rotate(x - cgX, -tank.handling.cgY, top - depth - cgZ)
+      : { x: rx(x, top - depth), y: 0, z: rz(x, top - depth) };
+    const depth = pos => elevation(sea, pos.x, pos.y) - state.z - pos.z;
+    const d0 = depth(at(0)), d1 = depth(at(span));
+    const wet = d0 >= 0 && d1 >= 0 ? 1 : d0 <= 0 && d1 <= 0 ? 0 : Math.max(d0, d1) / Math.abs(d1 - d0);
+    const start = d0 < d1 ? 1 - wet : 0;
+    return { ...at((start + wet / 2) * span), wet, start };
+  }
+  const mast = blade(model.mast.fairing.mid / 1000, model.mast.bot / 1000, model.mast.span / 1000);
+  const rudder = p.beater ? { wet: 0, z: 0, y: 0 } :
+    blade((model.rudder.le - 0.25 * p.rudderChord) / 1000, -0.003, p.rudderDepth / 1000);
+  const mastDrag = density * app.strut * mast.wet;
+  const rudderDrag = density * app.rudder * rudder.wet;
   const drag = friction + wave + pressureDrag + podDrag + mastDrag + rudderDrag;
   const dragMoment = pressureDrag * rz(cp, rocker(cp)) + (wave + friction) * rz(cgX, 0) +
-    podDrag * podHeight + mastDrag * (mastTop - mastSpan * (1 - mastWet / 2)) +
-    rudderDrag * (rudderTop - rudderSpan * (1 - rudderWet / 2));
+    podDrag * podHeight + mastDrag * mast.z + rudderDrag * rudder.z;
   const contact = clamp(footprint / (p.L * p.widest * 1e-6 * 0.4), 0, 1);
   const transit = Math.abs(speed) / (p.L / 1000);
   const damping = -contact * model.mass * (15 + 3 * transit) * heave;
@@ -148,7 +156,7 @@ function evaluate(tank, state, dt = 0) {
       : (thrustX - drag) / model.mass,
   };
   if (tank.tow) coupleTow(tank, dt);
-  if (tank.handling) handlingLoads(tank, wet, sea, rudderWet, mastWet, dt, rotate);
+  if (tank.handling) handlingLoads(tank, wet, sea, rudder, mast, dt, rotate);
 }
 
 export function createTank(p, test, overrides = {}) {
@@ -186,6 +194,15 @@ export function resetTank(tank, test, overrides = {}) {
 
 export function releaseTow(tank) {
   tank.tow.released = true;
+  evaluate(tank, tank.state);
+}
+
+// An imposed incident, not an inference from board touchdown or loss of lift.
+export function riderFall(tank) {
+  if (!tank.handling?.manual || !tank.tow || tank.tow.released) throw new Error('A fall requires an attached manual tow.');
+  releaseTow(tank);
+  tank.handling.events.fall = tank.state.time;
+  tank.tow = null;
   evaluate(tank, tank.state);
 }
 
@@ -235,4 +252,7 @@ export function stepTank(tank, input) {
   if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea, a.time);
   if (tank.handling?.manual) advanceManual(tank, input, 1 / HZ);
   evaluate(tank, state, 1 / HZ);
+  if (tank.handling?.events.beamEnds != null) {
+    throw new RangeError('Beam ends: 90° heel crossed. Capsize risk; inversion and recovery unresolved.');
+  }
 }

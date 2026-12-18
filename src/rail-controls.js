@@ -1,4 +1,4 @@
-import { boxLimit } from './rails.js';
+import { boxLimit, rightingPoint } from './rails.js';
 import { launchCases, railCases, railRun } from './rail-runs.js';
 
 const $ = selector => document.querySelector(selector);
@@ -20,6 +20,7 @@ const finFields = [
   ['finChord', 'Fin chord', 50, 140, 5, 'mm'],
   ['lipSpan', 'Bent tip span inward', 0, 120, 5, 'mm'],
   ['lipDeg', 'Tip incidence', -6, 10, 0.5, '°'],
+  ['endplate', 'Junction effect', 0, 100, 5, '%'],
 ];
 const flapFields = [
   ['flapY', 'Centre to starboard', 50, 260, 5, 'mm'],
@@ -28,7 +29,7 @@ const flapFields = [
   ['flapDeg', 'Flap incidence', -6, 10, 0.5, '°'],
 ];
 const direction = ['podYaw', 'Thrust toward starboard', -5, 5, 0.5, '°'];
-export const railFields = [direction, ['dip', 'Throttle dip'], ...dipFields, ['shaftSign', 'Shaft reaction'], ['fins', 'V1 fins'], ['flap', 'V2 flap'],
+export const railFields = [direction, ['sealedBox', 'Intact battery case'], ['dip', 'Throttle dip'], ...dipFields, ['shaftSign', 'Shaft reaction'], ['fins', 'V1 fins'], ['flap', 'V2 flap'],
   ...finFields, ...flapFields, ['v1BoxY', 'Box offset'], ['v2BoxY', 'Case offset']];
 
 export function offsetControl(p, config, sliders, reset) {
@@ -42,6 +43,8 @@ export function offsetControl(p, config, sliders, reset) {
 
 export function railControls(p, config, sliders, reset) {
   const surface = p.beater ? 'fins' : 'flap';
+  $('#sealed-box').checked = config.sealedBox;
+  $('#sealed-box').onchange = () => { config.sealedBox = $('#sealed-box').checked; reset(); };
   $('#dip').checked = config.dip;
   $('#dip').onchange = () => { config.dip = $('#dip').checked; reset(); };
   sliders($('#dip-controls'), dipFields, config, reset);
@@ -68,8 +71,16 @@ export function drawRails({ state: a, forces: f, handling: h, tow, settings }) {
     element.textContent = `${mm(rail.freeboard)} / ${mm(rail.min)} mm / ${rail.onset == null ? '—' : `${onset(rail)} s`}`;
     element.classList.toggle('wet', rail.freeboard <= 0);
   }
-  $('#rail-state').textContent = h.peakRoll >= 25 * Math.PI / 180 ? 'Large heel · approaching 35° model limit'
+  const e = h.events;
+  $('#rail-state').textContent = e.beamEnds != null ? 'Beam ends · inversion unresolved'
+    : h.outward ? 'Buoyancy acting outward' : Math.abs(a.roll) >= 35 * Math.PI / 180 ? 'Large heel · exploratory'
     : Math.min(h.port.freeboard, h.starboard.freeboard) <= 0 ? 'Wet rail ≠ capsize' : '';
+  $('#reserve').textContent = `${(h.reserve * 1000).toFixed(1)} / ${(h.minReserve * 1000).toFixed(1)} L`;
+  $('#righting').textContent = `${mm(f.buoyancyY)} mm / ${f.moments.hydro.toFixed(1)} N·m`;
+  $('#tip-load').textContent = `${(100 * f.trim.tipWet).toFixed()}% / ${f.trim.tipRoll.toFixed(2)} N·m`;
+  $('#prop-depth').textContent = `${mm(f.drive.tipDepth)} / ${mm(h.minTip)} mm`;
+  const labels = { large: '35°', outward: 'Outward moment', righted: 'Near level', vent: 'Vent risk', disk: 'Partial disk', beamEnds: 'Beam ends', fall: 'Fall imposed' };
+  $('#rail-events').textContent = Object.entries(e).map(([key, time]) => `${labels[key]} ${time.toFixed(2)} s`).join(' · ');
   const b = h.bow, r = tow?.rope;
   $('#bow-deck').textContent = `${mm(b.freeboard)} / ${mm(b.min)} mm / ${b.onset == null ? '—' : `${onset(b)} s`}`;
   $('#bow-deck').classList.toggle('wet', b.onset != null);
@@ -77,7 +88,9 @@ export function drawRails({ state: a, forces: f, handling: h, tow, settings }) {
   $('#stern-lift').textContent = r ? `${deg(r.angle)}° · ${(-r.fz).toFixed(1)} N / ${r.craftMoment.toFixed(1)} N·m` : '—';
   $('#command').textContent = `${Math.round(f.throttle * 100)}% · ${Math.round(f.drive.thrust)} N / ${f.driveMoment.toFixed(1)} N·m`;
   const profile = h.manual ? 'Manual' : settings.dip ? h.dipPhase ?? 'Dip not triggered' : 'Steady ramp';
-  const warning = b.onset != null ? `Bow deck wet at ${onset(b)} s · Beyond model: dive and recovery unresolved`
+  const warning = b.buriedAt != null ? `Both edges at 90% submerged at ${b.buriedAt.toFixed(2)} s · Dive unresolved` +
+    (b.emergedAt != null ? ` · Deck cleared at ${b.emergedAt.toFixed(2)} s` : '')
+    : b.onset != null ? `Bow edge wet at ${onset(b)} s · Overtopping unresolved`
     : b.ploughAt != null ? `Plough risk ${b.plough ? 'now' : `at ${b.ploughAt.toFixed(2)} s`} · Deck clear` : 'Deck clear';
   $('#bow-status').textContent = `${profile} · Forward 20% · Low edge X ${Math.round(b.x)} mm · ${warning}`;
   $('#bow-status').classList.toggle('warn', b.onset != null || b.plough);
@@ -87,7 +100,8 @@ const momentLabels = { hydro: 'Buoyancy', shaft: 'Shaft reaction', thrust: 'Thru
   planing: 'Planing support', tow: 'Tow line', lateral: 'Hull, mast, helm & wind',
   surfaces: 'Fins or flap', damping: 'Damping', net: 'Net roll' };
 
-export function showMoments({ forces: f, handling: h, state: a }) {
+export function showMoments(tank) {
+  const { forces: f, handling: h, state: a } = tank;
   $('#moment-time').textContent = `${a.time.toFixed(2)} s · CG Y ${mm(h.cgY)} mm · Heel ${deg(a.roll)}°`;
   const body = $('#moment-report tbody');
   body.replaceChildren();
@@ -97,6 +111,17 @@ export function showMoments({ forces: f, handling: h, state: a }) {
     row.insertCell().textContent = value.toFixed(3);
   }
   $('#yaw-account').textContent = `Thrust Y ${f.thrustY.toFixed(1)} N (+ starboard) at X ${mm(f.propArm)}, Y ${mm(f.propY)}, Z ${mm(f.propHeight)} mm from CG. Jet opposite. Yaw (+ right): thrust ${f.thrustYaw.toFixed(2)}, shaft ${f.shaftYaw.toFixed(2)}, net ${f.yaw.toFixed(2)} N·m. Surface lift ${f.trim.fz.toFixed(1)} N.`;
+  const curves = [-1, 1].map(sign => Array.from({ length: 19 }, (_, i) =>
+    -sign * rightingPoint(tank, sign * i * Math.PI / 36).moment));
+  const scale = 80 / Math.max(1, ...curves.flat().map(Math.abs));
+  const summaries = curves.map((values, side) => {
+    const peak = Math.max(...values), at = values.indexOf(peak);
+    const lost = values.findIndex((v, i) => i > at && v <= 0);
+    $(`#arm-${side}`).setAttribute('d', 'M' + values.map((v, i) => `${36 + i * 21},${100 - v * scale}`).join('L'));
+    return `${side ? 'Port' : 'Starboard'} down: ${peak.toFixed(1)} N·m at ${at * 5}° · ${lost > 0 ? `reversal by ${lost * 5}°` : 'no reversal to 90°'}`;
+  });
+  $('#arm-summary').textContent = summaries.join('\n');
+  $('#arm-max').textContent = (80 / scale).toFixed(1);
   $('#moment-report').showModal();
 }
 

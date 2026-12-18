@@ -90,7 +90,7 @@ article.expanded {
 body.manual #release-help, body.manual .slider:has(#releaseAt), body.manual #checkpoints, body.manual #compare-rails,
 body.manual #steer, body.manual #timed, body.manual #calm, body.manual #rider-cases, body.manual #carve,
 body.manual #no-rudder, body.manual div:has(> #turn-delta) { display: none; }
-body:not(.wide) #wide-control :is(p,button), body.wide :is(#settings,#dip-setup,#compare-rails,#compare-launch,#rider-cases,#carve,#timed,#release-help,#calm,.slider:has(#releaseAt)) { display: none; }
+body:not(.wide) #wide-control :is(div,p,button), body.wide :is(#settings,#dip-setup,#compare-rails,#compare-launch,#rider-cases,#carve,#timed,#release-help,#calm,.slider:has(#releaseAt)) { display: none; }
 #before-release { margin-top: 8px; color: var(--mint); }
 aside p, .footer { font-size: 12px; color: var(--muted); }
 aside p { margin-top: 12px; }
@@ -143,6 +143,10 @@ details[open] { padding-bottom: 16px; }
 #rail-report td:last-child { color: var(--muted); }
 #rail-report td.stopped { color: #ffba77; white-space: normal; max-width: 190px; }
 #moment-report tr:last-child { color: var(--mint); font-weight: bold; }
+#rail-events:not(:empty) { color: #ffba77; margin-bottom: 10px; font-size: 12px; }
+#arm-plot { width: 100%; height: auto; font: 12px var(--mono); }
+#arm-summary { color: var(--mint); white-space: pre-line; }
+#arm-summary::first-line { color: #ffba77; }
 #steer, #carve { margin-bottom: 16px; }
 #checkpoints { margin-bottom: 14px; }
 #checkpoints button { flex: 1; justify-content: center; padding: 7px 4px; font-size: 12px; }

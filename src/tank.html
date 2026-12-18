@@ -66,6 +66,8 @@
         <p>Positive directs force on the craft to starboard and the jet to port. Change depth, position and vertical tilt under Propeller &amp; installation.</p>
         <div id="offset-control"></div>
         <p id="offset-note"></p>
+        <label><input type="checkbox" id="sealed-box"> Include intact battery case</label>
+        <p>Upper estimate of case buoyancy only. Off: hull displacement alone. Neither case models trapped water.</p>
         <label><input id="surface-on" type="checkbox"> <span id="surface-name"></span></label>
         <div id="surface-controls"></div>
         <p>Surface dimensions, incidence and lift are estimates. Positive incidence raises the trailing surface's load upward in level forward flow.</p>
@@ -88,7 +90,9 @@
           <option value="-1">Wide left &amp; glide</option>
           <option value="1">Wide right &amp; glide</option>
         </select>
-        <p>70% in 5.6 s, centred eye, no added heel. Hold from 11 s, release at 20 s, glide to 24 s. Current gear and weather.</p>
+        <div><label for="wide-power">Power · 12.5% per second</label>
+          <select id="wide-power"><option value="70">70% · 5.6 s</option><option value="75">75% · 6 s</option></select></div>
+        <p>Centred eye, no added heel. Hold from 11 s, release at 20 s, glide to 24 s. Current gear and weather.</p>
         <button id="before-release">Just before release</button>
       </div>
       <div id="rider-cases">
@@ -217,6 +221,7 @@
       <div id="tow-tools" class="row" hidden>
         <select id="focus" aria-label="Tracking target"><option value="pair">Both craft</option><option value="rider">Rider</option><option value="craft">Tow craft</option></select>
         <button id="release">Release line</button>
+        <button id="fall" hidden title="Impose a fall, drop the line and stop tracking the rider">Fall</button>
       </div>
       <div class="readout"><span id="live"></span><span id="distance"></span></div>
       <div id="direction" hidden></div>
@@ -267,8 +272,13 @@
           <div>Keel depth at 90% · reserve<strong id="bow-volume"></strong></div>
           <div>Line angle · stern lift / pitch<strong id="stern-lift"></strong></div>
           <div>Command · thrust / pitch<strong id="command"></strong></div>
+          <div>Buoyancy arm / moment<strong id="righting"></strong></div>
+          <div>Dry reserve · now / min<strong id="reserve"></strong></div>
+          <div>Tip or flap · wet / roll<strong id="tip-load"></strong></div>
+          <div>Prop tip depth · now / min<strong id="prop-depth"></strong></div>
         </div>
         <p id="bow-status"></p>
+        <p id="rail-events"></p>
       </div>
       <div class="row"><h2>Telemetry</h2><span id="phase"></span><button class="link" id="results" hidden>Resistance table →</button><button class="link" id="report" hidden>Drive data &amp; comparison →</button></div>
       <div id="metrics"></div>
@@ -328,6 +338,15 @@
   <p>Positive lifts starboard. Negative lowers it. Estimates in N·m.</p>
   <table><tbody></tbody></table>
   <p id="yaw-account"></p>
+  <h3>Restoring moment vs heel · N·m</h3>
+  <svg id="arm-plot" viewBox="0 0 434 135" role="img" aria-label="Calm restoring moment in five-degree steps. Amber starboard down, mint port down.">
+    <path d="M36 20H414M36 60H414M36 100H414M162 20V100M288 20V100M414 20V100" stroke="#385268" stroke-width="1"/>
+    <path id="arm-1" stroke="#57edc5"/><path id="arm-0" stroke="#ffba77"/>
+    <g fill="#c3d3e1" stroke="none"><text id="arm-max" x="0" y="24"></text><text x="16" y="104">0</text>
+      <text x="30" y="130">0°</text><text x="152" y="130">30°</text><text x="278" y="130">60°</text><text x="405" y="130">90°</text></g>
+  </svg>
+  <p id="arm-summary"></p>
+  <p>Calm, constant displacement at resting trim, 5° steps. Positive opposes heel. These static curves exclude drive, line and dynamic support. Neither a peak nor a reversal predicts capsize.</p>
 </dialog>
 <dialog id="screening" aria-labelledby="screen-title">
   <form method="dialog"><button aria-label="Close design sweep">×</button></form>
@@ -487,7 +506,8 @@ SOFTWARE.</pre>
   <p>The first four tests run straight on calm water. Handling adds steering, lateral motion and sea conditions, with or without a rider. Check component clearances in the hull viewer.</p>
   <h3>Handling &amp; waves</h3>
   <p>The inset shows ground tracks at equal scale: mint for the craft, amber for the rider. Ground speed and track include current. Water speed and radius exclude it. The comparison uses the distance and net course change during the steady command, excluding its ramps.</p>
-  <p>Handling solves static list and clips heeled hull sections to the water. Positive roll lifts starboard. The assumed shaft reaction lowers it. Surface lift, cross-flow, damping and rider control are provisional. One wave drives the water and motion. Wake is cosmetic. Heel of 35° or yaw rate of 5 rad/s stops the model, not a prediction of capsize.</p>
+  <p>Handling uses heeled hull sections, tilted wet blades and a single planing load. Positive heel lifts starboard. Above 35° the craft response is exploratory; beam ends (90°) stops motion before inversion. A reversed buoyancy moment is not a capsize. Limits: roll rate 12 rad/s, yaw 5 rad/s, rider bank 35°. Fin junction effect spans free tip to ideal mirror. Surface lift, ventilation and damping are estimates.</p>
+  <p>Fall imposes a line drop and removes the rider from the model. Release instead keeps the glide. Neither a touchdown nor an aborted pop-up implies a fall. Recovery is manual, never automatic.</p>
   <p>Top, Follow and the map keep initial forward up and starboard right. Mint shows the bow axis, amber the rider offset, grey the heading at turn entry. Bow and ground course changes include coasting after key-up. A right pull can turn the bow left while the craft still travels right.</p>
   <p>Bow clearance is the lowest outer deck edge over the forward fifth. Reserve is remaining unsubmerged hull volume there. Plough risk flags nose-down travel above 1 m/s with the 90% keel wet. Deck contact is separate. The model omits water over the deck, breaking waves and submerged recovery. Positive line angle means hands above eye, not necessarily tension.</p>
   <h3>Tow &amp; foil</h3>

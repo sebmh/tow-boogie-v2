@@ -12,7 +12,7 @@ const fields = {
   timing: [
     ['turnStart', 'Turn start', 0, 12, 0.5, 's'],
     ['turnDuration', 'Turn duration', 2, 8, 0.5, 's'],
-    ['heel', 'Heel added to list', -12, 12, 1, '°'],
+    ['heel', 'Heel added to list', -75, 75, 1, '°'],
   ],
   rudder: [
     ['rudderDepth', 'Blade depth', 60, 260, 5, 'mm'],
@@ -101,7 +101,8 @@ export function drawHandling(tank) {
   $('#finish').disabled = a.time >= cfg.duration;
   const water = cfg.lake ? `Sierra lake · ${cfg.lakeStrength}%` : cfg.waveHeight ? `${cfg.waveHeight} mm waves` : 'Flat water';
   $('.context').textContent = `${water} · ${tow?.released ? 'Released' : tow ? 'Rider carve' : 'Empty craft'}`;
-  if (!tow) $('#live').textContent = `Peak roll ${deg(h.peakRoll)}° · ${a.energyWh.toFixed(2)} Wh`;
+  if (!tow) $('#live').textContent = h.events.fall != null ? `Fall imposed at ${h.events.fall.toFixed(2)} s · Rider no longer modelled` :
+    `Peak roll ${deg(h.peakRoll)}° · ${a.energyWh.toFixed(2)} Wh`;
   $('#distance').textContent = `X ${a.x.toFixed(1)} · Y ${a.y.toFixed(1)} m`;
   $('#ground-speed').textContent = `${h.groundSpeed.toFixed(2)} m/s`;
   $('#heading').textContent = `${deg(a.heading)}° · ${a.sway.toFixed(2)} m/s`;

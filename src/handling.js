@@ -2,7 +2,7 @@
 // and logged tracks use the ground frame, with +Y to the right of initial X.
 import { clamp } from './geom.js';
 import { RAILS, recordRails, startRails, surfaceLoads } from './rails.js';
-import { lakeSpectrum, lakeFrame } from './lake.js';
+import { lakeSpectrum, lakeFrame, verticalFlow } from './lake.js';
 export { elevation } from './rails.js';
 
 const g = 9.81, rad = Math.PI / 180;
@@ -14,9 +14,9 @@ export const HANDLING = {
   waveHeight: 0, waveDir: 135, wavePeriod: 2.5, heel: 0,
 };
 
-export function wideCarve(side) {
+export function wideCarve(side, throttle = 70) {
   return { hardCarve: true, riderTurn: 18 * side, helm: 0, eyeOffset: 0, heel: 0, dip: false,
-    throttle: 70, ramp: 5.6, turnStart: 11, turnDuration: 9, releaseAt: 20, duration: 24 };
+    throttle, ramp: throttle / 12.5, turnStart: 11, turnDuration: 9, releaseAt: 20, duration: 24 };
 }
 
 export function throttleAt(tank, time) {
@@ -120,9 +120,9 @@ export function advanceMotion(body, next, loads, sea, dt) {
   const w = ground(next, sea);
   next.x = body.x + (v.x + w.x) * dt / 2;
   next.y = body.y + (v.y + w.y) * dt / 2;
-  if (!(Math.abs(next.roll) < 35 * rad && Math.abs(next.yawRate) < 5 && Number.isFinite(next.y))) {
-    throw new RangeError('Handling limit: 35° heel or 5 rad/s yaw. Motion beyond this point is unresolved, not a capsize prediction.');
-  }
+  if (body.shift != null && Math.abs(next.roll) >= 35 * rad) throw new RangeError('Rider balance limit: 35° bank. Fall unresolved.');
+  if (!(Math.abs(rollRate) < 12 && Math.abs(next.yawRate) < 5 && Number.isFinite(next.roll + next.y)))
+    throw new RangeError('Handling limit: 12 rad/s roll or 5 rad/s yaw. Further motion unresolved.');
 }
 
 function command(cfg, time) {
@@ -137,10 +137,10 @@ function wind(body, sea, area) {
   return { fx: scale * (dx * c + dy * s), fy: scale * (dy * c - dx * s) };
 }
 
-export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
+export function handlingLoads(tank, wet, wave, rudder, mast, dt, rotate) {
   const { state: a, settings: cfg, forces: f, p, model, handling: h } = tank;
   const { yawInertia, rollInertia, sea } = h;
-  const rho = p.water, u = a.speed, length = p.L / 1000;
+  const rho = p.water, u = a.speed, length = p.L / 1000, rudderWet = rudder.wet;
   // Reaction is a couple, not a force times shaft depth. Project it on
   // the same heading axes as the separate r × F from pod thrust.
   const signedQ = cfg.shaftSign * f.drive.torque;
@@ -151,7 +151,7 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
     thrust: f.propY * f.thrustZ - f.propHeight * f.thrustY,
     planing: 0, tow: 0, lateral: 0, surfaces: trim.roll,
     damping: -1.25 * Math.sqrt(h.stiffness * rollInertia) * a.rollRate *
-      clamp(wet.footprint / (length * p.widest / 1000 * 0.4), 0, 1),
+      Math.sqrt((wet.waterI ?? h.restWaterI) / h.restWaterI),
   };
   const thrustYaw = f.propArm * f.thrustY - f.propY * f.thrustX;
   const shaftYaw = signedQ * f.shaft.z;
@@ -171,20 +171,32 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
     const v = slip(x, keelZ);
     side(-0.5 * rho * wet.footprint * 0.045 * Math.hypot(u, v) * v, x, keelZ);
   }
-  const mx = model.mast.fairing.mid / 1000 - tank.cgX, mz = keelZ - p.shaftDepth / 2000;
-  const mv = slip(mx, mz);
-  const mastArea = model.mast.fairing.c * model.mast.span * mastWet / 1e6;
-  const mastForce = -0.5 * rho * mastArea * 2.2 * Math.hypot(u, mv) * mv;
-  side(mastForce, mx, mz);
-  side(-f.lift * Math.sin(a.roll), f.pressureArm, keelZ, 'planing');
+  const normal = rotate(0, 1, 0);
+  function crossFlow({ x, y, z }) {
+    return normal.x * (u - a.rate * z - a.yawRate * y) + normal.y * slip(x, z)
+      + normal.z * (a.vz + a.rate * x + a.rollRate * y - verticalFlow(wave, x, y));
+  }
+  function bladeLoad({ x, y, z }, force) {
+    const fx = force * normal.x, fz = force * normal.z;
+    side(force * normal.y, x, z);
+    moments.lateral += y * fz;
+    yaw -= y * fx;
+    f.ax += fx / model.mass;
+    f.az += fz / model.mass;
+    f.moment += x * fz - z * fx;
+    return force * normal.y;
+  }
+  const mv = crossFlow(mast);
+  const mastArea = model.mast.fairing.c * model.mast.span * mast.wet / 1e6;
+  const mastForce = bladeLoad(mast, -0.5 * rho * mastArea * 2.2 * Math.hypot(u, mv) * mv);
+  side(-f.lift * Math.sin(a.roll), f.pressureArm, wet.pressureZ ?? keelZ, 'planing');
   const lostLift = f.lift * (1 - Math.cos(a.roll));
   f.az -= lostLift / model.mass;
   f.moment -= lostLift * f.pressureArm;
   f.lift -= lostLift;
   moments.planing += wet.pressureY * f.lift;
-  const lateralArm = z => -h.cgY * Math.cos(a.roll) - z * Math.sin(a.roll);
   yaw += wet.pressureY * (f.drag - f.podDrag - f.mastDrag - f.rudderDrag)
-    + f.propY * f.podDrag + lateralArm(mz) * f.mastDrag + lateralArm(keelZ - (p.rudderDepth ?? 0) / 2000) * f.rudderDrag;
+    + f.propY * f.podDrag + mast.y * f.mastDrag + rudder.y * f.rudderDrag;
   f.drag -= trim.fx;
   const air = wind(a, sea, 0.085);
   // The earlier craft model has no explicit still-air term. Apply only
@@ -210,21 +222,21 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
   if (rudderWet > 0) {
     const rd = model.rudder;
     const span = p.rudderDepth * rudderWet / 1000, chord = p.rudderChord / 1000;
-    const x = (rd.le - 0.25 * p.rudderChord) / 1000 - tank.cgX;
-    const z = rd.zBot / 1000 + span / 2 - tank.cgZ;
-    const overlap = Math.max(0, Math.min(rd.jetTop, rd.zBot + span * 1000) - Math.max(rd.jetZ - rd.jetR, rd.zBot));
+    const { z } = rudder;
+    const top = rd.zTop - rudder.start * p.rudderDepth;
+    const overlap = Math.max(0, Math.min(rd.jetTop, top) - Math.max(rd.jetZ - rd.jetR, top - span * 1000));
     const jetOffset = (p.propX - p.rudderX) * Math.tan(cfg.podYaw * rad);
     wash = p.rudderX < p.propX ? overlap / (span * 1000) * Math.sqrt(Math.max(0, 1 - (jetOffset / rd.jetR) ** 2)) : 0;
     const jetArea = Math.PI * (rd.jetR / 1000) ** 2;
     const jetSpeed2 = wash * 2 * f.drive.thrust / (rho * jetArea);
     const inflow = Math.sqrt(u ** 2 + jetSpeed2);
-    const v = slip(x, z) + (inflow - Math.abs(u)) * Math.sin(cfg.podYaw * rad), ar = span / chord;
+    const v = crossFlow(rudder) + (inflow - Math.abs(u)) * Math.sin(cfg.podYaw * rad), ar = span / chord;
     const alpha = (u < 0 && u ** 2 > jetSpeed2 ? -helm : helm) + Math.atan2(v, inflow);
     const cl = clamp(2 * Math.PI * ar / (ar + 2.5) * alpha, -0.9, 0.9);
     const qA = 0.5 * rho * span * chord * (inflow ** 2 + v ** 2);
-    rudderForce = -qA * cl;
+    rudderForce = bladeLoad(rudder, -qA * cl);
     induced = Math.sign(u) * qA * cl ** 2 / (Math.PI * 0.8 * ar);
-    side(rudderForce, x, z);
+    yaw += rudder.y * induced;
     f.ax -= induced / model.mass;
     if (induced && f.drag + induced) f.dragHeight = (f.dragHeight * f.drag + induced * z) / (f.drag + induced);
     f.drag += induced;

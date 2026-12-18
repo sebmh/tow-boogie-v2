@@ -13,7 +13,10 @@ export function railCases(p, settings) {
       add('Rider right', { riderTurn: 15 });
       add('Rider left', { riderTurn: -15 });
     }
-    if (p.beater) add('No fins', { fins: false });
+    if (p.beater) {
+      add('Plain fins', { lipSpan: 0 });
+      add('No fins', { fins: false });
+    }
     else add('Flap', { flap: true });
     add('Thrust −2°', { podYaw: -2 });
     add('Thrust +2°', { podYaw: 2 });

@@ -6,6 +6,7 @@ export const RAILS = {
   shaftSign: -1, podYaw: 0, v1BoxY: -15, v2BoxY: 0,
   fins: true, finX: 150, finY: 120, finDepth: 100, finChord: 85, lipSpan: 65, lipDeg: 3,
   flap: false, flapY: 170, flapSpan: 100, flapChord: 60, flapDeg: 3,
+  endplate: 50, sealedBox: false,
 };
 
 export function boxLimit(p) {
@@ -46,8 +47,8 @@ export function heeledImmersion(tank, a, wave) {
   const { cgX, cgZ, handling: h } = tank;
   const c = Math.cos(a.pitch), s = Math.sin(a.pitch), cr = Math.cos(a.roll), sr = Math.sin(a.roll);
   let volume = 0, pitch = 0, roll = 0, wetted = 0, footprint = 0, aft = Infinity, fore = 0;
-  let pressure = 0, lateral = 0, bowReserve = 0;
-  for (const strip of tank.strips) {
+  let pressure = 0, lateral = 0, height = 0, bowReserve = 0, waterI = 0;
+  for (const strip of h.sections) {
     const { polygon, dx } = strip, x = strip.x - cgX;
     // Linearize only the wave across this slice. In (y,q) the water is
     // q=0, so closing edges of even disconnected wet regions contribute
@@ -70,10 +71,14 @@ export function heeledImmersion(tank, a, wave) {
         y1 += (y0 - y1) * q1 / (q1 - q0);
         q1 = 0;
       }
+      // Signed ends of wet intervals include both shoulders of the open channel.
+      if (q1 === 0) waterI += dx * y1 ** 3 / 3;
+      if (q0 === 0) waterI -= dx * y0 ** 3 / 3;
       const cross = y0 * q1 - y1 * q0;
       area += cross / 2;
       my += (y0 + y1) * cross / 6;
       mq += (q0 + q1) * cross / 6;
+      if (strip.box) continue;
       const up = q1 - q0 + slope * (y1 - y0);
       const width = Math.sqrt((y1 - y0) ** 2 + up ** 2);
       wetted += width * dx * (i === 1 ? strip.bottom : 1);
@@ -84,8 +89,10 @@ export function heeledImmersion(tank, a, wave) {
         // Linear immersion weighting locates (but does not increase) the
         // single planing resultant toward the deeper side of the wet bottom.
         const load = -width * dx * (q0 + q1) / 2;
+        const fraction = (q0 + 2 * q1) / (3 * (q1 + q0));
         pressure += load;
-        lateral += load * ((y0 + y1) / 2 + (y1 - y0) * (q1 - q0) / (6 * (q1 + q0)));
+        lateral += load * (y0 + fraction * (y1 - y0));
+        height += load * (x * s + c * (level + slope * y0 + q0 + fraction * up));
       }
     }
     volume += dx * area;
@@ -94,7 +101,25 @@ export function heeledImmersion(tank, a, wave) {
     pitch += dx * (x * c * area - s * (mq + level * area + slope * my));
   }
   return { volume, bowReserve, arm: volume ? pitch / volume : 0, rollArm: volume ? roll / volume : 0,
-    pressureY: pressure ? lateral / pressure : 0, wetted, footprint, aft, length: Math.max(0, fore - aft) };
+    pressureY: pressure ? lateral / pressure : 0, pressureZ: pressure ? height / pressure : 0,
+    waterI: Math.max(0, waterI), wetted, footprint, aft, length: Math.max(0, fore - aft) };
+}
+
+// Quasi-static cross curve, independent of the running heave/trim solution.
+// At each prescribed heel re-float to the loaded displacement at rest trim.
+export function rightingPoint(tank, roll) {
+  const { handling: h, model, p } = tank;
+  const a = { roll, pitch: h.restPitch };
+  const displacement = model.mass / p.water;
+  let low = -1, high = 1, wet;
+  for (let i = 0; i < 26; i++) {
+    a.z = (low + high) / 2;
+    wet = heeledImmersion(tank, a, null);
+    if (wet.volume < displacement) high = a.z;
+    else low = a.z;
+  }
+  const moment = wet.rollArm * model.mass * 9.81;
+  return { roll, z: a.z, arm: wet.rollArm, moment, bowReserve: wet.bowReserve };
 }
 
 function equilibrium(tank) {
@@ -129,7 +154,7 @@ function equilibrium(tank) {
       }
     }
     keys.forEach((key, j) => { a[key] += rows[j][3]; });
-    if (Math.abs(a.roll) >= 35 * rad || Math.abs(a.pitch) >= 30 * rad) break;
+    if (Math.abs(a.roll) >= Math.PI / 2 || Math.abs(a.pitch) >= 30 * rad) break;
   }
   throw new RangeError('No resolved upright equilibrium. Check transverse loading and flotation.');
 }
@@ -142,6 +167,8 @@ export function startRails(tank) {
   h.cgY = model.items.reduce((sum, item) => sum + item.kg * y(item), 0) / model.mass;
   h.boxY = offset;
   h.surfaces = trimSurfaces(p, cfg);
+  h.sections = tank.strips;
+  h.volume = 0;
   const transverse = model.items.reduce((sum, item) => sum + item.kg * (y(item) - h.cgY) ** 2, 0);
   h.rollInertia += transverse;
   h.yawInertia += transverse;
@@ -149,18 +176,38 @@ export function startRails(tank) {
   for (const strip of tank.strips) {
     strip.polygon ??= section(p, strip.x * 1000).pts.map(([y, z]) => [y / 1000, z / 1000]);
     strip.bowLength = clamp(strip.x + strip.dx / 2 - 0.8 * p.L / 1000, 0, strip.dx);
-    if (strip.bowLength) {
-      strip.fullArea = polyArea(strip.polygon);
-      stations.push(section(p, strip.x * 1000));
+    strip.fullArea = polyArea(strip.polygon);
+    h.volume += strip.fullArea * strip.dx;
+    if (strip.bowLength) stations.push(section(p, strip.x * 1000));
+  }
+  if (cfg.sealedBox) {
+    const bottom = (p.beater ? p.thickness : model.box.z0) / 1000, top = bottom + p.boxH / 1000;
+    const rear = (p.beater ? p.boxX - p.boxL / 2 : model.box.rear) / 1000;
+    const left = (offset - p.boxW / 2) / 1000, right = left + p.boxW / 1000;
+    const polygon = [[left, bottom], [right, bottom], [right, top], [left, top]];
+    const dx = p.boxL / 1000 / 32;
+    h.sections = [...tank.strips];
+    for (let i = 0; i < 32; i++) {
+      const x = rear + dx * (i + 0.5);
+      const s = section(p, x * 1000);
+      if ((s.fz ?? s.D) / 1000 > bottom || (!p.beater && Math.max(-left, right) > s.c / 1000)) {
+        throw new RangeError('Battery overlaps hull. Check channel, rocker or sealed case assumption.');
+      }
+      h.sections.push({ x, dx, polygon, box: true });
     }
+    h.volume += p.boxL * p.boxW * p.boxH / 1e9;
   }
   h.bow = { stations, min: Infinity, onset: null, ploughAt: null };
   const { z, pitch } = a;
   equilibrium(tank);
   // A perfectly symmetric control keeps the original upright strip solution.
-  if (!h.cgY) Object.assign(a, { z, pitch, roll: 0 });
+  if (!h.cgY && !cfg.sealedBox) Object.assign(a, { z, pitch, roll: 0 });
+  h.restPitch = a.pitch;
+  h.restWaterI = heeledImmersion(tank, a, null).waterI;
+  if (!(h.restWaterI > 0)) throw new RangeError('No resolved resting waterplane.');
+  h.events = {};
   a.roll += cfg.heel * rad;
-  if (Math.abs(a.roll) >= 35 * rad) throw new RangeError('Initial heel exceeds the 35° model limit.');
+  if (Math.abs(a.roll) >= Math.PI / 2) throw new RangeError('Initial heel must be short of beam ends.');
   h.port = { min: Infinity, onset: null };
   h.starboard = { min: Infinity, onset: null };
 }
@@ -185,27 +232,34 @@ function trimSurfaces(p, cfg) {
 
 export function surfaceLoads(tank, wave, rotate) {
   const { handling: h, state: a, cgX, cgZ, p } = tank;
-  const total = { fx: 0, fy: 0, fz: 0, pitch: 0, roll: 0, yaw: 0 };
+  const total = { fx: 0, fy: 0, fz: 0, pitch: 0, roll: 0, yaw: 0, tipRoll: 0, tipLift: 0, tipWet: 0 };
   for (const surface of h.surfaces) {
     const { vertical, span, chord, angle } = surface;
     const ca = Math.cos(angle), sa = Math.sin(angle);
     const tangent = rotate(ca, 0, sa);
     const normal = vertical ? rotate(0, 1, 0) : rotate(-sa, 0, ca);
-    const ar = span / chord, slope = 2 * Math.PI * ar / (ar + 2.5);
+    // Only a submerged junction can suppress a tip vortex. The mirror-wing
+    // limit doubles effective span and area, never the actual loaded area.
+    const root = rotate(surface.x / 1000 - cgX, (surface.y + (vertical ? 0 : span / 2)) / 1000 - h.cgY,
+      (surface.z + (vertical ? span / 2 : 0)) / 1000 - cgZ);
+    const rootWet = clamp((elevation(wave, root.x, root.y) - a.z - root.z) * 1000 / chord, 0, 1);
+    const ar = span / chord * (1 + (p.beater ? tank.settings.endplate / 100 * rootWet : 0));
+    const slope = 2 * Math.PI * ar / (ar + 2.5);
+    const halfBand = Math.abs(tangent.z) * chord / 2 + Math.abs(rotate(0, vertical ? 0 : 1, vertical ? 1 : 0).z) * span / 16;
     for (let i = 0; i < 8; i++) {
       const offset = span * ((i + 0.5) / 8 - 0.5);
       const { x, y, z } = rotate(surface.x / 1000 - cgX,
         (surface.y + (vertical ? 0 : offset)) / 1000 - h.cgY,
         (surface.z + (vertical ? offset : 0)) / 1000 - cgZ);
       const depth = elevation(wave, x, y) - a.z - z;
-      const wet = clamp(depth * 1000 / (vertical ? span / 8 : chord * 0.15), 0, 1);
+      const wet = clamp(0.5 + depth * 500 / Math.max(halfBand, 0.5), 0, 1);
       if (!wet) continue;
       const vx = a.speed - a.rate * z - a.yawRate * y;
       const vy = a.sway + a.yawRate * x - a.rollRate * z;
       const vz = a.vz + a.rate * x + a.rollRate * y - verticalFlow(wave, x, y);
       const along = vx * tangent.x + vy * tangent.y + vz * tangent.z;
       const across = vx * normal.x + vy * normal.y + vz * normal.z;
-      const cl = clamp(-slope * Math.atan2(across, Math.max(0, along)), -0.9, 0.9);
+      const cl = along > 0 ? clamp(-slope * Math.atan2(across, along), -0.9, 0.9) : 0;
       const cd = 0.014 + cl * cl / (Math.PI * 0.8 * ar);
       const scale = 0.5 * p.water * span * chord / 8e6 * wet * Math.hypot(along, across);
       const t = -scale * (cd * along + cl * across), n = scale * (cl * along - cd * across);
@@ -214,6 +268,11 @@ export function surfaceLoads(tank, wave, rotate) {
       total.fy += fy;
       total.fz += fz;
       total.roll += y * fz - z * fy;
+      if (!vertical) {
+        total.tipWet += wet / 8;
+        total.tipRoll += y * fz - z * fy;
+        total.tipLift += fz;
+      }
       total.yaw += x * fy - y * fx;
       total.pitch += x * fz - z * fx;
     }
@@ -239,6 +298,9 @@ function recordBow(tank, wave, rotate, wet) {
     }
   }
   const nose = b.stations[1];
+  b.buried = Math.max(clearance(nose.x, -nose.t, nose.D), clearance(nose.x, nose.t, nose.D)) <= 0;
+  if (b.buried) b.buriedAt ??= a.time;
+  else if (b.buriedAt != null && b.freeboard > 0) b.emergedAt ??= a.time;
   b.keelDepth = -clearance(nose.x, 0, nose.r);
   b.reserve = wet.bowReserve ?? heeledImmersion(tank, a, wave).bowReserve;
   b.plough = a.speed > 1 && a.pitch < 0 && b.keelDepth > 0;
@@ -256,7 +318,18 @@ function recordBow(tank, wave, rotate, wet) {
 }
 
 export function recordRails(tank, wave, rotate, wet) {
-  const { p, handling: h, state: a, settings: cfg, cgX, cgZ } = tank;
+  const { p, handling: h, state: a, settings: cfg, cgX, cgZ, forces: f } = tank;
+  const events = h.events;
+  h.reserve = Math.max(0, h.volume - wet.volume);
+  h.minReserve = Math.min(h.minReserve ?? Infinity, h.reserve);
+  h.minTip = Math.min(h.minTip ?? Infinity, f.drive.tipDepth);
+  if (f.drive.immersion < 1 && f.throttle > 0) events.disk ??= a.time;
+  if (f.drive.ventilation > 0 && f.throttle > 0) events.vent ??= a.time;
+  if (Math.abs(a.roll) >= 35 * rad) events.large ??= a.time;
+  if (events.large != null && Math.abs(a.roll - h.list) < 5 * rad && Math.abs(a.rollRate) < 0.1) events.righted ??= a.time;
+  h.outward = Math.abs(a.roll - h.list) > 5 * rad && (a.roll - h.list) * f.moments.hydro > 0;
+  if (h.outward) events.outward ??= a.time;
+  if (Math.abs(a.roll) >= Math.PI / 2) events.beamEnds ??= a.time;
   recordBow(tank, wave, rotate, wet);
   h.minRoll = Math.min(h.minRoll ?? a.roll, a.roll);
   h.maxRoll = Math.max(h.maxRoll ?? a.roll, a.roll);

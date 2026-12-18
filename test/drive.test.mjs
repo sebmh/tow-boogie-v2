@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Group, Vector3 } from 'three';
+import { riderView } from '../src/rider-view.js';
 import { DEFAULTS } from '../src/geom.js';
 import { BEATER } from '../src/beater.js';
 import { createTank, HZ, releaseTow, stepTank } from '../src/tank.js';
@@ -12,6 +14,24 @@ import { driveLoad } from '../src/drive-loads.js';
 function launch(tank, until, level = .7) {
   while (tank.state.tick < until * HZ) stepTank(tank, { throttle: tank.state.time < level * 5 ? 1 : 0 });
 }
+
+test('rider rig follows the moving hand through launch and release, including straight tows without roll', () => {
+  for (const test of ['tow', 'manual']) {
+    const tank = createTank(DEFAULTS, test, { riderHeight: 1720, leadFoot: 'left' });
+    const { tow } = tank, body = new Group();
+    const rig = riderView(body, tow.cfg, () => tow.cfg.boardThickness);
+    for (const time of [0, 5.5, 7, 8, 12]) {
+      launch(tank, time);
+      rig.pose(tow, time, false);
+      assert.ok(Number.isFinite(rig.eyes.length()));
+      const hand = new Vector3(tow.reach + tow.state.shift, tow.gripY, tow.handHeight).multiplyScalar(1000);
+      assert.ok(rig.grip.getWorldPosition(new Vector3()).distanceTo(hand) < 1e-8);
+    }
+    releaseTow(tank);
+    rig.pose(tow, tank.state.time, true);
+    assert.equal(rig.grip.visible, false);
+  }
+});
 
 test('Swell mast fits under the rear foot and puts front lift near stance centre without moving the pod', () => {
   const { tow, p } = createTank(DEFAULTS, 'manual');

@@ -287,7 +287,7 @@ export class TankView {
     const moving = mode === 'eyes' || mode === 'chase';
     v.persp.up.set(0, 1, 0);
     v.persp.far = this.onLake ? 2200000 : 50000;
-    v.persp.fov = mode === 'eyes' ? 72 : mode === 'chase' ? 53 : scenic ? 38 : 30;
+    v.persp.fov = mode === 'eyes' ? 82 : mode === 'chase' ? 53 : scenic ? 38 : 30;
     v.persp.updateProjectionMatrix();
     v.controls.maxDistance = wide ? 44000 : 10000;
     v.bounds.setFromCenterAndSize(target, new THREE.Vector3(width * 1.1, height, p.widest));
@@ -338,7 +338,7 @@ export class TankView {
     if (this.mode === 'eyes' && tow) {
       camera.position.copy(this.rider.eyes);
       const target = camera.position.clone().addScaledVector(forward, 6000);
-      target.y -= 920 + 1710 * tow.rise;
+      target.y -= 920 + 2840 * tow.rise;
       if (!tow.released) {
         const craft = frame.local(state);
         target.lerp(new THREE.Vector3(craft.x * 1000, state.z * 1000, craft.y * 1000), .38);

@@ -57,7 +57,14 @@ export function handlingControls(p, config, sliders, build, reset) {
 export function sampleCourse(tank, track) {
   const { x, y, time, speed, heading } = tank.state;
   const board = tank.tow?.state;
-  track.push({ x, y, time, speed, heading, bx: board?.x, by: board?.y });
+  const point = { x, y, time, speed, heading, bx: board?.x, by: board?.y };
+  if (tank.handling.sea.lake) Object.assign(point, {
+    waterSpeed: tank.handling.waterSpeed, hullWet: Math.min(1, tank.forces.wetted * 8),
+    wash: Math.min(1, tank.forces.drive.thrust / 170), bHeading: board?.heading,
+    bSpeed: board ? Math.hypot(board.speed, board.sway) : 0,
+    contact: board ? Math.min(1, tank.tow.loads.wet * 5) : 0,
+  });
+  track.push(point);
   if (tank.handling.manual && track.length > 401) track.shift();
   const xs = track.map(a => a.x), ys = track.map(a => a.y);
   if (board) {

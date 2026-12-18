@@ -1,60 +1,61 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { rippleAtlas, skyline } from './lake-atlas.js';
 
-// An original cylindrical backdrop. Repeat the ridge profiles around the
-// horizon; the painted shoreline is distant scenery, not collision geometry.
-function skyline() {
+// Local foam coverage, not water displacement. Ribbons advect with current
+// from each sampled stern, narrowing to a mast trace when the board lifts.
+function foamMap(compact) {
   const canvas = document.createElement('canvas');
-  const w = canvas.width = 4096, h = canvas.height = 1024;
+  const size = canvas.width = canvas.height = compact ? 384 : 768;
   const ctx = canvas.getContext('2d');
-  let seed = 358;
-  const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
-  for (const [y, colour] of [[0, '#265e96'], [0.7, '#80bddb'], [0.9, '#ffe2bc'], [1, '#ffa676']]) sky.addColorStop(y, colour);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 150; i++) {
-    const x = random() * w, y = h * (0.57 + random() * 0.37);
-    ctx.fillStyle = 'rgba(255,240,210,.09)';
-    for (let j = 0; j < 20; j++) {
-      ctx.beginPath();
-      ctx.ellipse(x + random() * 162, y + random() * 12, 6 + random() * 38, 0.6 + random() * 2.5, -0.04, 0, Math.PI * 2);
-      ctx.fill();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.flipY = false;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  ctx.setTransform(size / 32, 0, 0, size / 32, size / 2, size / 2);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'white';
+  function update(frame, tank, track) {
+    const { sea } = tank.handling;
+    ctx.clearRect(-16, -16, 32, 32);
+    for (const board of [false, true]) {
+      if (board && !tank.tow) continue;
+      let previous;
+      for (let i = track.length - 1; i >= 0; i--) {
+        const a = track[i], age = tank.state.time - a.time;
+        if (age > 3.6 || (board && a.bx == null)) break;
+        const heading = board ? a.bHeading : a.heading, speed = board ? a.bSpeed : a.waterSpeed;
+        const wet = board ? a.contact : a.hullWet;
+        const beam = board ? .03 + wet * tank.settings.boardWidth / 2350 : tank.p.sternWidth / 2150;
+        const dx = board ? (wet ? tank.settings.boardLength * .00037 : -tank.settings.mastX * .001) : tank.cgX;
+        const c = Math.cos(heading), s = Math.sin(heading);
+        const origin = frame.local({ x: (board ? a.bx : a.x) - c * dx + age * sea.cx,
+          y: (board ? a.by : a.y) - s * dx + age * sea.cy });
+        const span = beam + age * speed * (board ? .075 + .12 * wet : .19);
+        const energy = Math.min(1, speed / 4) * (1 - age / 3.6) ** 2;
+        const next = [];
+        for (const side of [-1, 0, 1]) {
+          const x = origin.x - side * span * (s * frame.c - c * frame.s);
+          const y = origin.y + side * span * (c * frame.c + s * frame.s);
+          next.push([x, y]);
+          if (!previous || energy <= 0) continue;
+          ctx.beginPath();
+          ctx.moveTo(...previous[side + 1]);
+          ctx.lineTo(x, y);
+          const strength = side ? (board ? .22 + .78 * wet : wet) : board ? .4 + .45 * wet : a.wash;
+          const width = side ? .08 + .22 * wet + age * .18 : (board ? .1 + wet * .45 : .48) + age * .34;
+          for (const scale of [1.6, .85, .36]) {
+            ctx.lineWidth = width * scale;
+            ctx.globalAlpha = Math.min(.85, energy * strength * (side ? .24 : .16) / scale);
+            ctx.stroke();
+          }
+        }
+        previous = next;
+      }
     }
+    texture.needsUpdate = true;
   }
-  for (const [layer, colour] of ['#aa97a0', '#677e94', '#39596b', '#183e47'].entries()) {
-    const ridge = new Float32Array(w + 1);
-    for (let step = 256; step >= 2; step /= 2) {
-      for (let x = step / 2; x < w; x += step) {
-        ridge[x] = (ridge[x - step / 2] + ridge[x + step / 2]) / 2 + (random() - 0.5) * step ** 0.83;
-      }
-    }
-    for (let x = 0; x < w; x++) {
-      const a = (x / w - 0.5) * Math.PI * 2;
-      const slope = 0.5 + 0.5 * Math.cos(9 * a + layer * 2);
-      const z = [124, 78, 40, 12][layer] + [96, 65, 50, 17][layer] * slope + ridge[x] * (1 - 0.24 * layer);
-      const y = h - Math.max(1, z * 0.38);
-      ctx.fillStyle = colour;
-      ctx.fillRect(x, y, 1, h - y);
-      if (layer < 2 && z > 113) {
-        const snow = Math.max(0, z - 134 + Math.sin(72 * a) * 11 + random() * 5);
-        ctx.fillStyle = ridge[x] > ridge[(x + 9) % w] ? '#f8d5bf' : '#e0cfd0';
-        ctx.fillRect(x, y, 1, snow * 0.22);
-      }
-      if (layer >= 2) {
-        const tree = 2 + random() ** 2 * (layer === 3 ? 12 : 5);
-        ctx.beginPath();
-        ctx.moveTo(x - tree * 0.17, y + 3);
-        ctx.lineTo(x, y - tree);
-        ctx.lineTo(x + tree * 0.17, y + 3);
-        ctx.fill();
-      }
-    }
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  return map;
+  return { texture, update };
 }
 
 const horizon = `
@@ -68,17 +69,18 @@ const horizon = `
     vec2 uv = vec2(.5 + atan(d.z,d.x)/6.283185, clamp(d.y * .637, .001, .999));
     vec3 c = texture2D(panorama, uv).rgb;
     float r = length(d - sun);
-    return c + vec3(1.,.65,.32) * (.32*exp(-r*8.) + 2.*exp(-r*56.) + 4.*(1.-smoothstep(.009,.011,r)));
+    return c + vec3(1.,.57,.23) * (.46*exp(-r*6.) + 1.3*exp(-r*38.) + 4.*(1.-smoothstep(.01,.012,r)));
   }`;
 
 // Adapted from Sierra Water's water.js and optics.js (MIT, see tank.html).
-// The reflection pass supplies local objects. Outside that pass the same
-// panoramic sky is sampled directly along the perturbed reflected ray.
 const waterShader = {
   uniforms: {
     ...Reflector.ReflectorShader.uniforms,
     modes: { value: [] }, panorama: { value: null }, axes: { value: null },
+    wind: { value: new THREE.Vector2() }, origin: { value: new THREE.Vector2() },
     drift: { value: new THREE.Vector2() }, clock: { value: 0 },
+    foam: { value: null }, atlas: { value: null }, breeze: { value: 0 },
+    hull: { value: new THREE.Vector2() }, board: { value: new THREE.Vector2() },
   },
   vertexShader: `
     uniform vec4 modes[7];
@@ -103,58 +105,82 @@ const waterShader = {
     }`,
   fragmentShader: `
     ${horizon}
-    uniform sampler2D tDiffuse;
-    uniform vec2 drift;
-    uniform float clock;
+    uniform sampler2D tDiffuse, foam, atlas;
+    uniform vec2 drift, origin, wind, hull, board;
+    uniform float clock, breeze;
     varying vec3 pos;
     varying vec2 slope;
     varying vec4 mirror;
-    float filmFresnel(vec3 V, vec3 N) {
+    float fresnel(vec3 V, vec3 N) {
       float v = clamp(dot(V,N),0.,1.);
       float t = sqrt(.43722+.56278*v*v);
       float rs = (v-1.333*t)/(v+1.333*t);
       float rp = (t-1.333*v)/(t+1.333*v);
       return .5*(rs*rs+rp*rp);
     }
-    float hash(vec2 p) {
-      vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
-      q += dot(q,q.yzx+33.33);
-      return fract((q.x+q.y)*q.z);
-    }
-    float noise(vec2 p) {
-      vec2 i=floor(p), f=fract(p);
-      f=f*f*(3.-2.*f);
-      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-    }
+    const mat2 turn = mat2(.8,.6,-.6,.8);
     void main() {
       vec3 V = isOrthographic ? vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z) : normalize(cameraPosition-pos);
-      vec2 p = world(pos*.001).xz + drift;
+      vec2 local = pos.xz*.001, fixedPos = world(pos*.001).xz + origin, p = fixedPos - drift;
       float range = length(cameraPosition-pos)*.001;
-      vec2 wind = vec2(clock*.27,clock*.42);
-      vec2 fine = vec2(noise(p*vec2(7.,19.)-wind*3.),noise(p.yx*vec2(8.,14.)+wind*2.))-.5;
-      fine += .5*vec2(noise(p*43.-wind*5.), noise(p*37.+wind*7.))-.25;
-      vec2 s = slope + vec2(dot(fine,axes),dot(fine,vec2(-axes.y,axes.x))) * .095/(1.+range*.025);
+      vec2 w = vec2(dot(p,wind),dot(p,vec2(-wind.y,wind.x)));
+      vec4 swell = texture2D(atlas,w*vec2(.105,.052)-clock*vec2(.047,.003));
+      vec4 wave = texture2D(atlas,turn*w*vec2(.32,.15)-clock*vec2(.084,.014)+swell.rg*.04);
+      vec4 cap = texture2D(atlas,w*vec2(.94,.52)-clock*vec2(.14,-.03)+wave.rg*.05);
+      vec2 eddy = (wave.rg-.5)*.29+(cap.rg-.5)*.16+(swell.gr-.5)*.15;
+      float trail = texture2D(foam,.5+(local+eddy)/32.).a*(1.-smoothstep(13.,16.,length(local)));
+      vec2 fine = (swell.rg-.5)*.16 + (wave.rg-.5)*.11 + (cap.rg-.5)*.071;
+      fine *= vec2(1.,.65)*(breeze*(.52+wave.b)+trail*2.4);
+      fine = mat2(wind.x,wind.y,-wind.y,wind.x)*fine;
+      vec2 s = slope + vec2(dot(fine,axes),dot(fine,vec2(-axes.y,axes.x)));
+      s *= 1.-.84*smoothstep(18.,150.,range);
       vec3 N = normalize(vec3(-s.x,1.,-s.y));
-      vec3 R = reflect(-V,N);
-      vec3 ray = world(R);
-      ray.y = max(.003,ray.y);
-      vec2 uv = mirror.xy/mirror.w + s*.14;
-      float edge = max(abs(uv.x-.5),abs(uv.y-.5));
-      vec3 reflected = texture2D(tDiffuse,uv).rgb;
-      vec3 environment = mix(reflected,landscape(ray),max(smoothstep(.42,.5,edge),smoothstep(16.,60.,range)));
-      float fresnel = filmFresnel(V,N);
-      vec3 lake = mix(vec3(.008,.12,.143),vec3(.01,.052,.087),smoothstep(0.,32.,range));
-      lake *= .9 + .28*noise(p*.45-wind*.25) + s.y*1.4;
-      vec3 colour = mix(lake,environment,fresnel);
-      colour += vec3(1.,.76,.42)*pow(max(0.,dot(normalize(ray),sun)),1500.)*fresnel*3.;
-      gl_FragColor = vec4(colour,1.);
+      vec3 ray = world(reflect(-V,N));
+      ray.y = max(.001,ray.y);
+      vec3 environment = landscape(ray);
+      #ifndef COARSE
+        vec2 uv = mirror.xy/mirror.w + (mat3(viewMatrix)*vec3(s.x,0.,s.y)).xy*.22 + vec2(0.,s.x*.33);
+        float edge = max(abs(uv.x-.5),abs(uv.y-.5));
+        vec3 reflected = texture2D(tDiffuse,uv).rgb;
+        float nearby = min(length(local-hull),length(local-board));
+        environment = mix(environment, reflected, (1.-smoothstep(.39,.5,edge))*(1.-smoothstep(.7,4.,nearby)));
+      #endif
+      // Stationary, irregular gravel shelves. Trace the refracted ray to the
+      // bed and attenuate the downward and return paths separately by band.
+      float shelf = texture2D(atlas,fixedPos*.008).b + .26*texture2D(atlas,turn*fixedPos*.026).b;
+      float depth = 1.45+5.8*smoothstep(.39,.85,shelf)+pos.y*.001;
+      vec3 T = world(refract(-V,N,.7502));
+      float path = depth/max(.58,-T.y);
+      vec2 bed = fixedPos+T.xz*path;
+      vec4 rock = texture2D(atlas,bed*.15);
+      vec4 sand = texture2D(atlas,turn*bed*.71);
+      vec3 gravel = mix(vec3(.19,.17,.116),vec3(.68,.59,.385),smoothstep(.29,.7,rock.b));
+      gravel *= .54+.36*sand.a+.24*rock.a+.22*sand.b;
+      vec4 caustic = texture2D(atlas,bed*.29+wave.rg*.057+clock*.018);
+      gravel *= 1.+.66*pow(1.-caustic.a,3.)+.36*pow(1.-wave.a,4.);
+      vec3 trans = exp(-vec3(.95,.49,.4)*(path+depth*1.18));
+      vec3 scatter = mix(vec3(.016,.245,.225),vec3(.005,.064,.102),smoothstep(1.6,6.8,depth));
+      vec3 lake = mix(scatter,gravel,trans)*(.84+.3*swell.b+1.35*s.y);
+      float shade = exp(-3.8*dot(local-hull,local-hull))+.8*exp(-2.6*dot(local-board,local-board));
+      lake *= 1.-.57*shade;
+      float F = fresnel(V,N);
+      vec3 colour = mix(lake,environment,F);
+      float spec = clamp(dot(normalize(ray),sun),0.,1.);
+      float sparkle = pow(spec,850.)*1.75+pow(spec,5300.)*6.;
+      colour += vec3(1.,.67,.33)*sparkle*F;
+      float froth = smoothstep(.14,1.18,trail*(.08+wave.b*.87+swell.b*.43+cap.b*.25+(.5-cap.a)*.66));
+      colour = mix(colour,vec3(.83,.94,.94)*(.65+.63*cap.b),froth);
+      colour = mix(colour,vec3(.31,.44,.48),.22*smoothstep(65.,310.,range));
+      gl_FragColor = vec4(colour,1.-.51*(1.-F)*(1.-froth)*exp(-depth*.125));
       #include <colorspace_fragment>
     }`,
 };
 
-export function lakeView() {
+export function lakeView(renderer) {
   const group = new THREE.Group();
-  const panorama = { value: skyline() }, axes = { value: new THREE.Vector2() };
+  const compact = renderer.capabilities.maxTextureSize < 8192 || navigator.hardwareConcurrency <= 4 ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  const panorama = { value: skyline(compact) }, axes = { value: new THREE.Vector2() };
   const sky = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { panorama, axes },
     vertexShader: `varying vec3 dir;
@@ -165,30 +191,46 @@ export function lakeView() {
     fragmentShader: `${horizon}
       varying vec3 dir;
       void main() {
-        gl_FragColor = vec4(landscape(world(normalize(dir))),1.);
+        vec3 ray = world(normalize(dir));
+        gl_FragColor = vec4(mix(vec3(.006,.075,.098),landscape(ray),smoothstep(-.012,0.,ray.y)),1.);
         #include <colorspace_fragment>
       }`,
   }));
   sky.frustumCulled = false;
   sky.renderOrder = -2;
-  // Keep 10 cm cells over the full adjustable line, widening toward the horizon.
-  const geometry = new THREE.PlaneGeometry(24, 24, 240, 240);
+  const cells = compact ? 144 : 240;
+  const geometry = new THREE.PlaneGeometry(24, 24, cells, cells);
   const pos = geometry.attributes.position;
   const stretch = n => 1000 * (n + Math.sign(n) * 1800 * (Math.max(0, Math.abs(n) - 8) / 4) ** 5);
   for (let i = 0; i < pos.count; i++) pos.setXY(i, stretch(pos.getX(i)), stretch(pos.getY(i)));
-  const surface = new Reflector(geometry, { shader: waterShader, textureWidth: 640, textureHeight: 384, multisample: 0 });
-  surface.getRenderTarget().texture.type = THREE.UnsignedByteType;
+  const surface = compact
+    ? new THREE.Mesh(geometry, new THREE.ShaderMaterial({ ...waterShader, defines: { COARSE: 1 },
+      uniforms: THREE.UniformsUtils.clone(waterShader.uniforms) }))
+    : new Reflector(geometry, { shader: waterShader, textureWidth: 640, textureHeight: 384, multisample: 0 });
+  if (!compact) surface.getRenderTarget().texture.type = THREE.UnsignedByteType;
   surface.rotation.x = -Math.PI / 2;
-  const u = surface.material.uniforms;
+  surface.material.transparent = true;
+  surface.renderOrder = -1;
+  const u = surface.material.uniforms, foam = foamMap(compact);
   u.panorama = panorama;
   u.axes = axes;
+  u.atlas.value = rippleAtlas();
+  u.foam.value = foam.texture;
   u.modes.value = Array.from({ length: 7 }, () => new THREE.Vector4());
   group.add(sky, surface);
-  function update(frame, time, sea) {
+  function update(frame, tank, track) {
+    const { state, settings, handling: { sea } } = tank;
+    const wind = settings.windDir * Math.PI / 180;
     axes.value.set(frame.c, frame.s);
-    u.drift.value.set(frame.x - sea.cx * time, frame.y - sea.cy * time);
-    u.clock.value = time;
+    u.wind.value.set(Math.cos(wind), Math.sin(wind));
+    u.origin.value.set(frame.x, frame.y);
+    u.drift.value.set(sea.cx * state.time, sea.cy * state.time);
+    u.clock.value = state.time;
+    u.breeze.value = .74 + settings.windSpeed * .055;
+    u.hull.value.copy(frame.local(state));
+    u.board.value.copy(tank.tow ? frame.local(tank.tow.state) : { x: -50, y: -50 });
     frame.wave.waves.forEach((m, i) => u.modes.value[i].set(m.along, m.across, m.phase, m.amplitude));
+    foam.update(frame, tank, track);
   }
-  return { group, update };
+  return { group, update, compact };
 }

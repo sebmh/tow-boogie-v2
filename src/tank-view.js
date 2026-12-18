@@ -214,7 +214,7 @@ export class TankView {
     } : null;
     if (lake && !this.lake) {
       try {
-        this.lake = lakeView();
+        this.lake = lakeView(this.viewer.renderer);
         this.viewer.scene.add(this.lake.group);
       } catch (error) {
         queueMicrotask(() => this.lakeError(error));
@@ -330,11 +330,12 @@ export class TankView {
     uniforms.reach.value = pair ? tow.cfg.ropeLen / 2000 + 1 : 0;
     uniforms.handling.value = handling ? 1 : 0;
     uniforms.wave.value.set(wave?.along ?? 0, wave?.across ?? 0, wave?.phase ?? 0, wave?.amplitude ?? 0);
-    this.wake.update(this.tank, frame, this.track);
+    if (!this.onLake) this.wake.update(this.tank, frame, this.track);
+    else this.wake.mesh.visible = false;
     this.water.visible = !stern && !this.onLake;
     if (this.lake) {
       this.lake.group.visible = !stern && this.onLake;
-      if (this.lake.group.visible) this.lake.update(frame, state.time, handling.sea);
+      if (this.lake.group.visible) this.lake.update(frame, this.tank, this.track);
     }
     if (stern) this.wake.mesh.visible = false;
     this.drawForces();

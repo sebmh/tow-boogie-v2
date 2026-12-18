@@ -24,10 +24,25 @@
         <option value="viewer">V2 · Saved viewer settings</option>
         <option value="stock">V2 · Default hull</option>
         <option value="beater">V1 · Beater 54″ reference</option>
+        <optgroup id="saved-hulls" label="My V2 designs" hidden></optgroup>
       </select>
       <p id="beater-note" hidden>Approximate soft-top · forward box · GONG Galaxy V1 stump · ~250 mm shaft. Shape, mass, positioning and drive losses are estimates.</p>
       <div id="summary"></div>
+      <div class="row" id="studio-actions">
+        <button id="edit-hull" aria-expanded="false" aria-controls="studio">Hull studio</button>
+        <button id="test-hull">Manual drive</button>
+      </div>
       <p id="fit" role="status" hidden></p>
+      <p id="save-message" role="status" hidden></p>
+      <div id="studio" hidden>
+        <form id="save-design">
+          <input id="design-name" aria-label="New V2 design name" placeholder="New design name" maxlength="40" required>
+          <button>Save as</button>
+        </form>
+        <p>Save a new copy in this browser. Edits reset the test but keep your last recording. Rider and drive settings stay separate.</p>
+        <details id="fit-checks"><summary></summary><ul></ul></details>
+        <div id="hull-editor"></div>
+      </div>
     </section>
     <section>
       <h2>Experiment</h2>
@@ -254,11 +269,43 @@
       <div id="drive-tools">
         <select id="water-scene" aria-label="Scene · resets run" title="Change scene and reset"><option value="tank">Test tank</option><option value="lake">Sierra lake</option></select>
         <button id="drive-options" aria-haspopup="dialog">Water &amp; loads</button>
+        <button id="drive-compare" aria-haspopup="dialog">Compare hulls</button>
         <button id="drive-replay" disabled>Replay</button>
         <button id="ghost-toggle" aria-pressed="false" title="Compare the other stock hull with identical pilot input">Ghost</button>
         <button id="expand" aria-pressed="false" title="Expand driving view · Esc to exit">Fullscreen</button>
       </div>
     </div>
+    <dialog id="drive-trials" aria-labelledby="trial-heading">
+      <form method="dialog"><button aria-label="Close hull comparison">×</button></form>
+      <h2 id="trial-heading">Compare hulls</h2>
+      <p id="trial-source"></p>
+      <p id="trial-stop" hidden></p>
+      <div id="trial-plan">
+        <p>Choose V2 designs to run against the recorded hull. Save more copies in Hull studio.</p>
+        <div id="trial-choices"></div>
+        <div class="row">
+          <button id="trial-start">Run comparison</button>
+          <button id="trial-cancel" hidden>Cancel</button>
+          <span role="status" id="trial-progress"></span>
+        </div>
+        <div id="trial-report" hidden>
+          <div class="trial-scroll">
+            <table aria-label="Matched drive results">
+              <thead><tr><th>Hull</th><th>Mass<br>kg</th><th>Peak heel<br>°</th><th>Min rail<br>mm</th><th>Min bow<br>mm</th><th>0–3 m/s<br>s</th><th>Takeoff<br>s</th><th>Travel<br>m</th><th>Used<br>Wh</th><th>Wh/km</th><th>Outcome</th></tr></thead>
+              <tbody id="trial-rows"></tbody>
+            </table>
+          </div>
+          <p>Choose a hull name to replay it in pink against the recording. Scrub the timeline or press Resume. Open Compare hulls again to switch ghosts.</p>
+          <details><summary>Hull and installation differences</summary><div id="trial-diffs"></div></details>
+        </div>
+        <details id="trial-notes">
+          <summary>What stays matched and when results count</summary>
+          <p>Each trial starts from rest with the recording’s commands, rider, foil, drive, prop diameter and water. The hull carries its own mass, battery placement, case sealing, thrust angle and trim surfaces. V1 has no rudder. The same helm input can steer V2.</p>
+          <p>Takeoff starts the first 2 s of continuous towed flight. Travel follows the craft through water, not the ground. Wh/km includes the whole drive, even after release. It is not energy to an equal destination.</p>
+          <p>Energy is withheld for a stopped recording or trial, a fit conflict, ≥35° heel, bow contact, a fall, less than 10 m travel or no sustained flight at the end of the tow. Empty runs require no takeoff. Negative clearance means submerged. These are estimates, not safety ratings.</p>
+        </details>
+      </div>
+    </dialog>
     <dialog id="drive-config" aria-labelledby="drive-title">
       <form method="dialog"><button aria-label="Close drive settings">×</button></form>
       <h2 id="drive-title">Manual drive</h2>
@@ -294,7 +341,7 @@
       <h3>Xbox / PlayStation · standard mapping</h3>
       <p>Press a button, then centre the pad. RT / R2 sets throttle (5% dead zone); let go for zero. LT / L2 cuts. D-pad left/right steers V2 even while towing. Left stick banks the rider. Right stick twists left/right and shifts weight forward/back (14% dead zones). A / Cross releases, Menu / Options pauses or resumes. Disconnect pauses and cuts a pad-driven run.</p>
       <h3>Local replay &amp; ghost</h3>
-      <p>The last drive stays in this tab until another starts. Pink shows the other stock hull and board with the same inputs, gear and water, but its own drive, ballast and fins. No collisions or coupled wakes. Model stops end that trace.</p>
+      <p>The last drive stays in this tab until another starts. The live pink ghost has its own stock drive, ballast and fins. Compare hulls replays saved designs with the recorded drive instead. Traces do not collide or exchange wakes.</p>
     </dialog>
     <section id="telemetry">
       <div id="manual-panel" hidden>

@@ -1,6 +1,11 @@
 import { compareLab, labRun, scenarios, shortlist, summarizeLab } from './stability-lab.js';
+import { driveTrial } from './drive-trial.js';
 
-self.onmessage = ({ data: { base, task } }) => {
+self.onmessage = ({ data: { base, task, tape, designs } }) => {
+  if (tape) {
+    for (const design of [null, ...designs]) postMessage({ trial: driveTrial(tape, design) });
+    return;
+  }
   const progress = (phase, done, total) => postMessage({ phase, done, total });
   const plan = shortlist(base, task, (done, total) => progress('Checking fit and righting', done, total));
   const total = plan.designs.filter(d => !d.issue).length * scenarios.length;

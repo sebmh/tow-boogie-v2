@@ -15,6 +15,9 @@ import { recordDrive as newDrive, drivePlayback } from './drive-record.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
 import { manualControls, drawManual, setupFullscreen } from './manual-controls.js';
 import { THROTTLE_SECONDS, wideCarve } from './handling.js';
+import { setupStudio } from './hull-studio.js';
+import { installation } from './hull-library.js';
+import { setupComparison } from './drive-compare.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -123,7 +126,7 @@ const stump = [
 ];
 const settings = structuredClone(TESTS);
 const rollPreview = ['#roll', '#stability'].includes(location.hash);
-let test = ['#manual', '#lake'].includes(location.hash) ? 'manual' : rollPreview || ['#handling', '#carve'].includes(location.hash) ? 'handling'
+let test = ['#manual', '#lake', '#studio'].includes(location.hash) ? 'manual' : rollPreview || ['#handling', '#carve'].includes(location.hash) ? 'handling'
   : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 let tape, recording, replay, live;
@@ -167,16 +170,34 @@ function sliders(container, fields, values, change, prefix = '') {
   }
 }
 
+const studio = setupStudio(() => ({ p, handling: settings.handling }), () => {
+  craftControls();
+  build();
+}, () => {
+  if (running) playback('Paused');
+  if (!tank) return;
+  if (tank.tow) {
+    $('#focus').value = 'craft';
+    $('#focus').onchange();
+  }
+  $('[data-camera=orbit]').click();
+}, () => { viewerDiameter = p.propD; });
+$('#test-hull').onclick = () => {
+  experiment('manual');
+  $('#scene').focus();
+};
+
 function configure() {
   const beater = $('#source').value === 'beater';
   const switching = !!p?.beater !== beater;
-  p = beater ? { ...BEATER } : $('#source').value === 'viewer' ? loadParams() : { ...DEFAULTS };
+  const saved = studio.selected();
+  p = saved ? { ...saved.p } : beater ? { ...BEATER } : $('#source').value === 'viewer' ? loadParams() : { ...DEFAULTS };
+  Object.assign(settings.handling, saved?.mount ?? installation());
   viewerDiameter = p.propD;
   if (switching) {
     Object.assign(settings.acceleration, beater ? V1_DRIVE : DRIVE);
     driveControls();
   }
-  p.insertDeg = 0;
   craftControls();
   build();
 }
@@ -237,6 +258,7 @@ function runSettings() {
 }
 
 function build() {
+  studio.sync();
   offsetControl(p, settings.handling, sliders, reset);
   const fit = $('#fit');
   fit.hidden = true;
@@ -257,6 +279,9 @@ function build() {
     reset();
   } catch (error) {
     tank = null;
+    recording = null;
+    fit.textContent = error.message;
+    fit.hidden = false;
     $('#summary').replaceChildren();
     $('#metrics').replaceChildren();
     for (const id of ['live', 'distance', 'phase', 'motion', 'clock']) $(`#${id}`).textContent = '';
@@ -471,8 +496,8 @@ function draw() {
     view.ghost = show ? pair?.ghost : null;
     $('#drive-replay').disabled = !tape?.inputs.length;
     $('#drive-seek').value = a.tick;
-    const version = tank.p.beater ? 'V1' : 'V2', other = tank.p.beater ? 'V2' : 'V1';
-    $('#tape-status').textContent = replay ? `Replay · ${version} · ${config.lake ? 'Lake' : 'Tank'} · ${tape.stop ?? 'Local'}` :
+    const version = tank.p.beater ? 'V1' : 'V2', other = pair?.name ?? (tank.p.beater ? 'V2' : 'V1');
+    $('#tape-status').textContent = replay ? `Recording · ${version} ${tank.p.L} × ${tank.p.widest} mm · ${config.lake ? 'Lake' : 'Tank'} · ${tape.stop ?? 'Local'}` :
       recording ? `${version} · Recorded ${(tape.inputs.length / HZ).toFixed(1)} s in this tab` :
       tape?.inputs.length ? 'Last drive available · starting replaces it' : `${version} · Records in this tab`;
     const output = $('#ghost-result');
@@ -555,7 +580,8 @@ function fault(error, duringRun = false) {
   $('#report').disabled = true;
   if (!duringRun) {
     $('#manual-panel').hidden = $('#sweep').hidden = true;
-    $('#drive-replay').disabled = $('#ghost-toggle').disabled = $('#drive-options').disabled = true;
+    $('#drive-replay').disabled = !tape?.inputs.length;
+    $('#ghost-toggle').disabled = $('#drive-options').disabled = true;
   }
 }
 
@@ -578,13 +604,14 @@ function reset() {
     if (test === 'handling' && $('#dip-setup').hidden) settings.handling.dip = $('#dip').checked = false;
   }
   if (!tank) return build();
+  if (!p.beater) studio.fit(tank.model);
   try {
     if (tank.tow?.released || tank.handling?.events.fall != null) $('#focus').value = 'pair';
     // Reject incompatible dimensions without exposing a half-reset rig to ResizeObserver.
     const next = { ...tank };
     resetTank(next, test, runSettings());
     tank = view.tank = next;
-    view.rig($('#focus').value);
+    view.rig($('#focus').value, !$('#studio').hidden && view.mode === 'orbit');
   } catch (error) {
     $('#metrics').replaceChildren();
     $('#tow-strip').hidden = $('#drive-strip').hidden = true;
@@ -623,6 +650,7 @@ function reset() {
 }
 
 function experiment(name, rebuild = false) {
+  studio.open(false);
   test = name;
   const manual = name === 'manual', handling = name === 'handling' || manual;
   document.body.classList.toggle('manual', manual);
@@ -811,12 +839,12 @@ function seekDrive(tick) {
   restoreDriveView(tape.track, focus);
 }
 
-$('#drive-replay').onclick = () => {
+function showReplay(enter, trial) {
   if (!tape?.inputs.length) return;
   cancelAnimationFrame(frame);
   playback('Paused');
   remainder = 0;
-  const enter = !replay;
+  const tick = replay ? tank.state.tick : 0;
   document.body.classList.toggle('playing-tape', enter);
   $('header').inert = $('aside').inert = enter || $('article').classList.contains('expanded');
   $('#drive-replay').textContent = enter ? 'Back to live' : 'Replay';
@@ -824,25 +852,41 @@ $('#drive-replay').onclick = () => {
   scene.disabled = enter;
   view.ghost = null;
   if (enter) {
-    live = { tank, track: view.track, focus: view.focus, error: $('#fault').hidden ? null : $('#fault').textContent };
-    replay = drivePlayback(tape);
+    if (!replay) live = { tank, track: view.track, focus: view.focus, scene: scene.value,
+      invalid: $('#manual-panel').hidden, error: $('#fault').hidden ? null : $('#fault').textContent };
+    replay = drivePlayback(tape, trial);
     tank = replay.tank;
+    $('#manual-panel').hidden = false;
+    $('#ghost-toggle').disabled = $('#drive-options').disabled = false;
+    if (trial) $('#ghost-toggle').setAttribute('aria-pressed', 'true');
+    $('#ghost-toggle').title = trial ? `Matched ghost: ${trial.name}` : 'Compare the other stock hull with identical pilot input';
     $('#play').disabled = false;
     $('#focus').disabled = false;
     $('#fault').hidden = true;
     $('#drive-seek').max = tape.inputs.length;
     view.build(tank, tank.settings);
-    seekDrive(0);
+    seekDrive(tick);
   } else {
     replay = null;
     tank = live.tank;
-    view.build(tank, tank.settings);
-    restoreDriveView(live.track, live.focus);
-    if (live.error) fault(new Error(live.error), true);
+    scene.value = live.scene;
+    $('#ghost-toggle').title = 'Compare the other stock hull with identical pilot input';
+    if (live.invalid) build();
+    else {
+      view.build(tank, tank.settings);
+      restoreDriveView(live.track, live.focus);
+      if (live.error) fault(new Error(live.error), true);
+    }
     live = null;
   }
   $('#scene').focus({ preventScroll: true });
-};
+}
+$('#drive-replay').onclick = () => showReplay(!replay);
+setupComparison(() => {
+  if (running) playback('Paused');
+  return { tape, saved: studio.saved(), draft: p.beater ? null :
+    { name: 'Current draft', p: { ...p }, mount: installation(settings.handling) } };
+}, trial => showReplay(true, trial));
 $('#drive-seek').oninput = event => seekDrive(event.target.valueAsNumber);
 $('#ghost-toggle').onclick = event => {
   const button = event.currentTarget;
@@ -966,6 +1010,7 @@ try {
   experiment(test);
   configure();
   if (test === 'manual' && tank) $('[data-camera=follow]').click();
+  if (location.hash === '#studio') studio.open(true);
   if (location.hash === '#carve' || location.hash === '#stability') {
     $('#source').value = 'stock';
     configure();

@@ -8,7 +8,7 @@ const actions = { cut: cutThrottle, release: releaseTow, fall: riderFall };
 
 // Geometry, station polygons and the sea spectrum are constant for a run.
 // Keep only evolving state in each one-second keyframe.
-function capture(tank) {
+export function capture(tank) {
   const { state, forces, tow, handling } = tank;
   const { sections, sea, bow, ...motion } = handling;
   const { stations, ...clearance } = bow;
@@ -76,27 +76,29 @@ export function recordDrive(tank) {
   return tape;
 }
 
-export function drivePlayback(tape) {
+export function applyRecorded(tape, tank) {
+  stepTank(tank, tape.inputs[tank.state.tick]);
+  for (const name of tape.events.get(tank.state.tick) ?? []) actions[name](tank);
+}
+
+export function drivePlayback(tape, trial) {
   const tank = createTank(tape.p, 'manual', tape.settings);
-  const other = tape.checkpoints[0].other ? counterpart(tape) : null;
-  const pair = { tank, ghost: other };
+  const other = trial ? createTank(trial.p, 'manual', trial.settings) :
+    tape.checkpoints[0].other ? counterpart(tape) : null;
+  const pair = { tank, ghost: other, name: trial?.name };
   function advance() {
-    const input = tape.inputs[tank.state.tick];
-    if (!input) return;
-    stepTank(tank, input);
-    ghostStep(pair, ghost => stepTank(ghost, input));
-    for (const name of tape.events.get(tank.state.tick) ?? []) {
-      actions[name](tank);
-      ghostStep(pair, actions[name]);
-    }
+    if (!tape.inputs[tank.state.tick]) return;
+    applyRecorded(tape, tank);
+    ghostStep(pair, ghost => applyRecorded(tape, ghost));
   }
   function seek(tick) {
     if (!Number.isInteger(tick) || tick < 0 || tick > tape.inputs.length) throw new RangeError('Outside recorded drive.');
-    const key = tape.checkpoints[Math.floor(tick / HZ)];
+    const index = Math.floor(tick / HZ), key = tape.checkpoints[index];
     restore(tank, key.main);
-    pair.ghost = key.other ? other : null;
-    pair.limit = key.other ? null : tape.limit;
-    if (pair.ghost) restore(pair.ghost, key.other);
+    const frame = trial ? trial.frames[index] : key.other;
+    pair.ghost = frame ? other : null;
+    pair.limit = frame ? null : (trial ?? tape).limit;
+    if (pair.ghost) restore(pair.ghost, frame);
     while (tank.state.tick < tick) advance();
   }
   seek(0);

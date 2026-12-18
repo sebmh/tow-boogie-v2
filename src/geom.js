@@ -866,7 +866,7 @@ export function buildModel(p) {
   return model;
 }
 
-function warnings(p, m) {
+export function warnings(p, m) {
   const w = [];
   if (p.rockerH > p.thickness - 10) w.push(`Rocker (${p.rockerH}) is too high for a ${p.thickness} mm hull; it is capped at ${rockerH(p)}.`);
   if (p.channelLen > 0) {

@@ -35,7 +35,7 @@ A second page, **servo-box.html**, shows the printed servo box and rudder trunk 
 
 ## Virtual towing tank
 
-Open **Virtual towing tank** from the hull viewer on the same origin. The tank reads that browser's saved hull, including custom dimensions and weights. Select **Default hull** for a baseline, or switch case presets and adjust the hull, load and drive in the tank. Changes reset the experiment without writing back to the viewer. **Restore configuration** reloads the selected source. The tank starts with a straight cassette; Handling has a separate lateral thrust control. Use the viewer's checks for component fit.
+Open **Virtual towing tank** from the hull viewer on the same origin. The tank reads that browser's saved hull, including custom dimensions and weights. Select **Default hull** for a baseline, or switch case presets and adjust the hull, load and drive in the tank. Changes reset the experiment without writing back to the viewer. **Restore configuration** reloads the selected source.
 
 - **Float & settle**: release the craft from the selected height above its static floating position, at the static trim, with zero velocity. Follow CG height and buoyancy for 6 s.
 - **Resistance**: a carriage through the CG prescribes six equal speed increments up to the selected maximum. Each takes 1 s followed by a 2 s hold. **Resistance table** records speed, drag (excluding acceleration force), trim and wetted area at each hold's end. These are samples, not guaranteed equilibria.
@@ -45,6 +45,18 @@ Open **Virtual towing tank** from the hull viewer on the same origin. The tank r
 - **Manual drive**: open `towing-tank.html#manual` for a three-minute, simulation-only free drive in **Follow** view. This runs the same handling, powertrain, tow and stability solvers without timed turns, throttle profiles or scheduled release. It never writes to hardware or to scripted run history.
 
 Drag to orbit, scroll to zoom, or select **Side** for an orthographic waterline. The tracking grid has 0.25 m divisions. Force arrows scale with the square root of magnitude; drag is drawn at its effective height. Carriage and damping forces are not drawn. Traces sample at 20 Hz with independent vertical scales. Playback speed changes the clock, not the physics step.
+
+### Hull studio: design, drive and compare
+
+1. Choose a V2 configuration and open **Hull studio** or load `towing-tank.html#studio`. Type a dimension or drag its slider. Orbit the craft, check mass and CG, and expand **Fit warnings**. Try saving the default as a control, then change **Plan outline → Max width** from 580 to 630 mm and **Save as** a second name.
+2. Select a saved copy, stock V2 or the separate V1 reference and choose **Manual drive**. Drive once and pause. For a V2 example hold ↑ for 3.5 simulated seconds, let it run to 12 s, hold D for 1 s, then coast at that throttle to 14 s. V1 may need a gentler ramp. Changing designs, editing or resetting keeps the recording. Starting another live drive replaces it; reloading clears it.
+3. Open **Compare hulls**. Select up to eight named variants, the current V2 draft or stock V2. **Run comparison** reruns the recorded hull as a control plus each selection independently in a local worker. Pick a pink name to overlay that hull and board, then scrub or resume. Reopen the comparison to switch ghosts at the same tick. **Back to live** returns to the paused setup. Results describe snapshots at comparison time; rerun after editing.
+
+**Saved designs** use separate browser storage (`towboogie-designs.v1`). Names must be unique. Editing a loaded copy never updates the saved original; switching discards unsaved edits. Save the geometry, installed component masses, case offset and sealing, lateral thrust and starboard flap together. Handling and Manual drive use the lateral installation settings. The viewer's test cassette angle is a fit check only: the tank uses a straight cassette and separate thrust yaw. Tracks, hardware clearances and structural estimates are design checks, not extra hydrodynamic forces. The viewer's static towing assumptions do not replace the simulated rider or foil.
+
+**Matched trials** start from each hull's own floating equilibrium and apply the recorded 240 Hz commands and cut, release and fall events, not a prescribed trajectory. The recording fixes rider, gear, controller, motor, battery electrical settings, shaft reaction, **propeller including diameter**, water density, waves, current, wind and duration. Installed mass, placement, appendages and the V1/V2 steering difference remain. Check **Hull and installation differences** for substitutions. The independent paths may encounter different waves. The live stock ghost described below instead uses its own drive.
+
+Read peak absolute heel, minimum of both stern rails and minimum forward-deck clearance over the run. The acceleration column is time to 3 m/s forward through water. Takeoff is the first tick of at least two consecutive seconds of flight under tow. Battery Wh and Wh/km cover the entire recorded interval, including released travel, using integrated through-water craft speed rather than net displacement. A stopped source supplies only its completed prefix. Stops, failed fit screening, ≥35° heel, bow contact, imposed fall, less than 10 m travel or lack of sustained flight at tow end suppress energy comparisons; empty runs need no takeoff. Negative freeboard means a wet edge. Advisory viewer warnings still require inspection. This is an open-loop comparison of estimates, not an equal-distance task, validation or a ranking.
 
 ### What the tank estimates
 
@@ -332,6 +344,8 @@ Pushing to `main` runs the tests and deploys the built page to GitHub Pages.
 src/       viewer: geom.js (model + physics), viewer.js (three.js), drawings.js (SVG), parts.js (BOM), wake.js, main.js (UI);
            tank.js (hull solver), propulsion.js (coupled drive), tow.js (rider and line), handling.js (turns and sea state),
            tank-view.js (tracking scene), tank-main.js (experiments + telemetry), screening.js and screening-controls.js (design sweeps),
+           hull-fields.js (shared schema), hull-studio.js and hull-library.js (V2 edits and named copies),
+           drive-record.js, drive-trial.js and drive-compare.js (manual recordings, matched trials and ghost playback),
            vesc.mjs and replay.js (local recordings)
            servobox.js (servo box layout + linkage), servobox-main.js (servo box page)
 test/      node:test suite

@@ -227,13 +227,16 @@ export class TankView {
         16, 1, new THREE.MeshStandardMaterial({ color: '#6b8196' }));
       v.rbox(v.groups.mast, [x - p.mastChord / 2, x + p.mastChord / 2], [-p.mastThickness / 2, p.mastThickness / 2],
         [-span, 0], p.mastThickness / 2, 0, dark);
-    } else v.build(tank.p, tank.model, propeller);
+    } else {
+      // The pinned test cassette is a fit check. Only the simulated thrust yaw turns the pod here.
+      v.build({ ...tank.p, insertDeg: 0 }, tank.model, propeller);
+    }
     this.blade = v.groups.rudder.getObjectByName('rudder-blade');
     this.tank = tank;
     this.reframe = true;
   }
 
-  rig(focus) {
+  rig(focus, keepOrbit = false) {
     const lake = !!this.tank.handling?.sea.lake;
     const reframe = this.reframe || !!this.rider !== !!this.tank.tow || this.focus !== focus || lake !== this.onLake;
     this.onLake = lake;
@@ -269,7 +272,7 @@ export class TankView {
     this.focus = focus;
     this.track = [];
     this.pose();
-    if (reframe || this.rider || this.mode === 'side') this.camera(this.mode);
+    if (!keepOrbit && (reframe || this.rider || this.mode === 'side')) this.camera(this.mode);
     this.reframe = false;
   }
 

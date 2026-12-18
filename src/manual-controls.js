@@ -1,0 +1,91 @@
+const $ = selector => document.querySelector(selector);
+const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space'];
+
+export function manualControls({ active, running, start, pause, cut }) {
+  const held = new Map();
+  const buttons = [...document.querySelectorAll('[data-drive]')];
+  const input = { throttle: 0, turn: 0, cut: false };
+  function sync() {
+    const down = new Set(held.values());
+    input.throttle = Number(down.has('KeyW')) - Number(down.has('KeyS'));
+    input.turn = Number(down.has('KeyD')) - Number(down.has('KeyA'));
+    input.cut = down.has('Space');
+    for (const button of buttons) button.setAttribute('aria-pressed', down.has(button.dataset.drive));
+  }
+  function clear() {
+    held.clear();
+    sync();
+  }
+  function press(id, code) {
+    if (!running() && code === 'KeyW') start();
+    if (code === 'Space') {
+      // Require a fresh W press after a cut, even if the old key is still down.
+      for (const [key, value] of held) if (value === 'KeyW') held.delete(key);
+      cut();
+    } else if (!running() || (input.cut && code === 'KeyW')) return;
+    held.set(id, code);
+    sync();
+  }
+  function release(id) {
+    if (held.delete(id)) sync();
+  }
+  const editing = target => target instanceof Element &&
+    (target.isContentEditable || target.closest('input, select, textarea, dialog, summary, a, [role=textbox]'));
+  window.addEventListener('keydown', event => {
+    if (!keys.includes(event.code) || !active() || document.hidden || document.querySelector('dialog[open]') ||
+        event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || editing(event.target)) return;
+    if (event.code === 'Space' && event.target.closest?.('button:not([data-drive])') && !running()) return;
+    event.preventDefault();
+    if (!event.repeat) press(event.code, event.code);
+  });
+  window.addEventListener('keyup', event => release(event.code));
+  document.addEventListener('focusin', event => {
+    if (active() && editing(event.target)) clear();
+  });
+  for (const button of buttons) {
+    button.onpointerdown = event => {
+      if (event.button || !active()) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      press(event.pointerId, button.dataset.drive);
+    };
+    button.onlostpointercapture = button.onpointercancel = button.onpointerup = event => release(event.pointerId);
+    button.onkeydown = event => {
+      if (!active() || event.code !== 'Enter' || event.metaKey || event.altKey || event.ctrlKey) return;
+      event.preventDefault();
+      if (!event.repeat) press('Enter', button.dataset.drive);
+    };
+  }
+  function suspend() {
+    clear();
+    if (active() && running()) pause();
+  }
+  window.addEventListener('blur', suspend);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
+  return { input, clear };
+}
+
+export function drawManual({ handling: h, state: a, p, tow }) {
+  const { throttle, angle, steering } = h.manual;
+  const degrees = n => (n * 180 / Math.PI).toFixed(1);
+  $('#manual-throttle').textContent = `${(throttle * 100).toFixed(1)}%`;
+  $('#manual-bar').value = throttle;
+  $('#manual-helm').textContent = steering === 'none' ? 'No steering' :
+    `${steering === 'rider' ? 'Rider' : 'Rudder'} ${angle.toFixed(1)}°`;
+  $('#manual-speed').textContent = `${h.waterSpeed.toFixed(2)} m/s`;
+  $('#manual-trim').textContent = `${degrees(a.pitch)}° / ${degrees(a.roll)}°`;
+  const warning = $('#manual-warning');
+  const alerts = [];
+  if (h.bow.onset != null) alerts.push('Bow deck wet · beyond model');
+  else if (h.bow.plough) alerts.push('Plough risk');
+  if (h.port.freeboard <= 0) alerts.push('Port rail wet');
+  if (h.starboard.freeboard <= 0) alerts.push('Starboard rail wet');
+  if (Math.abs(a.roll) > 25 * Math.PI / 180) alerts.push('Large heel');
+  warning.textContent = alerts.join(' · ');
+  $('#manual-guide').textContent = steering === 'rudder' ? 'A / D steer the V2 rudder left / right.' :
+    steering === 'rider' ? 'A / D aim the rider left / right. A taut line tends to turn the bow the other way.' :
+      `${tow?.released ? 'Line released. ' : ''}${p.beater ? 'V1 has no rudder.' : 'Rider steering unavailable.'} Throttle only.`;
+  for (const button of document.querySelectorAll('[data-drive=KeyA], [data-drive=KeyD]')) {
+    button.disabled = steering === 'none';
+  }
+}

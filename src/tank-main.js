@@ -1,6 +1,6 @@
 import { CASES, DEFAULTS, caseName } from './geom.js';
 import { loadParams } from './params.js';
-import { createTank, HZ, releaseTow, resetTank, stepTank, TESTS } from './tank.js';
+import { createTank, cutThrottle, HZ, releaseTow, resetTank, stepTank, TESTS } from './tank.js';
 import { DRIVE, V1_DRIVE, RUN_HARDWARE, drivePoint } from './propulsion.js';
 import { TankView } from './tank-view.js';
 import { BEATER } from './beater.js';
@@ -11,6 +11,7 @@ import { designFields } from './screening.js';
 import { setupScreening } from './screening-controls.js';
 import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse } from './handling-controls.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
+import { manualControls, drawManual } from './manual-controls.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -37,6 +38,10 @@ setup.tow = {
 setup.handling = {
   text: 'Compare steering, roll and stern freeboard. Select Stern to sight both rails. Wake is visual only.',
   inputs: setup.acceleration.inputs,
+};
+setup.manual = {
+  text: 'Drive for 3 minutes. Hold W for 6 s to reach 75%, S to ease off. Space cuts thrust. Steering centres on release. Switching tabs pauses. Simulation only.',
+  inputs: [],
 };
 const hull = [
   ['mBattery', 'Battery module', 4, 25, 0.5, 'kg'],
@@ -115,8 +120,16 @@ const stump = [
 ];
 const settings = structuredClone(TESTS);
 const rollPreview = location.hash === '#roll';
-let test = rollPreview || location.hash === '#handling' ? 'handling' : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
+let test = location.hash === '#manual' ? 'manual' : rollPreview || location.hash === '#handling' ? 'handling'
+  : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
+const controls = manualControls({
+  active: () => test === 'manual' && !!tank?.handling?.manual && !$('#play').disabled,
+  running: () => running,
+  start: () => $('#play').click(),
+  pause: () => playback('Paused'),
+  cut: () => { cutThrottle(tank); draw(); },
+});
 
 function sliders(container, fields, values, change) {
   container.replaceChildren();
@@ -192,9 +205,14 @@ function preset(hardware) {
 }
 
 function runSettings() {
-  if (test === 'handling') {
+  if (test === 'handling' || test === 'manual') {
     const gear = Object.fromEntries(Object.keys(TOW).map(key => [key, settings.tow[key]]));
-    return { ...settings.acceleration, ...settings.handling, ...gear };
+    const config = { ...settings.acceleration, ...settings.handling, ...gear };
+    if (test === 'manual') Object.assign(config, {
+      duration: TESTS.manual.duration, steering: $('#steering').value, releaseAt: 0, dip: false,
+      helm: 0, riderTurn: 0, heel: 0, eyeOffset: 0,
+    });
+    return config;
   }
   return test === 'tow' ? { ...settings.acceleration, ...settings.tow } : settings[test];
 }
@@ -259,13 +277,15 @@ function makeTrace([name, unit, decimals, colour, value]) {
   return {
     sample() {
       const y = value();
-      samples.push([tank.state.time / tank.settings.duration * 200, y]);
+      samples.push([tank.state.time, y]);
+      if (test === 'manual' && samples.length > 401) samples.shift();
       min = Math.min(min, y);
       max = Math.max(max, y);
     },
     draw() {
       div.querySelector('strong').textContent = value().toFixed(decimals);
-      const path = samples.map(([x, y]) => `${x.toFixed(2)},${(46 - 44 * (y - min) / (max - min || 1)).toFixed(2)}`);
+      const duration = test === 'manual' ? 20 : tank.settings.duration;
+      const path = samples.map(([x, y]) => `${((x - samples[0][0]) / duration * 200).toFixed(2)},${(46 - 44 * (y - min) / (max - min || 1)).toFixed(2)}`);
       div.querySelector('path:last-child').setAttribute('d', `M${path.join('L')}`);
     },
   };
@@ -419,8 +439,7 @@ function report() {
 function draw() {
   const { state: a, forces: f, settings: config } = tank;
   if (tank.tow?.released && view.focus === 'pair') {
-    $('#focus').value = 'rider';
-    view.focus = 'rider';
+    $('#focus').value = view.focus = test === 'manual' ? 'craft' : 'rider';
     view.camera(view.mode);
   }
   view.pose();
@@ -462,11 +481,13 @@ function draw() {
     $('#tow-energy').textContent = `${a.energyWh.toFixed(2)} Wh`;
   }
   if (tank.handling) drawHandling(tank);
+  if (tank.handling?.manual) drawManual(tank);
   $('#motion').textContent = `CG ${Math.round(a.z * 1000)} mm · Pitch rate ${Math.round(a.rate * 1800 / Math.PI) / 10} °/s · Accel ${Math.round(f.ax * 100) / 100} m/s²`;
 }
 
 function playback(status) {
   running = status === 'Running';
+  if (!running) controls.clear();
   $('#state').textContent = status;
   $('#state').classList.toggle('running', running);
   $('#play span').textContent = running ? 'Pause' : status === 'Complete' ? 'Replay' : status === 'Paused' ? 'Resume' : 'Run';
@@ -484,16 +505,18 @@ function fault(error, duringRun = false) {
   $('#release').disabled = true;
   $('#focus').disabled = true;
   $('#report').disabled = true;
+  if (!duringRun) $('#manual-panel').hidden = true;
 }
 
 function reset() {
   $('#checkpoint').hidden = true;
   if (!p) return;
-  if (test === 'handling') {
+  if (test === 'handling' || test === 'manual') {
     const empty = !settings.handling.withRider;
     $('#rider-cases').hidden = $('#carve').hidden = $('#tow-setup').hidden = $('#tow-tools').hidden = empty;
-    $('#compare-launch').hidden = $('#dip-setup').hidden = empty || settings.tow.launch !== 'prone';
-    if ($('#dip-setup').hidden) settings.handling.dip = $('#dip').checked = false;
+    $('#compare-launch').hidden = $('#dip-setup').hidden = test === 'manual' || empty || settings.tow.launch !== 'prone';
+    $('#manual-steering').hidden = test !== 'manual' || empty || !!p.beater;
+    if (test === 'handling' && $('#dip-setup').hidden) settings.handling.dip = $('#dip').checked = false;
   }
   if (!tank) return build();
   try {
@@ -523,6 +546,7 @@ function reset() {
   $('#tow-strip').hidden = !tank.tow;
   $('#handling-strip').hidden = $('#course').hidden = !tank.handling;
   $('#rail-data').hidden = $('#direction').hidden = !tank.handling;
+  $('#manual-panel').hidden = test !== 'manual';
   $('#report').disabled = false;
   run = { peakThrust: 0, peakAccel: 0, speed: 0, power: 0, steady: true };
   $('#metrics').replaceChildren();
@@ -537,31 +561,36 @@ function reset() {
 
 function experiment(name, rebuild = false) {
   test = name;
+  const manual = name === 'manual', handling = name === 'handling' || manual;
+  document.body.classList.toggle('manual', manual);
+  $('#manual-steering').hidden = !manual;
+  $('[data-camera=follow]').hidden = !manual;
   for (const button of document.querySelectorAll('[data-test]')) button.setAttribute('aria-pressed', button.dataset.test === name);
-  $('#description').textContent = setup[name].text + (name === 'handling' ? '' : ' Roll is omitted.');
-  $('[data-camera=top]').hidden = $('[data-camera=stern]').hidden = name !== 'handling';
-  if (name !== 'handling' && ['stern', 'top'].includes(view.mode)) $('[data-camera=orbit]').click();
+  $('#description').textContent = setup[name].text + (handling ? '' : ' Roll is omitted.');
+  $('[data-camera=top]').hidden = $('[data-camera=stern]').hidden = !handling;
+  if ((!handling && ['stern', 'top'].includes(view.mode)) || (!manual && view.mode === 'follow')) $('[data-camera=orbit]').click();
   sliders($('#settings'), setup[name].inputs, settings[name], reset);
   $('#results').hidden = name !== 'resistance';
-  const powered = name === 'acceleration' || name === 'tow' || name === 'handling';
-  $('#handling-setup').hidden = name !== 'handling';
-  $('#report').hidden = !powered;
+  const powered = name === 'acceleration' || name === 'tow' || handling;
+  $('#handling-setup').hidden = !handling;
+  $('#report').hidden = !powered || manual;
   $('#powertrain').hidden = !powered;
   $('#installation').hidden = powered;
   $('#tow-setup').hidden = $('#tow-tools').hidden = name !== 'tow';
   $('.context').textContent = name === 'tow' ? 'Calm water · Rider tow' : 'Calm water · Empty craft';
-  if (name === 'tow' || name === 'handling') $('#focus').value = 'pair';
+  if (name === 'tow' || handling) $('#focus').value = 'pair';
   if (powered) $('#prop').before($('#mount'));
   else $('#installation').append($('#mount'));
   $('#design').open = !powered;
   if (rebuild) build();
   else reset();
+  if (manual && tank) $('[data-camera=follow]').click();
 }
 
 let frame;
 function advance() {
-  stepTank(tank);
-  if (tank.forces.drive) recordDrive();
+  stepTank(tank, controls.input);
+  if (tank.forces.drive && test !== 'manual') recordDrive();
   if (tank.state.tick % (HZ / 20) === 0) sample();
   if (tank.state.time >= tank.settings.duration) playback('Complete');
 }
@@ -637,13 +666,19 @@ function animate(now) {
 
 $('#play').onclick = () => {
   cancelAnimationFrame(frame);
-  if (running) return playback('Paused');
+  if (running) {
+    playback('Paused');
+    if (test === 'manual') $('#scene').focus({ preventScroll: true });
+    return;
+  }
   if (tank.state.time >= tank.settings.duration) reset();
   playback('Running');
+  if (test === 'manual') $('#scene').focus({ preventScroll: true });
   lastTime = performance.now();
   frame = requestAnimationFrame(animate);
 };
 $('#reset').onclick = reset;
+$('#steering').onchange = reset;
 $('#release').onclick = () => {
   releaseTow(tank);
   draw();
@@ -658,7 +693,10 @@ $('#reset-gear').onclick = () => {
   towControls(settings.tow, sliders, reset);
   reset();
 };
-$('#notes').onclick = () => $('#info').showModal();
+$('#notes').onclick = () => {
+  if (test === 'manual' && running) playback('Paused');
+  $('#info').showModal();
+};
 setupReplay(() => {
   if (running) playback('Paused');
   return { p, config: settings.acceleration };
@@ -691,7 +729,7 @@ for (const button of document.querySelectorAll('[data-test]')) button.onclick = 
 const cameras = document.querySelectorAll('[data-camera]');
 for (const button of cameras) button.onclick = () => {
   $('#focus').hidden = button.dataset.camera === 'stern';
-  $('#forces').hidden = ['top', 'stern'].includes(button.dataset.camera);
+  $('#forces').hidden = ['top', 'stern', 'follow'].includes(button.dataset.camera);
   view.camera(button.dataset.camera);
   for (const option of cameras) option.setAttribute('aria-pressed', option === button);
 };
@@ -706,6 +744,7 @@ try {
   towControls(settings.tow, sliders, reset);
   experiment(test);
   configure();
+  if (test === 'manual' && tank) $('[data-camera=follow]').click();
   if (rollPreview && tank) {
     $('[data-camera=stern]').click();
     $('#rail-setup').open = true;

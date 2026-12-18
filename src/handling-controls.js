@@ -58,6 +58,7 @@ export function sampleCourse(tank, track) {
   const { x, y, time, speed, heading } = tank.state;
   const board = tank.tow?.state;
   track.push({ x, y, time, speed, heading, bx: board?.x, by: board?.y });
+  if (tank.handling.manual && track.length > 401) track.shift();
   const xs = track.map(a => a.x), ys = track.map(a => a.y);
   if (board) {
     xs.push(...track.map(a => a.bx));

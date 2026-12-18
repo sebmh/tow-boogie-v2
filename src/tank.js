@@ -3,7 +3,7 @@ import { appendageParts, bottomZ, buildCraft, clamp, sampleXs, section } from '.
 import { DRIVE, V1_DRIVE, drivePoint, submergedFraction } from './propulsion.js';
 import { buildBeater } from './beater.js';
 import { TOW, startTow, coupleTow, advanceRider } from './tow.js';
-import { HANDLING, advanceMotion, elevation, handlingLoads, startHandling, throttleAt, waveFrame } from './handling.js';
+import { HANDLING, advanceManual, advanceMotion, elevation, handlingLoads, startHandling, throttleAt, waveFrame } from './handling.js';
 import { heeledImmersion, orientation } from './rails.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
@@ -14,6 +14,7 @@ export const TESTS = {
   acceleration: { duration: 12, ramp: 4, throttle: 80, ...DRIVE },
   tow: { duration: 20, ramp: 6, throttle: 75, ...TOW },
   handling: { duration: 20, ramp: 6, throttle: 75, ...TOW, ...HANDLING },
+  manual: { duration: 180, ...TOW, ...HANDLING, steering: 'rudder' },
 };
 
 function strips(p) {
@@ -90,7 +91,7 @@ function evaluate(tank, state, dt = 0) {
   const re = Math.max(1e5, speed * length / 1e-6);
   const friction = q * wetted * (0.075 / (Math.log10(re) - 2) ** 2 + 0.0004);
   const wave = 0.12 * buoyancy * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
-  const powered = test === 'acceleration' || test === 'tow' || test === 'handling';
+  const powered = test === 'acceleration' || test === 'tow' || !!tank.handling;
   const throttle = powered ? throttleAt(tank, time) : 0;
   const propX = p.propX / 1000, propZ = -p.shaftDepth / 1000;
   const rotate = tank.handling && orientation(state);
@@ -163,7 +164,8 @@ export function createTank(p, test, overrides = {}) {
 
 export function resetTank(tank, test, overrides = {}) {
   const { cgX, cgZ, model } = tank;
-  const powered = test === 'acceleration' || test === 'tow' || test === 'handling';
+  const handling = test === 'handling' || test === 'manual';
+  const powered = test === 'acceleration' || test === 'tow' || handling;
   const drive = tank.p.beater ? V1_DRIVE : DRIVE;
   const settings = { ...TESTS[test], ...(powered ? drive : {}), ...overrides };
   tank.test = test;
@@ -174,13 +176,19 @@ export function resetTank(tank, test, overrides = {}) {
   tank.state = { tick: 0, time: 0, x: 0, z, pitch, speed: 0, vz: 0, rate: 0, usedAh: 0, energyWh: 0 };
   tank.tow = null;
   tank.handling = null;
-  if (test === 'handling') startHandling(tank);
+  if (handling) startHandling(tank);
   if (test === 'tow' || (tank.handling && settings.withRider)) startTow(tank);
   evaluate(tank, tank.state);
 }
 
 export function releaseTow(tank) {
   tank.tow.released = true;
+  evaluate(tank, tank.state);
+}
+
+export function cutThrottle(tank) {
+  if (!tank.handling?.manual) throw new Error('Throttle cut requires Manual drive.');
+  tank.handling.manual.throttle = 0;
   evaluate(tank, tank.state);
 }
 
@@ -201,7 +209,7 @@ export function bareHullReference(p, speed) {
 }
 
 // Fixed-step semi-implicit Euler. The carriage acts through the CG; no pitch constraint.
-export function stepTank(tank) {
+export function stepTank(tank, input) {
   const { state: a, forces: f, settings } = tank;
   if (a.tick >= settings.duration * HZ) return;
   const tick = a.tick + 1, time = tick / HZ;
@@ -222,5 +230,6 @@ export function stepTank(tank) {
   }
   tank.state = state;
   if (tank.tow) advanceRider(tank.tow, 1 / HZ, tank.handling?.sea, a.time);
+  if (tank.handling?.manual) advanceManual(tank, input, 1 / HZ);
   evaluate(tank, state, 1 / HZ);
 }

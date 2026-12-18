@@ -76,7 +76,7 @@ export function drawRails({ state: a, forces: f, handling: h, tow, settings }) {
   $('#bow-volume').textContent = `${mm(b.keelDepth)} mm · ${(b.reserve * 1000).toFixed(2)} L`;
   $('#stern-lift').textContent = r ? `${deg(r.angle)}° · ${(-r.fz).toFixed(1)} N / ${r.craftMoment.toFixed(1)} N·m` : '—';
   $('#command').textContent = `${Math.round(f.throttle * 100)}% · ${Math.round(f.drive.thrust)} N / ${f.driveMoment.toFixed(1)} N·m`;
-  const profile = settings.dip ? h.dipPhase ?? 'Dip not triggered' : 'Steady ramp';
+  const profile = h.manual ? 'Manual' : settings.dip ? h.dipPhase ?? 'Dip not triggered' : 'Steady ramp';
   const warning = b.onset != null ? `Bow deck wet at ${onset(b)} s · Beyond model: dive and recovery unresolved`
     : b.ploughAt != null ? `Plough risk ${b.plough ? 'now' : `at ${b.ploughAt.toFixed(2)} s`} · Deck clear` : 'Deck clear';
   $('#bow-status').textContent = `${profile} · Forward 20% · Low edge X ${Math.round(b.x)} mm · ${warning}`;

@@ -41,6 +41,22 @@ aside h2 { margin-bottom: 14px; }
 #experiments button:hover { background: #192d3c; }
 #experiments button[aria-pressed=true], .controls [aria-pressed=true] { color: var(--mint); background: #103333; border-color: #27715f; }
 #experiments span { margin-left: auto; font: 12px var(--mono); color: var(--muted); }
+#manual-steering { margin-top: 14px; }
+#manual-panel { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+#manual-readings { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+#manual-readings strong { display: block; color: #eff8ff; font: 600 16px/1.65 var(--mono); }
+#manual-readings #manual-throttle { color: var(--mint); }
+#manual-panel #manual-bar { display: block; width: 90%; margin: 0; height: 4px; }
+#manual-keys { margin: 10px 0 7px; flex-wrap: wrap; gap: 6px; }
+#manual-keys button { touch-action: none; user-select: none; flex: 1; justify-content: center; padding: 8px 5px; }
+#manual-keys kbd { font: 600 13px var(--mono); }
+#manual-keys [data-drive=Space] { color: #ffba77; }
+#manual-keys [aria-pressed=true] { color: var(--bg); background: var(--mint); }
+#manual-warning { color: #ffba77; }
+#manual-warning:not(:empty) { margin-top: 6px; }
+body.manual #release-help, body.manual .slider:has(#releaseAt), body.manual #checkpoints, body.manual #compare-rails,
+body.manual #steer, body.manual #timed, body.manual #calm, body.manual #rider-cases, body.manual #carve,
+body.manual #no-rudder, body.manual div:has(> #turn-delta) { display: none; }
 aside p, .footer { font-size: 12px; color: var(--muted); }
 aside p { margin-top: 12px; }
 label, summary { font-size: 13px; font-weight: 500; }
@@ -274,6 +290,11 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
   #telemetry { padding: 12px; }
 }
 @media (max-width: 560px) {
+  #manual-readings { grid-template-columns: 1fr 1fr; }
+  #manual-readings strong { font-size: 14px; }
+  #manual-keys button { flex-direction: column; gap: 2px; }
+  body.manual .controls { gap: 2px; }
+  body.manual .tools { flex-wrap: wrap; }
   #direction { left: 12px; font-size: 11px; }
   .controls button { padding-inline: 5px; }
   #forces svg { display: none; }

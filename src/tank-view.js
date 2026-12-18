@@ -159,17 +159,9 @@ export class TankView {
     v.scene.add(this.water = waterSurface());
     this.wake = wakeSurface();
     v.scene.add(this.wake.mesh);
-    const axis = v.line(v.scene, [[0, 0, 0], [0, 0, 0]], '#57edc5');
-    const offset = v.line(v.scene, [[0, 0, 0], [0, 0, 0]], '#ffba77');
-    this.guides = [axis, offset];
-    for (const guide of this.guides) {
-      guide.visible = false;
-      guide.frustumCulled = false;
-      guide.renderOrder = 2;
-      guide.material.depthTest = false;
-      guide.material.transparent = true;
-      guide.material.opacity = 0.85;
-    }
+    this.guides = ['#57edc5', '#ffba77'].map(colour => v.line(v.scene, [[0, 0, 0], [0, 0, 0]],
+      colour, { opacity: 0.85, depthTest: false, order: 2 }));
+    for (const guide of this.guides) guide.frustumCulled = guide.visible = false;
     v.scene.add(new THREE.HemisphereLight(0xdff5ff, 0xa3d9ff, 1));
     v.controls.enablePan = false;
     v.controls.minDistance = 900;
@@ -252,11 +244,16 @@ export class TankView {
     } else if (mode === 'side') {
       v.setView('side');
     } else {
-      const distance = Math.max(height * 2.55, width * (wide ? 2.15 : 2.6) / v.persp.aspect);
+      const follow = mode === 'follow';
+      const distance = follow ? Math.max(width * 1.48, width * 1.15 / v.persp.aspect, height * 2.6)
+        : Math.max(height * 2.55, width * (wide ? 2.15 : 2.6) / v.persp.aspect);
+      if (follow && wide) target.y = 200;
       v.camera = v.persp;
       v.controls.enabled = true;
       v.controls.target.copy(target);
-      v.persp.position.set(wide ? -0.24 : -0.58, wide ? 0.26 : 0.54, 1).setLength(distance).add(target);
+      if (follow) v.persp.position.set(-1, 0.56, 0.22);
+      else v.persp.position.set(wide ? -0.24 : -0.58, wide ? 0.26 : 0.54, 1);
+      v.persp.position.setLength(distance).add(target);
       v.controls.update();
     }
     v.camera.updateMatrixWorld();
@@ -319,10 +316,11 @@ export class TankView {
     const [weight, buoyancy, lift, drag, thrust, line, foil, helm] = this.vectors;
     const stern = this.mode === 'stern' && !!this.tank.handling;
     const top = this.mode === 'top';
-    document.querySelector('#overlay').style.visibility = top || stern ? 'hidden' : '';
+    const follow = this.mode === 'follow';
+    document.querySelector('#overlay').style.visibility = top || stern || follow ? 'hidden' : '';
     document.querySelector('#rail-marks').hidden = !stern;
     if (stern) this.drawRails(project, el);
-    if (top || stern) return;
+    if (top || stern || follow) return;
     const craft = !tow || this.focus === 'craft';
     weight(project, 0, 0, 0, craft ? -f.weight : 0, this.tank.p.beater && f.thrustX > 0 ? 30 : 0);
     buoyancy(project, f.buoyancyArm, 0, 0, craft ? f.buoyancy : 0, 0, f.buoyancyY);

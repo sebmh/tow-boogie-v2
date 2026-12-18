@@ -42,6 +42,7 @@ Open **Virtual towing tank** from the hull viewer on the same origin. The tank r
 - **Acceleration**: start from rest, ramp linearly to the requested controller duty ceiling, then hold it for the balance of 12 s. Forward speed is integrated from thrust and resistance; no final speed is prescribed. **Drive data & comparison** captures the operating point and compares the last two completed powered runs in this page. Peak thrust and acceleration use all physics steps. Cruise speed and DC power average the final second; an asterisk marks runs still changing speed (absolute acceleration at least 0.1 m/s² during that second).
 - **Tow & foil**: tow a separate rider and board for 20 s. Choose **Both craft**, **Rider** or **Tow craft** to track either end of the line. **Release line** works while running or paused. For repeatable releases set a time under **Tow line** (0 stays attached); the motor continues its ramp and the rider coasts independently. Reset reconnects the line. The last two tow results are kept separately from unloaded acceleration runs.
 - **Handling & waves**: compare a timed turn with an empty craft or the same rider setup. V2 has an editable rudder. V1 has no blade; try a rider turn, lateral tow attachment or crosswind instead. **Mid-turn** and **Finish run** advance the same fixed steps without waiting for playback. Run history is separate from the straight tests. **Straight run in calm water** zeros the commands and disturbances without changing gear or throttle.
+- **Manual drive**: open `towing-tank.html#manual` for a three-minute, simulation-only free drive in **Follow** view. This runs the same handling, powertrain, tow and stability solvers without timed turns, throttle profiles or scheduled release. It never writes to hardware or to scripted run history.
 
 Drag to orbit, scroll to zoom, or select **Side** for an orthographic waterline. The tracking grid has 0.25 m divisions. Force arrows scale with the square root of magnitude; drag is drawn at its effective height. Carriage and damping forces are not drawn. Traces sample at 20 Hz with independent vertical scales. Playback speed changes the clock, not the physics step.
 
@@ -135,7 +136,7 @@ For a baseline select **V2 · Default hull**, **Handling & waves**, tow rider, C
 
 ### Roll, stern rails and launch trim
 
-Open `towing-tank.html#roll` for **Stern**. Looking forward, port is left and starboard right. **Moment breakdown** pauses at the current tick. Handling alone includes these transverse loads; the first four experiments and design sweep stay straight. None of the following comparisons are measurements, calibration targets or safety predictions.
+Open `towing-tank.html#roll` for **Stern**. Looking forward, port is left and starboard right. **Moment breakdown** pauses at the current tick. Handling and Manual drive include these transverse loads; the first four experiments and design sweep stay straight. None of the following comparisons are measurements, calibration targets or safety predictions.
 
 - `src/rails.js` solves displacement, pitch and roll together at rest. The provisional V1 combined box offset of 15 mm to port gives +0.91° list (port down); the V2 starboard VESC and centred battery give −1.13°. Box displacement is limited by both ends of the footprint, with 2 mm per side in the V2 channel. Initial heel is an extra disturbance.
 - Each heeled section clips its polygon, including both rails and the channel, to a local waterline (wave linearized across the slice). Displaced first moments supply righting moments directly. The **one** planing load tilts with heel; linear bottom immersion weighting shifts its lateral centre toward the deeper side. No extra planing spring. Damping uses 0.625 of critical based on the static roll derivative and scales with wet footprint. No water retention, breaking waves, slamming or resolved flooding.
@@ -149,6 +150,14 @@ Open `towing-tank.html#roll` for **Stern**. Looking forward, port is left and st
 Bow clearance is the lowest local outer deck edge on the forward fifth, including the tip. Reserve is the remaining unsubmerged hull volume there using each hull's rocker, flare and channel. The **plough risk** heuristic is negative pitch with the keel at 90% of length wet above 1 m/s forward speed. It is not a measured onset. The first bow deck contact flags all subsequent motion as outside the model, even if the integrator continues.
 
 With default V1 the line angle rises from 1.6° at 3 s to 7.2° at 6 s, with 35 N of stern lift. Trim still reaches +8.3° at 6 s before flattening to +1.3° at 10 s; standing alone does not set trim. Minimum bow clearance after standing falls from 74.7 to 8.1 mm with the dip. Moving the box 90 mm forward gives marginal contact (−0.6 mm) **during the hold**, not evidence that reapplying power caused a dive. This difference is smaller than plausible geometry uncertainty. V2 defaults give 181.9 versus 105.3 mm. Box position, hardware and hull differ; these are not isolated hull effects.
+
+### Driving the simulation
+
+Choose the hull and load first. **W** starts or resumes and adds 12.5 percentage points per simulated second. For the standard prone launch, hold it for six simulated seconds to reach 75%, then let go. **S** backs off at the same rate. Throttle holds on release and cannot reverse. **Space** cuts the command immediately without freezing motion. Press W again to reapply. The on-screen buttons also accept press-and-hold.
+
+**A / D** steer left / right, reaching full deflection in 0.5 s and returning to neutral when released. V2 uses its immersed rudder (±12°) by default. When towing, switch **A / D control** to rider carve (±18° aim, rudder neutral). V1 only has rider steering. In carve mode, D aims the rider right; a taut line pulls the stern right and tends to turn the bow left. Once released there is no rider steering. An empty V1 has throttle only.
+
+Pause or leave the tab to clear held inputs and freeze the simulation. The setpoint is retained; reset starts again at zero. Controls do not capture typing in form fields or dialogs. After editing, select **Run** to focus the scene. Changing the setup resets the run. The ground trace and plots show at most the last 20 seconds; rail and bow events cover the entire run. The same motion limits apply as in Handling.
 
 ### Rider, board and foil
 

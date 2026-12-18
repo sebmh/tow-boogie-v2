@@ -37,9 +37,14 @@
         <button data-test="acceleration"><svg viewBox="0 0 24 24"><path d="M3 19a10 10 0 1 1 18 0M12 14l5-6M5 10l2 1m5-6v2"/><circle cx="12" cy="15" r="2"/></svg>Acceleration<span>12 s</span></button>
         <button data-test="tow"><svg viewBox="0 0 24 24"><circle cx="6" cy="4" r="2"/><path d="m6 7-2 5 5 2-2 3M6 8l5 2 11-2M2 18h10m-6 0v4m-4 0h8m5-10h7l-2 3h-4z"/></svg>Tow &amp; foil<span>20 s</span></button>
         <button data-test="handling"><svg viewBox="0 0 24 24"><path d="M3 19V9a6 6 0 0 1 12 0v8m-5-5 5 5 5-5"/></svg>Handling &amp; waves<span>20 s</span></button>
+        <button data-test="manual"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 10h18M8 10l4 5 4-5m-4 5v6"/></svg>Manual drive<span>3 min</span></button>
       </div>
       <p id="description"></p>
       <div id="settings"></div>
+      <div id="manual-steering" hidden>
+        <label for="steering">A / D control</label>
+        <select id="steering"><option value="rudder">V2 rudder</option><option value="rider">Rider carve · neutral helm</option></select>
+      </div>
     </section>
     <section id="handling-setup" hidden>
       <h2>Roll &amp; rails</h2>
@@ -85,7 +90,7 @@
       <p id="no-rudder" hidden>V1 has no rudder. Try rider turns or a crosswind.</p>
       <div id="steer"></div>
       <div id="carve"></div>
-      <details><summary>Timing &amp; initial heel</summary><div id="timing"></div>
+      <details id="timed"><summary>Timing &amp; initial heel</summary><div id="timing"></div>
         <p>Commands ramp over 0.75 s. Positive helm steers right. Positive rider angle aims right of the line, pulling the stern right and tending to turn the bow left.</p>
       </details>
       <details id="rudder-setup"><summary>Rudder geometry</summary><div id="rudder"></div>
@@ -112,7 +117,7 @@
       <p>Estimated outlines, profiles, lift and drag. Switching wings keeps your profile, incidence and rear setup.</p>
       <details><summary>Tow line</summary>
         <div id="line-inputs"></div>
-        <p>Release at 0 keeps the line attached. You can also release during the run.</p>
+        <p id="release-help">Release at 0 keeps the line attached. You can also release during the run.</p>
       </details>
       <details><summary>Rider &amp; balance</summary>
         <div id="balance-inputs"></div>
@@ -165,12 +170,12 @@
       </details>
       <details><summary>Component weights</summary><div id="drive"></div></details>
       <button class="link" id="revert">Restore configuration</button>
-      <p>Edits reset the test, not your saved hull. The pod is locked straight.</p>
+      <p>Edits reset the test, not your saved hull. Lateral thrust is available in Handling and Manual drive.</p>
     </section>
   </aside>
   <article>
     <div id="stage">
-      <div id="scene" role="img" aria-label="Tracking view of the test hull. Drag to orbit or scroll to zoom."></div>
+      <div id="scene" tabindex="-1" role="img" aria-label="Tracking view of the test hull. Drag to orbit or scroll to zoom."></div>
       <svg id="overlay" aria-hidden="true"></svg>
       <div id="rail-marks" hidden aria-hidden="true">
         <svg>
@@ -191,6 +196,7 @@
       <div class="tools">
         <div class="status"><span id="state" role="status">Ready</span><span class="context">Calm water · Empty craft</span></div>
         <div class="controls">
+          <button data-camera="follow" hidden aria-pressed="false">Follow</button>
           <button data-camera="orbit" aria-pressed="true">3D</button><button data-camera="side" aria-pressed="false">Side</button>
           <button data-camera="stern" hidden aria-pressed="false">Stern</button>
           <button data-camera="top" hidden aria-pressed="false">Top</button>
@@ -213,6 +219,21 @@
       <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
     </div>
     <section id="telemetry">
+      <div id="manual-panel" hidden>
+        <div id="manual-readings">
+          <div>Throttle<strong id="manual-throttle"></strong><progress id="manual-bar" aria-label="Throttle" max="1" value="0"></progress></div>
+          <div>Steering<strong id="manual-helm"></strong></div>
+          <div>Water speed<strong id="manual-speed"></strong></div>
+          <div>Trim / roll<strong id="manual-trim"></strong></div>
+        </div>
+        <div class="row" id="manual-keys">
+          <button data-drive="KeyW"><kbd>W</kbd> More</button><button data-drive="KeyS"><kbd>S</kbd> Less</button>
+          <button data-drive="KeyA"><kbd>A</kbd> Left</button><button data-drive="KeyD"><kbd>D</kbd> Right</button>
+          <button data-drive="Space"><kbd>Space</kbd> Cut</button>
+        </div>
+        <p><span id="manual-guide"></span> Hold W to start. Throttle holds on release.</p>
+        <p id="manual-warning" role="status"></p>
+      </div>
       <p id="checkpoint" hidden></p>
       <div id="rail-data" hidden>
         <div class="row">

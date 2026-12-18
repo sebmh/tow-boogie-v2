@@ -15,6 +15,7 @@ export const HANDLING = {
 
 export function throttleAt(tank, time) {
   const cfg = tank.settings, h = tank.handling;
+  if (h?.manual) return h.manual.throttle;
   const baseline = cfg.throttle / 100 * Math.min(1, time / cfg.ramp);
   if (!h || !cfg.dip || tank.tow?.stoodAt == null) return baseline;
   const start = tank.tow.stoodAt + cfg.dipDelay, t = time - start;
@@ -65,7 +66,20 @@ export function startHandling(tank) {
     (((i.z - model.zcg) / 1000) ** 2 + (i.height / 1000 || 0) ** 2 / 12), 0) + model.mass * (beam * 0.21) ** 2;
   const yawInertia = tank.inertia + model.mass * (beam * 0.21) ** 2;
   tank.handling = { sea: seaState(cfg), rollInertia, yawInertia, peakRoll: 0, peakPitch: 0, peakYaw: 0 };
+  if (tank.test === 'manual') {
+    const rider = cfg.withRider && (p.beater || cfg.steering === 'rider');
+    tank.handling.manual = { throttle: 0, angle: 0, steering: rider ? 'rider' : p.beater ? 'none' : 'rudder' };
+  }
   startRails(tank);
+}
+
+// Commands slew in simulated time, not at the keyboard's repeat rate.
+export function advanceManual(tank, input, dt) {
+  const m = tank.handling.manual;
+  m.throttle = input?.cut ? 0 : clamp(m.throttle + (input?.throttle ?? 0) * dt / 8, 0, 1);
+  const limit = m.steering === 'rudder' ? 12 : m.steering === 'rider' ? 18 : 0;
+  const target = limit * (input?.turn ?? 0);
+  m.angle += clamp(target - m.angle, -2 * limit * dt, 2 * limit * dt);
 }
 
 // Rotate the old velocity plus the applied impulse into the new body frame.
@@ -159,7 +173,13 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
   f.ax += airX / model.mass;
   f.moment -= 0.13 * airX;
 
-  const helm = p.beater ? 0 : cfg.helm * rad * command(cfg, a.time);
+  const manual = h.manual;
+  if (manual?.steering === 'rider' && tank.tow.released) {
+    manual.steering = 'none';
+    manual.angle = 0;
+  }
+  const helm = p.beater ? 0 : manual ? (manual.steering === 'rudder' ? manual.angle * rad : 0)
+    : cfg.helm * rad * command(cfg, a.time);
   let wash = 0, rudderForce = 0, induced = 0;
   if (rudderWet > 0) {
     const rd = model.rudder;
@@ -205,7 +225,7 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
   h.groundSpeed = Math.hypot(groundV.x, groundV.y);
   h.radius = Math.abs(curvature) > 0.001 ? 1 / Math.abs(curvature) : null;
   const elapsed = a.time - cfg.turnStart;
-  if (elapsed >= 0.75 && elapsed <= cfg.turnDuration - 0.75 && speed > 0.5) {
+  if (!manual && elapsed >= 0.75 && elapsed <= cfg.turnDuration - 0.75 && speed > 0.5) {
     const course = a.heading + Math.atan2(a.sway, u);
     h.firstCourse ??= course;
     h.arc = (h.arc ?? 0) + (h.lastCourse == null ? 0 : speed * dt);
@@ -220,8 +240,8 @@ export function handlingLoads(tank, wet, wave, rudderWet, mastWet, dt, rotate) {
 
 export function riderTurn(tank) {
   const { tow, state, handling: h } = tank, { cfg, loads, rope, state: b } = tow;
-  const target = Math.atan2(rope.eye.y - rope.hand.y, rope.eye.x - rope.hand.x)
-    + cfg.riderTurn * rad * command(cfg, state.time);
+  const aim = h.manual ? (h.manual.steering === 'rider' ? h.manual.angle : 0) : cfg.riderTurn * command(cfg, state.time);
+  const target = Math.atan2(rope.eye.y - rope.hand.y, rope.eye.x - rope.hand.x) + aim * rad;
   const error = Math.atan2(Math.sin(target - b.heading), Math.cos(target - b.heading));
   const rate = tow.released ? 0 : clamp(2.5 * error, -0.9, 0.9) * Math.min(1, b.speed / 2);
   const lean = -Math.atan2(b.speed * rate, g);

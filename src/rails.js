@@ -246,7 +246,7 @@ export function recordRails(tank, wave, rotate, wet) {
   recordBow(tank, wave, rotate, wet);
   h.minRoll = Math.min(h.minRoll ?? a.roll, a.roll);
   h.maxRoll = Math.max(h.maxRoll ?? a.roll, a.roll);
-  const inTurn = a.time >= cfg.turnStart && a.time <= cfg.turnStart + cfg.turnDuration;
+  const inTurn = !h.manual && a.time >= cfg.turnStart && a.time <= cfg.turnStart + cfg.turnDuration;
   if (inTurn) {
     h.turnHeading ??= a.heading;
     h.headingChange = a.heading - h.turnHeading;

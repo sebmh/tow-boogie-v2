@@ -113,7 +113,7 @@ test('imposed fall preserves craft momentum, unlike a continuing glide; bow edge
   assert.equal(t.tow, null);
   assert.equal(t.handling.events.fall, a.time);
   stepTank(t, { bank: 1, rudder: 1 });
-  assert.equal(t.forces.helm, 0);
+  assert.ok(t.forces.helm > .2);
   const b = t.handling.bow;
   t.state.z = -0.3;
   cutThrottle(t);

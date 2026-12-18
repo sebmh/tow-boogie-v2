@@ -292,7 +292,7 @@
         <button id="water-apply">Apply &amp; reset</button>
       </div>
       <h3>Xbox / PlayStation · standard mapping</h3>
-      <p>Press a button, then centre the pad. RT / R2 sets throttle (5% dead zone); let go for zero. LT / L2 cuts. D-pad left/right steers only untowed V2. Left stick banks the rider. Right stick twists left/right and shifts weight forward/back (14% dead zones). A / Cross releases, Menu / Options pauses or resumes. Disconnect pauses and cuts a pad-driven run.</p>
+      <p>Press a button, then centre the pad. RT / R2 sets throttle (5% dead zone); let go for zero. LT / L2 cuts. D-pad left/right steers V2 even while towing. Left stick banks the rider. Right stick twists left/right and shifts weight forward/back (14% dead zones). A / Cross releases, Menu / Options pauses or resumes. Disconnect pauses and cuts a pad-driven run.</p>
       <h3>Local replay &amp; ghost</h3>
       <p>The last drive stays in this tab until another starts. Pink shows the other stock hull and board with the same inputs, gear and water, but its own drive, ballast and fins. No collisions or coupled wakes. Model stops end that trace.</p>
     </dialog>
@@ -308,11 +308,11 @@
         <div id="ride-data"></div>
         <div id="manual-keys">
           <div role="group" aria-label="Boogie">
-            <button data-drive="ArrowUp"><kbd>↑</kbd> Throttle</button>
-            <button data-drive="ArrowDown"><kbd>↓</kbd> Zero</button>
+            <button data-drive="ArrowUp" aria-label="Increase throttle"><kbd>↑</kbd> More</button>
+            <button data-drive="ArrowDown" aria-label="Decrease throttle"><kbd>↓</kbd> Less</button>
             <button data-drive="Space"><kbd>Space</kbd> Cut</button>
-            <button data-drive="ArrowLeft" title="Untowed V2 only"><kbd>←</kbd> Helm L</button>
-            <button data-drive="ArrowRight" title="Untowed V2 only"><kbd>→</kbd> Helm R</button>
+            <button data-drive="ArrowLeft"><kbd>←</kbd> Helm L</button>
+            <button data-drive="ArrowRight"><kbd>→</kbd> Helm R</button>
           </div>
           <div role="group" aria-label="Rider" id="rider-keys">
             <button data-drive="KeyA"><kbd>A</kbd> Bank L</button><button data-drive="KeyD"><kbd>D</kbd> Bank R</button>
@@ -320,7 +320,7 @@
             <button data-drive="KeyW"><kbd>W</kbd> Nose ↓</button><button data-drive="KeyS"><kbd>S</kbd> Nose ↑</button>
           </div>
         </div>
-        <p id="drive-guide">Release ↑ to hold throttle. <span id="manual-guide"></span></p>
+        <p id="drive-guide">↑ / ↓ adjust throttle. Release to hold. <span id="manual-guide"></span></p>
         <div id="drive-info"><span id="pad-status">Pad · press a button</span><span id="tape-status"></span></div>
         <p id="ghost-result" hidden></p>
         <p id="manual-warning" role="status"></p>
@@ -601,7 +601,7 @@
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2>Model notes</h2>
   <details><summary>Wide carve &amp; glide</summary>
-    <p>A/D bank the rider. With Progressive carve, hold for one second on foil to bank wide. The rider eases the bank as the line turns across the path. Q/E twist with the feet independently of bank. Release the line to glide, then keep steering the board or use ←/→ for V2 recovery.</p>
+    <p>A/D bank the rider. With Progressive carve, hold for one second on foil to bank wide. The rider eases the bank as the line turns across the path. Q/E twist with the feet independently of bank. In Manual Drive, ←/→ steer V2 independently before and after release. Leave the helm centred to isolate rider turns.</p>
     <p>Top shows the last 12 seconds of ground travel: mint craft, amber rider. Sweep measures the rider’s bearing around the moving craft while taut, positive clockwise. To line compares the rider’s course through water with the horizontal pull. Sweep, angle and minimum craft speed freeze at release. Both speeds are through water.</p>
     <p>Bank response, slip, foil drag and low-speed propulsion are estimates. Backflow uses static propeller loading. No predicted capsize, fall or safe operating envelope.</p>
   </details>

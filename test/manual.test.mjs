@@ -59,6 +59,11 @@ test('manual throttle reaches 75% in 3.75 seconds, holds past scripted duration,
   assert.equal(t.state.time, 26);
   assert.equal(t.forces.throttle, held);
   assert.ok(t.tow.sustained && t.state.energyWh > scripted.state.energyWh);
+  drive(t, .75, { throttle: -1 });
+  const reduced = t.forces.throttle;
+  assert.ok(Math.abs(reduced - .60) < 1e-9);
+  drive(t, .5);
+  assert.equal(t.forces.throttle, reduced);
   const before = { ...t.state };
   cutThrottle(t);
   assert.deepEqual(t.state, before);
@@ -67,6 +72,8 @@ test('manual throttle reaches 75% in 3.75 seconds, holds past scripted duration,
   assert.equal(t.forces.throttle, 0);
   drive(t, 0.5, { throttle: 1, bank: -1 });
   assert.ok(t.forces.throttle > 0 && t.forces.helm === 0 && t.handling.manual.bank < 0);
+  drive(t, .75, { throttle: -1 });
+  assert.equal(t.forces.throttle, 0);
   resetTank(t, 'manual');
   assert.equal(t.forces.throttle, 0);
   assert.equal(t.forces.helm, 0);
@@ -111,20 +118,39 @@ test('held and released carves change heading, ground course and path opposite t
   }
 });
 
-test('release centres steering and requires fresh recovery input on V2; V1 remains rudderless', () => {
+test('manual V2 helm turns a loaded tow both ways and centres independently of rider commands', () => {
+  for (const sign of [-1, 1]) {
+    const t = createTank(DEFAULTS, 'manual');
+    drive(t, 3.5, { throttle: 1 });
+    drive(t, 8.5);
+    const entry = t.state.heading;
+    drive(t, 1, { rudder: sign });
+    assert.ok(t.tow.rope.tension > 0 && t.tow.loads.flying);
+    assert.equal(t.handling.manual.bank, 0);
+    assert.equal(t.handling.manual.yaw, 0);
+    assert.ok(sign * t.forces.helm > .2 && sign * t.forces.rudderForce < -50);
+    assert.ok(sign * (t.state.heading - entry) > .2);
+    drive(t, .5, { bank: sign, yaw: -sign, pitch: .1 });
+    assert.equal(t.forces.helm, 0);
+    assert.ok(t.handling.manual.bank * sign > 0 && t.tow.loads.twistMoment * sign < 0);
+  }
+});
+
+test('held helm continues through manual release; V1 and scripted tows ignore helm inputs', () => {
   for (const p of [DEFAULTS, BEATER]) {
     const t = createTank(p, 'manual');
     drive(t, 6, { throttle: 5 / 8 });
     drive(t, 5);
-    drive(t, 2, { bank: 1, rudder: -1 });
-    assert.ok(t.handling.manual.bank > 0 && t.forces.helm === 0);
+    drive(t, .6, { bank: 1, yaw: -.5, pitch: .15, rudder: -1 });
+    const helm = t.forces.helm;
+    assert.ok(t.handling.manual.bank > 0 && t.tow.loads.twistMoment < 0 && t.tow.pitchInput === .15);
+    assert.ok(p.beater ? helm === 0 : helm < -.2);
     releaseTow(t);
-    drive(t, 1, { bank: 1, rudder: -1 });
-    assert.equal(t.forces.helm, 0);
-    assert.equal(t.handling.manual.angle, 0);
-    assert.equal(t.handling.manual.steering, p.beater ? 'none' : 'rudder');
+    assert.equal(t.forces.helm, helm);
+    drive(t, .25, { bank: 1, rudder: -1 });
+    assert.equal(t.forces.helm, helm);
     assert.equal(Math.abs(t.forces.towYaw), 0);
-    drive(t, 0.1, { bank: 1, yaw: 1 });
+    drive(t, 0.6, { bank: 1, yaw: 1 });
     assert.equal(t.forces.helm, 0);
     assert.ok(t.tow.loads.twistMoment > 0);
     drive(t, 0.6, { rudder: 1 });
@@ -132,7 +158,7 @@ test('release centres steering and requires fresh recovery input on V2; V1 remai
     else assert.ok(t.forces.helm > 0 && t.forces.rudderForce < 0 && t.state.yawRate > 0);
   }
   const scripted = createTank(DEFAULTS, 'handling', { helm: 12, releaseAt: 12 });
-  drive(scripted, 14);
+  drive(scripted, 14, { rudder: 1 });
   assert.ok(scripted.tow.released && scripted.forces.helm === 0);
 });
 
@@ -201,7 +227,7 @@ test('unloaded V1 has no artificial steering, and manual runs retain motion limi
   drive(t, 2, { throttle: 1, bank: 1, yaw: 1, rudder: 1 });
   drive(coast, 2, { throttle: 1 });
   assert.deepEqual(t.state, coast.state);
-  assert.equal(t.handling.manual.steering, 'none');
+  assert.equal(t.forces.helm, 0);
   t.state.rollRate = 200;
   assert.throws(() => stepTank(t), /Handling limit/);
 });

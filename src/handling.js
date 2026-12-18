@@ -75,8 +75,7 @@ export function startHandling(tank) {
   const yawInertia = tank.inertia + model.mass * (beam * 0.21) ** 2;
   tank.handling = { sea: seaState(cfg), rollInertia, yawInertia, peakRoll: 0, peakPitch: 0, peakYaw: 0 };
   if (tank.test === 'manual') {
-    const steering = cfg.withRider ? 'rider' : p.beater ? 'none' : 'rudder';
-    tank.handling.manual = { throttle: 0, angle: 0, steering, bank: 0, yaw: 0, rudder: 0, turn: 0 };
+    tank.handling.manual = { throttle: 0, angle: 0, bank: 0, yaw: 0, rudder: 0, riderTurn: 0 };
   }
   startRails(tank);
 }
@@ -87,20 +86,21 @@ export const THROTTLE_SECONDS = 5;
 export function advanceManual(tank, input = {}, dt) {
   const m = tank.handling.manual;
   m.throttle = input.cut ? 0 : clamp(input.level ?? (m.throttle + (input.throttle ?? 0) * dt / THROTTLE_SECONDS), 0, 1);
-  m.rudder = input.rudder ?? 0;
-  if (!m.rudder) m.waitForNeutral = false;
-  const helm = m.steering === 'rudder' && !m.waitForNeutral ? clamp(m.rudder, -1, 1) : 0;
-  m.angle += clamp(12 * helm - m.angle, -24 * dt, 24 * dt);
+  const helm = tank.p.beater ? 0 : clamp(input.rudder ?? 0, -1, 1);
+  const target = 12 * helm, travel = 24 * dt;
+  m.angle = Math.abs(target - m.angle) <= travel + 1e-12 ? target : m.angle + Math.sign(target - m.angle) * travel;
   const bank = tank.tow ? clamp(input.bank ?? 0, -1, 1) : 0;
   const yaw = tank.tow ? clamp(input.yaw ?? 0, -1, 1) : 0;
   m.bank += clamp(bank - m.bank, -3 * dt, 3 * dt);
   m.yaw += clamp(yaw - m.yaw, -4 * dt, 4 * dt);
-  const next = m.steering === 'rider' ? bank || yaw : helm;
-  if (next && Math.sign(next) !== Math.sign(m.turn)) {
+  const rider = tank.tow && !tank.tow.released ? bank || yaw : 0;
+  const newCarve = rider && Math.sign(rider) !== Math.sign(m.riderTurn);
+  if (newCarve || (helm && Math.sign(helm) !== Math.sign(m.rudder))) {
     tank.handling.turn = turnReference(tank.state, tank.handling.sea);
-    if (m.steering === 'rider') tank.tow.sweep = null;
+    if (newCarve) tank.tow.sweep = null;
   }
-  m.turn = next;
+  m.riderTurn = rider;
+  m.rudder = helm;
 }
 
 function turnReference(state, sea) {
@@ -215,16 +215,8 @@ export function handlingLoads(tank, wet, wave, rudder, mast, dt, rotate) {
   f.moment -= 0.13 * airX;
 
   const manual = h.manual;
-  if (manual?.steering === 'rider' && tank.tow.released) {
-    manual.steering = p.beater ? 'none' : 'rudder';
-    manual.waitForNeutral = !!manual.rudder && !p.beater;
-    manual.turn = 0;
-    manual.angle = 0;
-    h.turn = null;
-  }
-  // A scripted tow remains helm-neutral even after release. Only manual
-  // recovery or an empty V2 run can command the blade; slip still loads it.
-  const steerable = !p.beater && (!tank.tow || (manual && tank.tow.released));
+  // Only scripted tows lock the helm, including after scheduled release.
+  const steerable = !p.beater && (manual || !tank.tow);
   const helm = steerable ? (manual ? manual.angle : cfg.helm * command(cfg, a.time)) * rad : 0;
   let wash = 0, rudderForce = 0, induced = 0;
   if (rudderWet > 0) {

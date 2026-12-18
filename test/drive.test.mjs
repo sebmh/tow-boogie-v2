@@ -205,18 +205,20 @@ test('tick replay restores both solvers through changing stick, trim, release, n
   for (let i = 1; i <= 15 * HZ; i++) {
     const bank = i <= 11 * HZ || i > 13 * HZ ? 0 : .6 + .1 * Math.sin(i / 100);
     const yaw = i > 13 * HZ + 12 && i < 13 * HZ + 80 ? -.45 : 0;
-    const rudder = i > 12 * HZ && i !== 13 * HZ + 2 ? 1 : 0;
+    const rudder = i > 12 * HZ ? 1 : 0;
     const aft = (i > 1300 && i < 2230) || (i > 2900 && i < 2950);
     const pitch = i > 900 && i < 1020 ? -.5 : Number(aft);
-    tape.advance({ level: Math.min(i / (8 * HZ), .7), bank, yaw, rudder, pitch });
+    const throttle = i > 13 * HZ + 25 && i < 13 * HZ + 85 ? -1 : 0;
+    tape.advance({ level: i <= 13 * HZ ? Math.min(i / (8 * HZ), .7) : undefined, throttle, bank, yaw, rudder, pitch });
     if (i === 13 * HZ) {
-      assert.ok(t.tow.carving && t.forces.helm === 0 && t.tow.rope.tension > 0);
+      assert.ok(t.tow.carving && t.forces.helm > .2 && t.tow.rope.tension > 0);
+      assert.equal(tape.ghost.forces.helm, 0);
       const line = driveLoad(t, 'line');
       assert.equal(line.x * line.fy - line.y * line.fx, driveLoad(t, 'towYaw').value);
       tape.act('release');
       assert.equal(driveLoad(t, 'line').magnitude, 0);
     }
-    if (i === 13 * HZ + 1) assert.equal(t.forces.helm, 0);
+    if (i === 13 * HZ + 1) assert.ok(t.forces.helm > .2);
     if (i === 14 * HZ + 17) tape.act('cut');
     if (i % 137 === 0 || [2933, 3120, 3121, 3377, 3600].includes(i)) states.set(i, sample(tape));
   }

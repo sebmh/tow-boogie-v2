@@ -109,7 +109,8 @@ export function drawHandling(tank) {
   $('#before-release').disabled = a.time >= cfg.releaseAt - 0.1 || tow?.released;
   $('#finish').disabled = a.time >= cfg.duration;
   const water = cfg.lake ? `Sierra lake · ${cfg.lakeStrength}%` : cfg.waveHeight ? `${cfg.waveHeight} mm waves` : 'Flat water';
-  $('.context').textContent = `${water} · ${tow?.released ? 'Released' : tow ? 'Rider carve' : 'Empty craft'}`;
+  const attached = h.manual && !tank.p.beater ? 'Helm + rider' : 'Rider carve';
+  $('.context').textContent = `${water} · ${tow?.released ? 'Released' : tow ? attached : 'Empty craft'}`;
   if (!tow) $('#live').textContent = h.events.fall != null ? `Fall imposed at ${h.events.fall.toFixed(2)} s · Rider no longer modelled` :
     `Peak roll ${deg(h.peakRoll)}° · ${a.energyWh.toFixed(2)} Wh`;
   $('#distance').textContent = `X ${a.x.toFixed(1)} · Y ${a.y.toFixed(1)} m`;

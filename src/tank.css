@@ -51,7 +51,7 @@ aside h2 { margin-bottom: 14px; }
 #manual-keys #rider-keys { flex: 6 1 480px; }
 #manual-keys button { touch-action: none; user-select: none; flex: 1; justify-content: center; padding: 8px 5px; }
 #manual-keys kbd { font: 600 13px var(--mono); }
-#manual-keys :is([data-drive=Space], [data-drive=ArrowDown]) { color: #ffba77; }
+#manual-keys [data-drive=Space] { color: #ffba77; }
 #rider-keys button { color: #aee3ff; }
 #manual-keys [aria-pressed=true] { color: var(--bg); background: var(--mint); }
 #manual-warning { color: #ffba77; }

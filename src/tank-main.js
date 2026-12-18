@@ -43,7 +43,7 @@ setup.handling = {
   inputs: setup.acceleration.inputs,
 };
 setup.manual = {
-  text: `Hold ↑ for ${THROTTLE_SECONDS * .7} s to reach 70%. Release to hold. ↓ or Space cuts thrust. W shifts forward, S aft, even prone. A/D bank, Q/E twist with planted feet. R releases. Only untowed V2 uses ←/→. Simulation only.`,
+  text: `Hold ↑ for ${THROTTLE_SECONDS * .7} s to reach 70%. ↓ eases off. Release to hold. Space cuts thrust. ←/→ steer V2 even while towing. W shifts forward, S aft, even prone. A/D bank, Q/E twist with planted feet. R releases. Simulation only.`,
   inputs: [],
 };
 const hull = [
@@ -772,7 +772,6 @@ $('#play').onclick = () => {
 $('#reset').onclick = () => replay ? seekDrive(0) : reset();
 $('#fall').onclick = () => {
   if (replay) return;
-  controls.clearHelm();
   if (recording) recording.act('fall');
   else riderFall(tank);
   $('#tow-tools').hidden = $('#tow-strip').hidden = true;
@@ -783,7 +782,6 @@ $('#fall').onclick = () => {
 };
 $('#release').onclick = () => {
   if (replay || !tank?.tow || tank.tow.released) return;
-  controls.clearHelm();
   if (recording) recording.act('release');
   else releaseTow(tank);
   draw();

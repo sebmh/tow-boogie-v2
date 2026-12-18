@@ -60,7 +60,7 @@ function arm(body, x, z, vx = 0, y = 0, vz = 0) {
   const heading = body.heading ?? 0, ch = Math.cos(heading), sh = Math.sin(heading);
   const u = body.speed - dz * body.rate + vx * c - dy * (body.yawRate ?? 0) - s * (dy * (body.rollRate ?? 0) + vz * cr);
   const v = (body.sway ?? 0) + dx * (body.yawRate ?? 0) - up * (body.rollRate ?? 0) - vz * sr;
-  return { dx, dy, dz, heading, x: body.x + dx * ch - dy * sh, y: (body.y ?? 0) + dx * sh + dy * ch, z: body.z + dz,
+  return { dx, dy, dz, heading, v, x: body.x + dx * ch - dy * sh, y: (body.y ?? 0) + dx * sh + dy * ch, z: body.z + dz,
     u, vx: u * ch - v * sh, vy: u * sh + v * ch, w: body.vz + dx * body.rate + vx * s + c * (dy * (body.rollRate ?? 0) + vz * cr) };
 }
 
@@ -89,7 +89,7 @@ export function wingLoad(wing, point, pitch, rho) {
   const angle = pitch + wing.incidence - profile.zero * rad - Math.atan2(point.w, Math.max(0, point.u));
   const limit = profile.stall * rad, excess = Math.max(0, Math.abs(angle) - limit);
   const attached = wing.slope * clamp(angle, -limit, limit);
-  const cl = attached * Math.exp(-4 * excess);
+  const cl = point.u < 0 ? 0 : attached * Math.exp(-4 * excess);
   // Retain drag at stall and add separated-flow drag as lift falls away.
   const cd = profile.cd + wing.induced * attached ** 2 + 1.1 * Math.sin(Math.min(excess, Math.PI / 2)) ** 2;
   const depth = -point.z, support = clamp(depth / chord, 0, 1);
@@ -210,7 +210,7 @@ export function coupleTow(tank, dt) {
     origin.z + half * s - elevation(sea, origin.dx + half * c, origin.dy));
   let buoyancy = 0, planing = 0, wet = 0;
   const fr = b.speed / Math.sqrt(g * tow.length);
-  const wave = 0.12 * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
+  const wave = Math.sign(fr) * 0.12 * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
   for (const strip of tow.strips) {
     const gap = origin.z + strip.x * s - elevation(sea, origin.dx + strip.x * c, origin.dy);
     clearance = Math.min(clearance, gap);
@@ -218,10 +218,10 @@ export function coupleTow(tank, dt) {
     if (!depth) continue;
     const at = point(strip.x, 0), contact = clamp(depth / 0.015, 0, 1);
     const staticLift = rho * g * strip.area * depth;
-    const qA = 0.5 * rho * strip.area * Math.max(0, at.u) ** 2 * contact;
+    const qA = 0.5 * rho * strip.area * at.u * Math.abs(at.u) * contact;
     const normal = at.w - verticalFlow(sea, at.dx, at.dy);
     const alpha = clamp(b.pitch - Math.atan2(normal, Math.max(0, at.u)), 0, 0.35);
-    const dynamic = qA * 0.45 * alpha;
+    const dynamic = Math.max(0, qA) * 0.45 * alpha;
     const damping = -1100 * strip.area / tow.area * contact * normal;
     apply(at, -wave * staticLift - 0.009 * qA - dynamic * Math.tan(Math.max(0, b.pitch)),
       staticLift + dynamic + damping);
@@ -233,16 +233,20 @@ export function coupleTow(tank, dt) {
     const at = point(geometry.x, -mast);
     const z = at.z - surface(at);
     const w = at.w - verticalFlow(sea, at.dx, at.dy, Math.max(0, -z));
-    const load = wingLoad(geometry, { ...at, z, w }, b.pitch, rho);
+    // Resolve flow in the banked foil section, not the vertical plane.
+    // Redirecting lift without rotating the velocity can do spurious work.
+    const cr = Math.cos(b.roll ?? 0), sr = Math.sin(b.roll ?? 0);
+    const load = wingLoad(geometry, { ...at, z, w: w * cr - at.v * sr }, b.pitch, rho);
     load.point = at;
-    load.fz *= Math.cos(b.roll ?? 0);
+    load.fy = -load.fz * sr;
+    load.fz *= cr;
     apply(at, load.fx, load.fz);
     return load;
   };
   const front = wing(tow.front), tail = wing(tow.tail);
   const mx = cfg.mastX / 1000, bottom = point(mx, -mast);
   const wetMast = clamp((surface(bottom) - bottom.z) / c, 0, mast);
-  const q = 0.5 * rho * b.speed ** 2, diameter = cfg.fuselageD / 1000;
+  const q = 0.5 * rho * b.speed * Math.abs(b.speed), diameter = cfg.fuselageD / 1000;
   apply(point(mx, -mast + wetMast / 2), -q * wetMast * cfg.foilMastChord / 1000 * MASTS[cfg.mastProfile].cd, 0);
   const fus = point((tow.front.x + tow.tail.x) / 2, -mast);
   const fusArea = Math.PI * diameter * (0.006 * cfg.fuselage / 1000 + 0.12 * diameter / 4);
@@ -252,7 +256,7 @@ export function coupleTow(tank, dt) {
   const bodySupport = rho * g * cfg.riderMass / 1000 * immersed;
   const bodyDrag = q * cfg.bodyDragArea * immersed;
   apply(body, -bodyDrag, bodySupport);
-  apply(point(b.shift, tow.airHeight), -0.5 * 1.2 * tow.airArea * b.speed ** 2, 0);
+  apply(point(b.shift, tow.airHeight), -0.5 * 1.2 * tow.airArea * b.speed * Math.abs(b.speed), 0);
 
   const foil = front.fz + tail.fz;
   const flying = clearance > 0 && foil >= 0.8 * weight && !front.stalled && front.depth > 0;
@@ -263,7 +267,7 @@ export function coupleTow(tank, dt) {
   tow.peak = Math.max(tow.peak, rope.tension);
   tow.loads = { origin, ax: fx / mass, az: fz / mass, angular: moment / inertia,
     clearance, wet, buoyancy, planing, foil, front, tail, flying, bodySupport, bodyDrag, immersed };
-  if (tank.handling) riderTurn(tank);
+  if (tank.handling) riderTurn(tank, dt);
 }
 
 export function advanceRider(tow, dt, sea, time) {
@@ -294,7 +298,7 @@ export function advanceRider(tow, dt, sea, time) {
   const aim = (1 - tow.rise) * cfg.proneShift / 1000 + tow.rise * balance;
   b.shiftRate = clamp((aim - b.shift) / 0.15, -1.2, 1.2);
   b.shift += dt * b.shiftRate;
-  const speed = Math.max(0, b.speed + loads.ax * dt);
+  const speed = sea ? b.speed + loads.ax * dt : Math.max(0, b.speed + loads.ax * dt);
   if (sea) {
     const next = { speed };
     advanceMotion(b, next, loads, sea, dt);

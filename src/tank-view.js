@@ -166,6 +166,9 @@ export class TankView {
     this.guides = ['#57edc5', '#ffba77', '#a9bed8'].map(colour => v.line(v.scene, [[0, 0, 0], [0, 0, 0]],
       colour, { opacity: 0.85, depthTest: false, order: 2 }));
     for (const guide of this.guides) guide.frustumCulled = guide.visible = false;
+    this.trails = ['#57edc5', '#ffba77'].map(colour => v.line(v.scene,
+      Array.from({ length: 241 }, () => [0, 0, 0]), colour, { opacity: 0.85, depthTest: false, order: 3 }));
+    for (const trail of this.trails) trail.frustumCulled = trail.visible = false;
     v.scene.add(new THREE.HemisphereLight(0xdff5ff, 0xa3d9ff, 1));
     v.controls.enablePan = false;
     v.controls.minDistance = 900;
@@ -261,7 +264,7 @@ export class TankView {
       v.bounds.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(p.L, 850, p.widest + 440));
       v.setView('rear');
     } else if (mode === 'top') {
-      const span = wide ? width : Math.max(width, 2600);
+      const span = tow?.carving ? (tow.cfg.ropeLen + 4200) * 2.3 : wide ? width : Math.max(width, 2600);
       v.bounds.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(span, height, span));
       v.setView('top');
       v.ortho.up.set(1, 0, 0);
@@ -297,9 +300,27 @@ export class TankView {
     const v = this.viewer;
     const stern = this.mode === 'stern' && !!handling;
     const pair = !stern && tow && this.focus === 'pair';
+    const showTrails = this.mode === 'top' && !!tow?.carving;
+    if (showTrails !== this.trails[0].visible) {
+      for (const trail of this.trails) trail.visible = showTrails;
+      if (this.mode === 'top') return this.camera('top');
+    }
     const fixed = this.mode === 'top' || this.mode === 'follow';
     const frame = this.frame = trackingFrame(this.tank, stern ? 'craft' : this.focus, fixed);
-    this.drawHeading(pair && fixed && (!this.onLake || this.mode === 'top'));
+    this.drawHeading(pair && fixed && !showTrails && (!this.onLake || this.mode === 'top'));
+    if (showTrails) {
+      for (const [index, trail] of this.trails.entries()) {
+        const points = trail.geometry.attributes.position;
+        const count = Math.min(points.count, this.track.length);
+        for (let i = 0; i < count; i++) {
+          const sample = this.track[this.track.length - count + i];
+          const pos = frame.local(index ? { x: sample.bx, y: sample.by } : sample);
+          points.setXYZ(i, 1000 * pos.x, 0, 1000 * pos.y);
+        }
+        points.needsUpdate = true;
+        trail.geometry.setDrawRange(0, count);
+      }
+    }
     if (this.rider) this.rider.group.visible = !stern;
     this.rider?.pose(tow, frame);
     frame.pose(v.root, state, state, cgX, cgZ, handling?.cgY);

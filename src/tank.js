@@ -15,7 +15,7 @@ export const TESTS = {
   acceleration: { duration: 12, ramp: 4, throttle: 80, ...DRIVE },
   tow: { duration: 20, ramp: 6, throttle: 75, ...TOW },
   handling: { duration: 20, ramp: 6, throttle: 75, ...TOW, ...HANDLING },
-  manual: { duration: 180, ...TOW, ...HANDLING, lake: false, lakeStrength: 50 },
+  manual: { duration: 180, ...TOW, ...HANDLING, lake: false, lakeStrength: 50, hardCarve: true },
 };
 
 function strips(p) {
@@ -89,9 +89,10 @@ function evaluate(tank, state, dt = 0) {
   const u = clamp((fr - 0.3) / 0.7, 0, 1);
   const lift = u * u * (3 - 2 * u) * q * 0.012 * (incidence * DEG) ** 1.1 * beam ** 1.5 * Math.sqrt(length);
   const pressureDrag = lift * Math.tan(Math.max(0, angle));
-  const re = Math.max(1e5, speed * length / 1e-6);
-  const friction = q * wetted * (0.075 / (Math.log10(re) - 2) ** 2 + 0.0004);
-  const wave = 0.12 * buoyancy * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
+  const re = Math.max(1e5, Math.abs(speed) * length / 1e-6);
+  const direction = speed < 0 ? -1 : 1;
+  const friction = direction * q * wetted * (0.075 / (Math.log10(re) - 2) ** 2 + 0.0004);
+  const wave = direction * 0.12 * buoyancy * (fr / 0.55) ** 2 * Math.exp(1 - (fr / 0.55) ** 2);
   const powered = test === 'acceleration' || test === 'tow' || !!tank.handling;
   const throttle = powered ? throttleAt(tank, time) : 0;
   const propX = p.propX / 1000, propZ = -p.shaftDepth / 1000;
@@ -102,12 +103,12 @@ function evaluate(tank, state, dt = 0) {
   const shaft = rotate && rotate(Math.cos(tilt) * Math.cos(yaw), Math.cos(tilt) * Math.sin(yaw), Math.sin(tilt));
   const axis = shaft ? Math.asin(shaft.z) : pitch + tilt;
   const ux = shaft?.x ?? Math.cos(axis), uz = shaft?.z ?? Math.sin(axis);
-  const inflow = Math.max(0, (speed - state.rate * propHeight - (state.yawRate ?? 0) * propY) * ux
+  const axialFlow = (speed - state.rate * propHeight - (state.yawRate ?? 0) * propY) * ux
     + (heave + state.rate * propArm + (state.rollRate ?? 0) * propY) * uz
-    + (shaft ? (state.sway + state.yawRate * propArm - state.rollRate * propHeight) * shaft.y : 0));
+    + (shaft ? (state.sway + state.yawRate * propArm - state.rollRate * propHeight) * shaft.y : 0);
   const lead = model.mast.fairing.le / 1000;
   const drive = powered ? drivePoint(p, settings, {
-    throttle, inflow, depth: elevation(sea, propArm, propY) - state.z - propHeight, axis, usedAh: state.usedAh,
+    throttle, inflow: Math.max(0, axialFlow), depth: elevation(sea, propArm, propY) - state.z - propHeight, axis, usedAh: state.usedAh,
     mastGap: state.z + rz(lead, rocker(lead)) - elevation(sea, rx(lead, rocker(lead))),
   }) : null;
   const thrust = drive ? drive.thrust : 0;
@@ -116,8 +117,8 @@ function evaluate(tank, state, dt = 0) {
 
   // The drive produces gross thrust. Count each appendage here only, scaled
   // by its own submerged fraction and acting at its own height.
-  const app = tank.bareHull ? { pod: 0, strut: 0, rudder: 0 } : appendageParts(p, speed, model.mast);
-  const density = p.water / 1000;
+  const app = tank.bareHull ? { pod: 0, strut: 0, rudder: 0 } : appendageParts(p, Math.abs(speed), model.mast);
+  const density = direction * p.water / 1000;
   const podHeight = propHeight + (20 + p.podLen / 2) / 1000 * Math.sin(axis);
   const podDrag = density * app.pod * submergedFraction(elevation(sea, propArm) - state.z - podHeight, p.podD / 2000);
   const mastTop = rz(model.mast.fairing.mid / 1000, model.mast.bot / 1000);
@@ -134,14 +135,14 @@ function evaluate(tank, state, dt = 0) {
     podDrag * podHeight + mastDrag * (mastTop - mastSpan * (1 - mastWet / 2)) +
     rudderDrag * (rudderTop - rudderSpan * (1 - rudderWet / 2));
   const contact = clamp(footprint / (p.L * p.widest * 1e-6 * 0.4), 0, 1);
-  const transit = speed / (p.L / 1000);
+  const transit = Math.abs(speed) / (p.L / 1000);
   const damping = -contact * model.mass * (15 + 3 * transit) * heave;
   const moment = buoyancy * wet.arm + lift * pressureArm + dragMoment + driveMoment - contact * inertia * (18 + 5 * transit) * state.rate;
   const vertical = buoyancy + lift + thrustZ + damping - weight;
   tank.forces = {
     drag, lift, buoyancy, thrustX, thrustZ, throttle, weight, wetted, damping, moment, driveMoment,
     buoyancyArm: wet.arm, pressureArm, dragHeight: drag ? dragMoment / drag : 0,
-    propArm, propHeight, propY, shaft, thrustY: thrust * (shaft?.y ?? 0), drive, podDrag, mastDrag, rudderDrag,
+    propArm, propHeight, propY, axialFlow, shaft, thrustY: thrust * (shaft?.y ?? 0), drive, podDrag, mastDrag, rudderDrag,
     az: vertical / model.mass, angular: moment / inertia,
     ax: test === 'resistance' ? (time % 3 < 1 && time < settings.duration ? settings.topSpeed / 6 : 0)
       : (thrustX - drag) / model.mass,
@@ -217,7 +218,7 @@ export function stepTank(tank, input) {
   const tick = a.tick + 1, time = tick / HZ;
   const speed = tank.test === 'resistance'
     ? settings.topSpeed / 6 * (Math.floor(time / 3) + Math.min(1, time % 3))
-    : Math.max(0, a.speed + f.ax / HZ);
+    : tank.handling ? a.speed + f.ax / HZ : Math.max(0, a.speed + f.ax / HZ);
   const vz = a.vz + f.az / HZ, rate = a.rate + f.angular / HZ;
   const usedAh = f.drive ? Math.min(settings.capacity * settings.charge / 100,
     a.usedAh + f.drive.current / (3600 * HZ)) : 0;

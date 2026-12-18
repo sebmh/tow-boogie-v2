@@ -4,7 +4,7 @@ import { designFields, fitIssue } from './screening.js';
 // Change only one comparison factor relative to a neutral, calm reference.
 export function railCases(p, settings) {
   const common = { helm: 0, eyeOffset: 0, heel: 0, windSpeed: 0, currentSpeed: 0, waveHeight: 0,
-    turnStart: 11, turnDuration: 6, riderTurn: 0, podYaw: 0, flap: false, fins: true, dip: false, releaseAt: 0 };
+    turnStart: 11, turnDuration: 6, riderTurn: 0, hardCarve: false, podYaw: 0, flap: false, fins: true, dip: false, releaseAt: 0 };
   const cases = [];
   for (const ramp of [6, 1]) {
     const add = (name, overrides) => cases.push({ name, config: { ...common, ramp, ...overrides } });

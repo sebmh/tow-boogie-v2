@@ -97,6 +97,7 @@ export function drawHandling(tank) {
   const { state: a, forces: f, handling: h, tow, settings: cfg } = tank;
   const rope = tow?.rope;
   $('#turn-point').disabled = a.time >= cfg.turnStart + cfg.turnDuration / 2;
+  $('#before-release').disabled = a.time >= cfg.releaseAt - 0.1 || tow?.released;
   $('#finish').disabled = a.time >= cfg.duration;
   const water = cfg.lake ? `Sierra lake · ${cfg.lakeStrength}%` : cfg.waveHeight ? `${cfg.waveHeight} mm waves` : 'Flat water';
   $('.context').textContent = `${water} · ${tow?.released ? 'Released' : tow ? 'Rider carve' : 'Empty craft'}`;
@@ -120,11 +121,21 @@ export function drawHandling(tank) {
   const change = n => n == null ? '—' : `${deg(Math.abs(n))}° ${Math.abs(n) < 0.001 ? '' : side(n)}`;
   $('#direction').textContent = `${rider}Bow ${yaw}` + (h.turn ?
     `\nSince input: bow ${change(a.heading - h.turn.heading)} · track ${change(h.turn.courseChange)}` : '');
+  const sweep = tow?.sweep;
+  $('#sweep').hidden = !sweep || !cfg.hardCarve;
+  if (sweep && cfg.hardCarve) {
+    const angle = sweep.lineAngle == null ? '—' : `${deg(sweep.lineAngle)}°`;
+    $('#sweep').textContent = `Sweep ${deg(sweep.angle)}° · ${tow.released ? 'At release' : 'To line'} ${angle}` +
+      `\nCraft ${h.waterSpeed.toFixed(2)} · rider ${Math.hypot(tow.state.speed, tow.state.sway).toFixed(2)} m/s` +
+      `\n${rope.tension.toFixed()} N · ${(f.throttle * 100).toFixed()}% · ${f.drive.power.toFixed()} W · craft min ${sweep.minSpeed.toFixed(2)} m/s`;
+  }
 }
 
 export const handlingRows = [
   ['Load', r => r.inputs.withRider ? r.wing : 'Empty'],
-  ['Helm / rider', r => `${r.inputs.beater ? '—' : r.inputs.helm + '°'} / ${r.inputs.withRider ? r.inputs.riderTurn + '°' : '—'}`],
+  ['Helm / rider', r => `${r.inputs.beater ? '—' : r.inputs.helm + '°'} / ${!r.inputs.withRider ? '—' :
+    r.inputs.hardCarve ? (r.inputs.riderTurn > 0 ? 'Wide right' : 'Wide left') : r.inputs.riderTurn + '°'}`],
+  ['Taut sweep / min craft speed', r => r.sweep ? `${deg(r.sweep.angle)}° / ${r.sweep.minSpeed.toFixed(2)} m/s` : '—'],
   ['Turn radius', r => r.radius ? `${r.radius.toFixed(1)} m` : '—'],
   ['Heading change', r => `${deg(r.heading)}°`],
   ['Peak yaw rate', r => `${deg(r.peakYaw)}°/s`],

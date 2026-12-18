@@ -288,6 +288,8 @@ test('wing area is conserved; finite-span lift stalls, fades at the surface and 
   assert.ok(!full.stalled && stalled.stalled && stalled.fz < full.fz && stalled.fx < full.fx);
   assert.equal(at(9, wing.chord / 2).fz, full.fz / 2);
   assert.equal(Math.abs(at(9, -0.02).fx) + Math.abs(at(9, -0.02).fz), 0);
+  const backing = wingLoad(wing, { u: -2, w: 0, z: -1 }, 0.1, 1000);
+  assert.ok(backing.fx > 0 && backing.fz === 0);
 });
 
 test('AXIS uses projected area and its wider outline changes takeoff after identical pop-ups', () => {

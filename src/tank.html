@@ -77,6 +77,20 @@
       </div>
       <label for="crew">Load</label>
       <select id="crew"><option value="tow">Tow rider</option><option value="empty">Empty craft</option></select>
+      <div id="progressive-control" hidden>
+        <label><input id="progressive" type="checkbox" checked> Progressive carve</label>
+        <p>Hold for 1 s on foil to bank out. Untick for small turns only. Try 70% on V2. High loads can reach the heel limit.</p>
+      </div>
+      <div id="wide-control" hidden>
+        <label for="wide">Rider manoeuvre</label>
+        <select id="wide">
+          <option value="">Ordinary turns</option>
+          <option value="-1">Wide left &amp; glide</option>
+          <option value="1">Wide right &amp; glide</option>
+        </select>
+        <p>70% in 5.6 s, centred eye, no added heel. Hold from 11 s, release at 20 s, glide to 24 s. Current gear and weather.</p>
+        <button id="before-release">Just before release</button>
+      </div>
       <div id="rider-cases">
         <p>Rider carve only. These cases centre the eye and jump to mid-turn. Right pulls the stern right and turns the bow left.</p>
         <div class="row">
@@ -206,6 +220,7 @@
       </div>
       <div class="readout"><span id="live"></span><span id="distance"></span></div>
       <div id="direction" hidden></div>
+      <div id="sweep" hidden></div>
     </div>
     <div id="transport">
       <button id="play"><svg viewBox="0 0 24 24"><path id="symbol" d="M6 3v18l14-9z"/></svg><span>Run</span></button>
@@ -440,6 +455,11 @@
 <dialog id="info">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2>Model notes</h2>
+  <details><summary>Wide carve &amp; glide</summary>
+    <p>On foil, holding A or D for one second switches from small adjustments to banking. The rider steers into the direction of travel and eases the bank as the line turns across the path. Tension bends the path. Letting go of a key levels the board, but only releasing the line removes the pull.</p>
+    <p>Top shows the last 12 seconds of ground travel: mint craft, amber rider. Sweep measures the rider’s bearing around the moving craft while taut, positive clockwise. To line compares the rider’s course through water with the horizontal pull. Sweep, angle and minimum craft speed freeze at release. Both speeds are through water.</p>
+    <p>Bank response, slip, foil drag and low-speed propulsion are estimates. Backflow uses static propeller loading. No predicted capsize, fall or safe operating envelope.</p>
+  </details>
   <details><summary>Sierra lake · model and MIT licence</summary>
     <p>Adapted from <a href="https://patch.gg/rehan/sierra-water" target="_blank" rel="noopener noreferrer">Sierra Water by Rehan</a>. Seven gravity waves replace the tank wave. Height and vertical flow affect the hull, rider and foil. Fine ripples, reflections, wake and the distant landscape are visual only. Not a measured lake or a navigation model.</p>
     <pre style="white-space:pre-wrap">MIT License

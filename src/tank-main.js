@@ -12,6 +12,7 @@ import { setupScreening } from './screening-controls.js';
 import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse } from './handling-controls.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
 import { manualControls, drawManual, setupFullscreen } from './manual-controls.js';
+import { wideCarve } from './handling.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -40,7 +41,7 @@ setup.handling = {
   inputs: setup.acceleration.inputs,
 };
 setup.manual = {
-  text: 'Drive for 3 minutes. Hold W for 6 s to reach 75%, S to ease off. Space cuts thrust. Steering centres on release. Switching tabs pauses. Simulation only.',
+  text: 'Hold W for 5.6 s to reach 70%. S eases off, Space cuts thrust. On foil, tap A/D to trim or hold for a wide carve. R releases the line. Switching tabs pauses. Simulation only.',
   inputs: [],
 };
 const hull = [
@@ -120,7 +121,7 @@ const stump = [
 ];
 const settings = structuredClone(TESTS);
 const rollPreview = location.hash === '#roll';
-let test = ['#manual', '#lake'].includes(location.hash) ? 'manual' : rollPreview || location.hash === '#handling' ? 'handling'
+let test = ['#manual', '#lake'].includes(location.hash) ? 'manual' : rollPreview || ['#handling', '#carve'].includes(location.hash) ? 'handling'
   : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 const controls = manualControls({
@@ -215,7 +216,11 @@ function runSettings() {
   if (test === 'handling' || test === 'manual') {
     const gear = Object.fromEntries(Object.keys(TOW).map(key => [key, settings.tow[key]]));
     const config = { ...settings.acceleration, ...settings.handling, ...gear };
+    if (test === 'handling' && config.withRider && $('#wide').value) {
+      Object.assign(config, wideCarve(Number($('#wide').value)));
+    }
     if (test === 'manual') Object.assign(config, {
+      hardCarve: $('#progressive').checked,
       lake: scene.value === 'lake', lakeStrength: settings.manual.lakeStrength,
       duration: TESTS.manual.duration, releaseAt: 0, dip: false,
       helm: 0, riderTurn: 0, heel: 0, eyeOffset: 0,
@@ -338,7 +343,7 @@ function recordDrive() {
     if (tank.tow) {
       const { liftOff, longest, peak, loads, releasedAt } = tank.tow;
       const wing = $('#wing-preset').selectedOptions[0].textContent;
-      Object.assign(run, { wing, liftOff, longest, peak, clearance: loads.clearance, releasedAt,
+      Object.assign(run, { wing, liftOff, longest, peak, clearance: loads.clearance, releasedAt, sweep: tank.tow.sweep,
         posture: posture(tank.tow), popAt: tank.tow.popAt, stoodAt: tank.tow.stoodAt });
     }
     completed.unshift(run);
@@ -446,8 +451,9 @@ function report() {
 
 function draw() {
   const { state: a, forces: f, settings: config } = tank;
+  if (!tank.handling) $('#sweep').hidden = true;
   if (tank.tow?.released && view.focus === 'pair') {
-    $('#focus').value = view.focus = test === 'manual' ? 'craft' : 'rider';
+    $('#focus').value = view.focus = test === 'manual' && !tank.tow.carving ? 'craft' : 'rider';
     view.camera(view.mode);
   }
   view.pose();
@@ -474,7 +480,7 @@ function draw() {
     const line = released ? 'Released' : rope.tension > 0 ? 'Taut' : 'Slack';
     const limit = loads.front.stalled || loads.tail.stalled ? 'Stall' : loads.front.support < 1 ? 'Near surface' : '';
     $('#release').disabled = released || !a.tick || a.time >= config.duration;
-    $('#release').textContent = released ? 'Released' : 'Release line';
+    $('#release').textContent = released ? 'Released' : test === 'manual' ? 'Release · R' : 'Release line';
     $('#focus option[value=pair]').disabled = released;
     $('#live').textContent = `${posture(tank.tow)} · ${phase}${loads.flying ? ` · ${flight.toFixed(1)} s` : ''} · ${line}`;
     $('#posture').textContent = posture(tank.tow);
@@ -506,14 +512,14 @@ function fault(error, duringRun = false) {
   playback('Stopped');
   if (duringRun && tank?.handling) draw();
   else $('#handling-strip').hidden = $('#course').hidden = $('#rail-data').hidden = $('#direction').hidden = $('#rail-marks').hidden = true;
-  $('#turn-point').disabled = $('#finish').disabled = true;
+  $('#turn-point').disabled = $('#finish').disabled = $('#before-release').disabled = true;
   $('#fault').textContent = error.message;
   $('#fault').hidden = false;
   $('#play').disabled = true;
   $('#release').disabled = true;
   $('#focus').disabled = true;
   $('#report').disabled = true;
-  if (!duringRun) $('#manual-panel').hidden = true;
+  if (!duringRun) $('#manual-panel').hidden = $('#sweep').hidden = true;
 }
 
 function reset() {
@@ -522,6 +528,11 @@ function reset() {
   document.body.classList.toggle('lake', test === 'manual' && scene.value === 'lake');
   if (test === 'handling' || test === 'manual') {
     const empty = !settings.handling.withRider;
+    const wide = test === 'handling' && !empty && !!$('#wide').value;
+    document.body.classList.toggle('wide', wide);
+    $('#progressive-control').hidden = test !== 'manual' || empty;
+    $('#wide-control').hidden = test !== 'handling' || empty;
+    $('[data-test=handling] span').textContent = wide ? '24 s' : '20 s';
     $('#rider-cases').hidden = $('#carve').hidden = $('#tow-setup').hidden = $('#tow-tools').hidden = empty;
     $('#compare-launch').hidden = $('#dip-setup').hidden = test === 'manual' || empty || settings.tow.launch !== 'prone';
     $('#steer').hidden = !empty || !!p.beater;
@@ -572,6 +583,7 @@ function experiment(name, rebuild = false) {
   test = name;
   const manual = name === 'manual', handling = name === 'handling' || manual;
   document.body.classList.toggle('manual', manual);
+  document.body.classList.remove('wide');
   $('[data-camera=follow]').hidden = !manual;
   for (const button of document.querySelectorAll('[data-test]')) button.setAttribute('aria-pressed', button.dataset.test === name);
   $('#description').textContent = setup[name].text + (handling ? '' : ' Roll is omitted.');
@@ -617,6 +629,13 @@ function jumpTo(time) {
 }
 
 $('#turn-point').onclick = () => jumpTo(tank.settings.turnStart + tank.settings.turnDuration / 2);
+$('#wide').onchange = () => {
+  $('#focus').value = 'pair';
+  reset();
+  if ($('#wide').value && !$('#play').disabled) $('[data-camera=top]').click();
+};
+$('#before-release').onclick = () => jumpTo(tank.settings.releaseAt - 0.1);
+$('#progressive').onchange = reset;
 for (const button of document.querySelectorAll('[data-rider]')) button.onclick = () => {
   Object.assign(settings.handling, { helm: 0, eyeOffset: 0, riderTurn: Number(button.dataset.rider) });
   handlingControls(p, settings.handling, sliders, build, reset);
@@ -688,6 +707,7 @@ $('#play').onclick = () => {
 };
 $('#reset').onclick = reset;
 $('#release').onclick = () => {
+  if (!tank?.tow || tank.tow.released) return;
   controls.clearTurn();
   releaseTow(tank);
   draw();
@@ -761,6 +781,13 @@ try {
   experiment(test);
   configure();
   if (test === 'manual' && tank) $('[data-camera=follow]').click();
+  if (location.hash === '#carve') {
+    $('#source').value = 'stock';
+    configure();
+    $('#wide').value = '1';
+    $('#wide').onchange();
+    if (!$('#play').disabled) $('#before-release').click();
+  }
   if (rollPreview && tank) {
     $('[data-camera=stern]').click();
     $('#rail-setup').open = true;

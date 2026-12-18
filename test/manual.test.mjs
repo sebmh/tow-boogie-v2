@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DEFAULTS } from '../src/geom.js';
 import { BEATER } from '../src/beater.js';
 import { createTank, cutThrottle, HZ, releaseTow, resetTank, stepTank } from '../src/tank.js';
-import { elevation, seaState, waveFrame } from '../src/handling.js';
+import { advanceMotion, elevation, ground, seaState, waveFrame, wideCarve } from '../src/handling.js';
 import { verticalFlow } from '../src/lake.js';
 
 function drive(tank, seconds, input) {
@@ -29,7 +29,7 @@ test('Sierra probes agree across moving frames, including current and vertical f
 test('lake waves move both hull and board, replace the tank wave and repeat after reset', () => {
   const t = createTank(DEFAULTS, 'manual');
   function launch(config) {
-    resetTank(t, 'manual', config);
+    resetTank(t, 'manual', { ...config, hardCarve: false });
     drive(t, 6, { throttle: 1 });
     drive(t, 5);
     drive(t, 6, { turn: 1 });
@@ -79,7 +79,7 @@ test('manual throttle matches a real ramp, holds past scripted duration, coasts 
 test('held and released carves change heading, ground course and path opposite the rider on both hulls', () => {
   for (const p of [DEFAULTS, BEATER]) for (const mode of ['manual', 'handling']) {
     const runs = [0, 1, -1].map(sign => {
-      const t = createTank(p, mode, { riderTurn: sign * 15, helm: 12, steering: 'rudder' });
+      const t = createTank(p, mode, { riderTurn: sign * 15, helm: 12, steering: 'rudder', hardCarve: false });
       drive(t, 6, { throttle: 1 });
       drive(t, 5);
       const start = t.state;
@@ -134,6 +134,65 @@ test('release centres steering and requires fresh recovery input on V2; V1 remai
   const scripted = createTank(DEFAULTS, 'handling', { helm: 12, releaseAt: 12 });
   drive(scripted, 14);
   assert.ok(scripted.tow.released && scripted.forces.helm === 0);
+});
+
+test('progressive bank sustains a loaded sweep around a moving craft, then glides along the release velocity', () => {
+  for (const turn of [1, -1]) {
+    const t = createTank(DEFAULTS, 'manual');
+    drive(t, 5.6, { throttle: 1 });
+    drive(t, 5.4);
+    let loaded = 0, braking = 0, angle = 0, previous;
+    for (let i = 0; i < 9 * HZ; i++) {
+      stepTank(t, { turn });
+      const { state: a, forces: f, handling: h, tow: { state: b, rope, loads } } = t;
+      const x = b.x - a.x, y = b.y - a.y;
+      if (previous) angle += Math.atan2(previous.x * y - previous.y * x, previous.x * x + previous.y * y);
+      previous = { x, y };
+      assert.ok(rope.tension > 0 && f.helm === 0);
+      for (const wing of [loads.front, loads.tail]) {
+        const { u, v, w } = wing.point;
+        assert.ok(wing.fx * u + wing.fy * v + wing.fz * w <= 0);
+      }
+      if (rope.craftFx > f.thrustX) braking++;
+      const v = ground(b, h.sea), speed = Math.hypot(v.x, v.y);
+      const alignment = (rope.worldX * v.x + rope.worldY * v.y) / (rope.tension * speed);
+      if (loads.flying && h.waterSpeed < 2 && speed > 5 && Math.abs(alignment) < 0.25 &&
+          rope.tension > 250 && f.drive.power > 2500) loaded++;
+    }
+    assert.ok(loaded > 5 * HZ && braking > HZ);
+    assert.ok(-turn * angle > 5.5 && Math.abs(t.tow.sweep.angle - angle) < 1e-10);
+    const before = { ...t.tow.state }, craft = { ...t.state };
+    const v = ground(before, t.handling.sea), speed = Math.hypot(v.x, v.y);
+    releaseTow(t);
+    assert.equal(t.tow.rope.tension, 0);
+    assert.deepEqual(t.tow.state, before);
+    assert.deepEqual(t.state, craft);
+    drive(t, 2, { turn });
+    const b = t.tow.state, dx = b.x - before.x, dy = b.y - before.y;
+    assert.equal(t.forces.helm, 0);
+    assert.ok((dx * v.x + dy * v.y) / speed > 9 && Math.abs(dx * v.y - dy * v.x) / speed < 0.5);
+    assert.ok(t.tow.loads.flying && Math.hypot(b.speed, b.sway) < speed);
+    const timed = createTank(DEFAULTS, 'handling', wideCarve(turn));
+    drive(timed, 21);
+    assert.ok(timed.tow.released && timed.tow.loads.flying && timed.tow.rope.tension === 0);
+    assert.ok(Math.abs(timed.tow.sweep.angle - angle) < 0.1);
+  }
+});
+
+test('yaw transports signed momentum through zero surge; backing drag opposes motion without reversing the motor', () => {
+  const t = createTank(DEFAULTS, 'manual', { withRider: false });
+  const a = { ...t.state, speed: 0.001, sway: -2, yawRate: 1 };
+  const b = { speed: a.speed };
+  advanceMotion(a, b, { yawAcc: 0, rollAcc: 0, ay: 0 }, t.handling.sea, 1 / HZ);
+  assert.ok(b.speed < 0);
+  const v = ground(b, t.handling.sea);
+  assert.ok(Math.abs(v.x - a.speed) < 1e-12 && Math.abs(v.y - a.sway) < 1e-12);
+  t.state.speed = -1;
+  cutThrottle(t);
+  assert.ok(t.forces.ax > 0 && t.forces.lift === 0 && t.forces.axialFlow < 0);
+  assert.equal(t.forces.drive.inflow, 0);
+  drive(t, 0.1, { throttle: 1 });
+  assert.ok(t.state.speed < 0 && t.forces.drive.thrust > 0);
 });
 
 test('unloaded V1 has no artificial steering, and manual runs retain motion limits', () => {

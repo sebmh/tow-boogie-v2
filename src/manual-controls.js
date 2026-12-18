@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space'];
+const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyR'];
 
 export function setupFullscreen(clear) {
   const panel = $('article'), button = $('#expand');
@@ -48,6 +48,7 @@ export function manualControls({ active, running, start, pause, cut }) {
     sync();
   }
   function press(id, code) {
+    if (code === 'KeyR') return $('#release').click();
     if (!running() && code === 'KeyW') start();
     if (code === 'Space') {
       // Require a fresh W press after a cut, even if the old key is still down.
@@ -100,14 +101,14 @@ export function manualControls({ active, running, start, pause, cut }) {
   return { input, clear, clearTurn };
 }
 
-export function drawManual({ handling: h, state: a, p, tow }) {
+export function drawManual({ handling: h, state: a, p, tow, settings, forces }) {
   const { throttle, angle, steering } = h.manual;
   const degrees = n => (n * 180 / Math.PI).toFixed(1);
   $('#manual-throttle').textContent = `${(throttle * 100).toFixed(1)}%`;
   $('#manual-bar').value = throttle;
   $('#manual-mode').textContent = steering === 'rider' ? (p.beater ? 'Rider carve · no rudder' : 'Rider carve · zero helm')
     : steering === 'rudder' ? 'V2 recovery' : 'Throttle only';
-  $('#manual-helm').textContent = steering === 'none' ? 'No steering' :
+  $('#manual-helm').textContent = steering === 'rider' && tow.carving ? `Bank ${degrees(-tow.state.roll)}°` : steering === 'none' ? 'No steering' :
     `${steering === 'rider' ? 'Rider' : 'Rudder'} ${angle.toFixed(1)}°`;
   $('#manual-speed').textContent = `${h.waterSpeed.toFixed(2)} m/s`;
   $('#manual-trim').textContent = `${degrees(a.pitch)}° / ${degrees(a.roll)}°`;
@@ -118,10 +119,12 @@ export function drawManual({ handling: h, state: a, p, tow }) {
   if (h.port.freeboard <= 0) alerts.push('Port rail wet');
   if (h.starboard.freeboard <= 0) alerts.push('Starboard rail wet');
   if (Math.abs(a.roll) > 25 * Math.PI / 180) alerts.push('Large heel');
+  if (throttle && forces.axialFlow < -0.01) alerts.push('Reverse inflow · static prop estimate');
   warning.textContent = alerts.join(' · ');
   $('#manual-guide').textContent = h.manual.waitForNeutral ? 'Line released. Let go of A / D before steering the rudder.' :
     steering === 'rudder' ? 'A / D steer the V2 rudder left / right.' :
-    steering === 'rider' ? 'A: rider left, bow turns right. D: rider right, bow turns left. Requires a taut line.' :
+    steering === 'rider' ? 'A: rider left, bow right. D: rider right, bow left.' +
+      (settings.hardCarve ? ' Hold on foil to bank out. R releases.' : ' R releases.') :
       'V1 has no rudder. Throttle only.';
   for (const button of document.querySelectorAll('[data-drive=KeyA], [data-drive=KeyD]')) {
     button.disabled = steering === 'none';

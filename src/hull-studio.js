@@ -8,7 +8,7 @@ import { fitIssue } from './screening.js';
 const $ = selector => document.querySelector(selector);
 
 export function setupStudio(current, change, inspect, saved) {
-  const panel = $('#studio'), button = $('#edit-hull'), source = $('#source');
+  const panel = $('#studio-panel'), button = $('#edit-hull'), source = $('#source');
   const message = $('#save-message'), editor = $('#hull-editor');
   const fields = [];
   let designs = [];

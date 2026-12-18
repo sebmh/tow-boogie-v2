@@ -29,12 +29,12 @@
       <p id="beater-note" hidden>Approximate soft-top · forward box · GONG Galaxy V1 stump · ~250 mm shaft. Shape, mass, positioning and drive losses are estimates.</p>
       <div id="summary"></div>
       <div class="row" id="studio-actions">
-        <button id="edit-hull" aria-expanded="false" aria-controls="studio">Hull studio</button>
+        <button id="edit-hull" aria-expanded="false" aria-controls="studio-panel">Hull studio</button>
         <button id="test-hull">Manual drive</button>
       </div>
       <p id="fit" role="status" hidden></p>
       <p id="save-message" role="status" hidden></p>
-      <div id="studio" hidden>
+      <div id="studio-panel" hidden>
         <form id="save-design">
           <input id="design-name" aria-label="New V2 design name" placeholder="New design name" maxlength="40" required>
           <button>Save as</button>
@@ -248,7 +248,8 @@
           <button id="forces" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M9 5h10v10"/><circle cx="5" cy="19" r="2"/></svg>Forces</button>
         </div>
       </div>
-      <div id="fault" role="alert" hidden></div>
+      <div id="fault" role="alert">Starting the simulator… If this message stays here, reload the page and check that JavaScript can run.</div>
+      <div id="graphics-status" role="alert" hidden>WebGL 2 interrupted. Waiting for the 3D view to recover. If it stays blank, reload this tab. Reloading clears the current recording, not saved designs.</div>
       <div id="tow-tools" class="row" hidden>
         <select id="focus" aria-label="Tracking target"><option value="pair">Both craft</option><option value="rider">Rider</option><option value="craft">Tow craft</option></select>
         <button id="release">Release line</button>

@@ -132,7 +132,7 @@ let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 let tape, recording, replay, live;
 const controls = manualControls({
   manual: () => test === 'manual',
-  active: () => test === 'manual' && !replay && !!tank?.handling?.manual && !$('#play').disabled,
+  active: () => test === 'manual' && !replay && !!tank?.handling?.manual && !$('#play').disabled && $('#graphics-status').hidden,
   running: () => running,
   start: () => $('#play').click(),
   pause: () => playback('Paused'),
@@ -611,7 +611,7 @@ function reset() {
     const next = { ...tank };
     resetTank(next, test, runSettings());
     tank = view.tank = next;
-    view.rig($('#focus').value, !$('#studio').hidden && view.mode === 'orbit');
+    view.rig($('#focus').value, !$('#studio-panel').hidden && view.mode === 'orbit');
   } catch (error) {
     $('#metrics').replaceChildren();
     $('#tow-strip').hidden = $('#drive-strip').hidden = true;
@@ -784,6 +784,7 @@ function animate(now) {
 }
 
 $('#play').onclick = () => {
+  if (!$('#graphics-status').hidden) return;
   cancelAnimationFrame(frame);
   if (running) {
     playback('Paused');
@@ -1006,6 +1007,19 @@ try {
     reset();
     $('#lake-error').hidden = false;
   });
+  const canvas = view.viewer.renderer.domElement;
+  canvas.addEventListener('webglcontextlost', () => {
+    if (running) playback('Paused');
+    controls.clear();
+    $('#graphics-status').hidden = false;
+    $('#play').inert = true;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    // Three restores GPU resources, but a paused or idle tank has no frame loop.
+    view.viewer.request();
+    $('#graphics-status').hidden = true;
+    $('#play').inert = false;
+  });
   driveControls();
   experiment(test);
   configure();
@@ -1030,5 +1044,9 @@ try {
     $('#lab-tab').click();
   } else if (location.hash === '#designs') $('#designs').click();
 } catch (error) {
-  fault(error);
+  console.error(error);
+  fault(/creating WebGL context/i.test(error.message)
+    ? new Error('WebGL 2 is unavailable. The simulator needs it for 3D. Reload this tab, or try the same URL in another WebGL 2 browser. Saved designs stay in the original browser.')
+    : error);
+  for (const element of document.querySelectorAll('aside, #transport, #stage .controls, #tow-tools, #telemetry')) element.inert = true;
 }

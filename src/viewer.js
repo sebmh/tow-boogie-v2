@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { section, sampleXs, bottomZ, deckZ, topHalf, bottomHalf, notched, jetAt, batteryCase, towBolts, riderPose, clamp, cassettePocket } from './geom.js';
+import { section, sampleXs, bottomZ, deckZ, topHalf, bottomHalf, notched, jetAt, batteryCase, towBolts, towEye, riderPose, clamp, cassettePocket } from './geom.js';
 import { servoBoxLayout, servoBoxSpan } from './servobox.js';
 
 export const LAYERS = [
@@ -15,7 +15,7 @@ export const LAYERS = [
   { key: 'mast', label: 'Motor mast, fairing & top ply', color: '#7ec8ff', on: true },
   { key: 'jet', label: 'Prop jet (cone, approx.)', color: '#4fd1ff', on: true },
   { key: 'rudder', label: 'Rudder, stock & servo box', color: '#ff4fd8', on: true },
-  { key: 'tow', label: 'Tow strap & eye', color: '#e8eef5', on: true },
+  { key: 'tow', label: 'Tow eye & backing', color: '#e8eef5', on: true },
   { key: 'handles', label: 'Carry handles', color: '#7ee081', on: true },
   { key: 'water', label: 'Water surface (selected state)', color: '#3c8dff', on: true },
   { key: 'rope', label: 'Tow rope & rider', color: '#ffb347', on: true },
@@ -502,19 +502,29 @@ export class Viewer {
     G.rudder.add(label('Sealed servo box', '#ff9ef0', [p.rudderX + 10, -95, fz + 130]));
     G.rudder.add(label(`Rudder ${p.rudderDepth} deep`, '#ff9ef0', [rd.te - 20, 90, rd.zBot - 22]));
 
-    // ---- tow strap: flat bar on top of the bottom plate, bolted through it, out through the transom ----
+    // The flush fitting is drawn on the transom face, not as a ring hanging behind it.
     const white = mat('#e8eef5', { metalness: 0.6, roughness: 0.35 });
-    const tz0 = p.plateT, tz1 = p.plateT + p.towT, tzc = (tz0 + tz1) / 2;
+    const tz0 = p.plateT, tz1 = p.plateT + p.towT, eye = towEye(p);
     this.box(G.tow, [-p.towBar, p.towMount], [-p.towW / 2, p.towW / 2], [tz0, tz1], white);
-    this.cylZ(G.tow, tz0, tz1, p.towW / 2, -p.towBar, 0, white);
+    if (p.towBar) {
+      this.cylZ(G.tow, tz0, tz1, p.towW / 2, -p.towBar, 0, white);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(20, 5, 12, 32), white);
+      ring.position.set(eye.x, 0, eye.z);
+      G.tow.add(ring);
+    } else {
+      const face = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+      for (const [inner, outer, color] of [[0, 6, '#10202e'], [6, 9, '#b7c6d4'], [9, 10, '#374859']]) {
+        const rim = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 40), mat(color, face));
+        rim.rotation.y = -Math.PI / 2;
+        rim.position.set(eye.x, 0, eye.z);
+        G.tow.add(rim);
+      }
+    }
     for (const bx of towBolts(p)) {
       this.cylZ(G.tow, -0.8, tz1 + 9, 4, bx, 0, steel);
       this.cylZ(G.tow, tz1, tz1 + 6, 7, bx, 0, steel);
     }
-    const eye = new THREE.Mesh(new THREE.TorusGeometry(20, 5, 12, 32), white);
-    eye.position.set(-p.towBar - p.towW / 2 - 12, 0, tzc);
-    G.tow.add(eye);
-    G.tow.add(label('Tow eye (strap bolted to plate)', '#e8eef5', [-p.towBar * 0.35, -80, tz1 + 70]));
+    G.tow.add(label(p.towBar ? `Extended tow eye · X ${eye.x}` : `Flush stern eyelet · X 0, Z ${eye.z}`, '#e8eef5', [eye.x, -80, tz1 + 70]));
 
     // ---- carry handles: bow across the deck, mid along the channel floor ----
     const hd = model.handles, green = mat('#7ee081', { roughness: 0.45 }), padMat = mat('#2f3a33');

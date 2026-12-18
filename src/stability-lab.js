@@ -1,4 +1,4 @@
-import { DEFAULTS, bottomHalf, section } from './geom.js';
+import { DEFAULTS, bottomHalf, section, towFitIssue } from './geom.js';
 import { BEATER } from './beater.js';
 import { DRIVE, V1_DRIVE } from './propulsion.js';
 import { createTank, HZ, stepTank, TESTS } from './tank.js';
@@ -66,7 +66,7 @@ export function sampleDesign(p, index, bounds) {
 }
 
 function installation(p, m) {
-  const issue = fitIssue(p, m);
+  const issue = fitIssue(p, m) || towFitIssue(p);
   if (issue || p.beater) return issue;
   const servo = servoBoxSpan(p), v = m.vesc, mast = m.mast;
   if (p.channelLen > p.L - p.rockerFromBow || m.wallAll.min < 10 ||
@@ -77,7 +77,7 @@ function installation(p, m) {
   if (!v.onFloor || v.x0 < 0 || Math.max(-v.y0, v.y1) + 5 > Math.min(section(p, v.x0).c, section(p, v.x1).c)
       || (v.x0 < m.handles.mid.x[1] && v.x1 > m.handles.mid.x[0] && v.y0 < 45 && v.y1 > -45)
       || (v.x0 < servo.x1 && v.x1 > servo.x0 && v.y0 < servo.y && v.y1 > -servo.y)) return 'VESC clearance';
-  if (p.propX < p.rudderX + 60 || p.towMount + 10 > p.rudderX - 22 ||
+  if (p.propX < p.rudderX + 60 ||
       p.plateLen < Math.max(p.propX + 20 + p.podLen, mast.well.x1 + 50) ||
       p.plateLen > p.L - p.rockerFromBow || p.plateW > 2 * Math.min(bottomHalf(p, 0), bottomHalf(p, p.plateLen)) ||
       mast.socket < 25 || mast.well.wall0 < 4 || p.topPlateW > p.channelW - 20 || mast.plate.x0 < servo.x1 ||
@@ -95,8 +95,8 @@ export function screen(p, correction = {}, construction = false) {
           Math.max(mast.bearBottom, mast.bearTop) > 15 || p.plateW < mast.well.W + 100 ||
           p.topPlateL < mast.well.L + 2 * mast.well.f + 40 || p.topPlateW < mast.well.W + 2 * mast.well.f + 30)
         return { issue: 'Cassette wall, bearing or reinforcement' };
-      if (p.thickness - p.deckDrop < p.floor + 10 || p.shaftDepth - p.propD / 2 < 70 ||
-          p.towMount > p.plateLen) return { issue: 'Deck, tow strap or prop tip clearance' };
+      if (p.thickness - p.deckDrop < p.floor + 10 || p.shaftDepth - p.propD / 2 < 70)
+        return { issue: 'Deck or prop tip clearance' };
     }
     const heel = Math.PI / 9;
     const moment = Math.min(rightingPoint(t, -heel).moment, -rightingPoint(t, heel).moment);

@@ -36,8 +36,8 @@ export const DEFAULTS = {
   jetSpread: 5,
   // Rudder
   rudderX: 150, rudderDepth: 120, rudderChord: 110, rudderBalance: 20, stockD: 15,
-  // Tow strap: stainless flat bar bolted on top of the bottom plate, out through the transom to the eye
-  towBar: 180, towMount: 110, towW: 40, towT: 8,
+  // Flush transom eyelet with inboard backing on the bottom plate. Positive lengths retain the old bar.
+  towBar: 0, towMount: 110, towW: 40, towT: 8,
   // Carry handles: bow handle across the deck, mid handle along X on the channel floor
   bowHandleX: 1180, midHandleX: 330, handleGrip: 120, handleClear: 45,
   // Masses (kg) for the static float check
@@ -302,8 +302,22 @@ export function towBolts(p) {
   return Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
 }
 
-// Centre of the tow eye (ring) behind the transom.
-export const towEye = (p) => ({ x: -p.towBar - p.towW / 2 - 12, z: p.plateT + p.towT / 2 });
+// Only a projecting bar has a rounded end and separate horizontal ring.
+export const towEye = (p) => ({
+  x: p.towBar > 0 ? -p.towBar - p.towW / 2 - 12 : 0,
+  z: p.plateT + p.towT / 2,
+});
+export const towLength = (p) => p.L - towEye(p).x + (p.towBar > 0 ? 25 : 0);
+
+export function towFitIssue(p) {
+  if (p.beater) return;
+  if (p.towBar < 0 || p.towMount > p.plateLen || p.towW > p.plateW)
+    return 'Tow backing must fit on the bottom plate with a nonnegative extension.';
+  if (p.towMount + 10 > p.rudderX - 22)
+    return `Tow backing (to X ${p.towMount}) runs into the rudder stock at X ${p.rudderX}. Shorten it or move the rudder.`;
+  if (p.plateT + p.towT + 9 > p.floor || (!p.towBar && towEye(p).z < 10))
+    return 'Check eyelet and backing bolt clearance between the bottom and the channel floor.';
+}
 
 // Carry handles: a loop of Ø20 bar on two feet. Bow handle runs across Y on the deck,
 // mid handle runs along X on the channel floor (or the deck if the channel is shorter).
@@ -333,7 +347,7 @@ export function massItems(p, m) {
     { name: 'Top ply plate', kg: mt.topKg, x: mt.x, z: mt.top - p.topPlateT / 2 },
     { name: 'VESC box + DC leads', kg: p.mVesc, x: p.vescX, y: p.vescY, z: vescBox(p).z0 + p.vescH / 2, length: p.vescL, height: p.vescH },
     { name: 'Rudder + servo', kg: p.mRudder, x: p.rudderX, z: p.floor + 20 },
-    { name: 'Tow strap + eye', kg: p.mTow, x: (p.towMount - p.towBar) / 2, z: p.plateT + p.towT / 2 },
+    { name: p.towBar ? 'Tow strap + eye' : 'Stern eyelet + backing', kg: p.mTow, x: (p.towMount - p.towBar) / 2, z: towEye(p).z },
     { name: 'Bow handle', kg: p.mHandle, x: p.bowHandleX, z: hd.bow.zb },
     { name: 'Mid handle', kg: p.mHandle, x: p.midHandleX, z: hd.mid.zb },
   ];
@@ -921,8 +935,8 @@ export function warnings(p, m) {
   if (onTracks) w.push('Top ply plate runs under the T-tracks: route the tracks through it, or narrow the plate (info).');
   if (tp.x0 < sbx.x1 && tp.x1 > sbx.x0) w.push('Top ply plate overlaps the servo box footprint (info).');
   if (mt.bot > 1) w.push(`Mast sits on the rocker (bottom Z ${mt.bot.toFixed(0)} at X ${mt.x.toFixed(0)}) (info).`);
-  if (p.towMount > p.plateLen) w.push('Tow strap runs past the front of the bottom plate.');
-  if (p.towMount + 10 > p.rudderX - 22) w.push(`Tow strap (to X ${p.towMount}) runs into the rudder stock at X ${p.rudderX}. Shorten it or move the rudder.`);
+  const towIssue = towFitIssue(p);
+  if (towIssue) w.push(towIssue);
   if (m.rudder.overlap > 0 && m.rudder.overlap < 20) w.push(`Only ${m.rudder.overlap.toFixed(0)} mm of the rudder reaches the prop wash: weak steering at idle (info).`);
   if (p.rudderX > p.propX - 60) w.push('Rudder is too close to (or ahead of) the prop.');
   const fl = m.float;
@@ -958,7 +972,7 @@ export function warnings(p, m) {
     }
     const wk = r.wake;
     if (wk && !f.sinks) {
-      if (wk.eye.clear < 0) w.push(`At ${at} the tow eye runs ${(-wk.eye.clear).toFixed(0)} mm under the water behind the transom: spray and drag on the eye (info).`);
+      if (wk.eye.clear < 0) w.push(`At ${at} the tow eye runs ${(-wk.eye.clear).toFixed(0)} mm under the water: spray and drag on the eye (info).`);
       if (wk.rope.wet) w.push(`At ${at} the rope cuts through the stern wave ${(-wk.rope.wet[0] / 1000).toFixed(1)}–${(-wk.rope.wet[1] / 1000).toFixed(1)} m behind the transom (up to ${(-wk.rope.min).toFixed(0)} mm under the surface): spray and a little drag. Normal for a near-flat takeoff rope; clearing it needs the tow eye ~${Math.ceil((10 - wk.rope.min) / 10) * 10} mm higher (pylon) (info).`);
     }
   }

@@ -1,6 +1,6 @@
 import { labSettings, ranges, scenarios } from './stability-lab.js';
 import { wingName } from './screening.js';
-import { DEFAULTS } from './geom.js';
+import { DEFAULTS, towEye } from './geom.js';
 import { wedgeSpec } from './wedge.js';
 
 const $ = selector => document.querySelector(selector);
@@ -22,7 +22,7 @@ function details(design, inspect) {
   const { p, correction: c, runs, moment, wall, label } = design;
   $('#lab-selected').textContent = `${label} · ${number(moment)} N·m weaker side at 20°`;
   $('#lab-geometry').textContent = dimensions(p) + (p.beater ? ' · V1 hardware, −15 mm box Y, bent fin' :
-    ` · plate ${p.plateLen}, channel ${p.channelLen}, min wall ${number(wall)} mm · pod ${c.podYaw ?? 0}°` +
+    ` · plate ${p.plateLen}, channel ${p.channelLen}, min wall ${number(wall)} mm · eye X ${towEye(p).x}, Z ${towEye(p).z} · pod ${c.podYaw ?? 0}°` +
     (c.wedge ? ` · ${wedgeSpec(c)}` : ' · no wedge'));
   const body = $('#lab-cases');
   body.replaceChildren();

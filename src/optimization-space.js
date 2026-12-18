@@ -1,4 +1,4 @@
-import { DEFAULTS, towEye } from './geom.js';
+import { DEFAULTS, towLength } from './geom.js';
 import { ranges, screen } from './stability-lab.js';
 import { outboardWedge } from './wedge.js';
 
@@ -12,7 +12,7 @@ const shape = [
 ];
 const placement = [['v2BoxY', 'Case Y (+ right)', -3, 3, 1]];
 const mount = [ranges[5], ranges[6], ['thrustDeg', 'Thrust tilt °', -4, 8, .5],
-  ['towBar', 'Tow bar', 80, 320, 10], ['podYaw', 'Thrust right °', -5, 5, .5]];
+  ['podYaw', 'Thrust right °', -5, 5, .5]];
 export const families = {
   hull: shape, offset: [...shape, ...placement], install: [...shape, ...mount],
   wedge: [...shape, ...ranges.slice(8)],
@@ -34,7 +34,7 @@ export function dimensions(family, bounds = {}, stretch = false) {
 
 export function candidate(template, genes) {
   const { v2BoxY = 0, podYaw = 0, wedgeSpan, wedgeRun, wedgeDeg, ...hull } = genes;
-  const p = { ...template, ...hull };
+  const p = { ...template, ...hull, towBar: 0 };
   p.bowHandleX = p.L - (template.L - template.bowHandleX);
   p.channelLen = Math.min(template.channelLen, p.L - p.rockerFromBow);
   p.trackFront = Math.min(template.trackFront, p.channelLen - 5);
@@ -54,9 +54,8 @@ export function assess({ p, correction, genes }, stretch = false) {
   // Keep existing controls measurable even if they trigger the viewer's wall advisory.
   if (genes && fit.wall < 60) return { issue: 'Channel wall below 60 mm' };
   if (genes && p.channelLen - p.boxFront < 5) return { issue: 'Case front clearance below 5 mm' };
-  const aft = p.beater ? 0 : -towEye(p).x;
   fit.footprint = p.L * p.widest / 1e6;
-  fit.transport = (p.L + aft) * p.widest / 1e6;
+  fit.transport = p.beater ? fit.footprint : towLength(p) * p.widest / 1e6;
   if (p.beater) return fit;
   fit.carry = fit.mass - p.mBattery;
   // Count separate build operations, not cost or strength.

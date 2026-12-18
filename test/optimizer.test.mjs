@@ -31,7 +31,11 @@ test('installation is isolated, lateral fit uses the channel and dependent parts
   const hull = candidate(DEFAULTS, { ...genes, widest: 600 });
   assert.ok(!assess(hull).issue && assess(hull).moment > assess(candidate(DEFAULTS, genes)).moment);
   assert.deepEqual(hull.correction, { podYaw: 0, v2BoxY: 0 });
-  const custom = candidate(DEFAULTS, { ...hull.genes, propX: 570, podYaw: -3, towBar: 90 });
+  const extended = { ...DEFAULTS, towBar: 180 };
+  const custom = candidate(extended, { ...hull.genes, propX: 570, podYaw: -3 });
+  assert.equal(custom.p.towBar, 0);
+  assert.equal(extended.towBar, 180);
+  assert.ok(!dimensions('install').some(d => d.key === 'towBar'));
   assert.ok(custom.p.plateLen >= 570 + 20 + custom.p.podLen);
   assert.deepEqual(pairedHull(DEFAULTS, custom), hull);
   const check = g => assess(candidate(DEFAULTS, { ...genes, ...g })).issue;
@@ -94,9 +98,12 @@ test('seeded generations are repeatable and confirmation reuses exactly three ma
   const bare = designs.find(x => x.genes && x.p === wedge.p);
   assert.equal(wedge.transport, bare.transport);
   assert.ok(wedge.summary.rail > bare.summary.rail && wedge.summary.whKm > bare.summary.whKm);
-  assert.ok(bare.summary.reserve && bare.transport < stock.transport);
+  assert.ok(!bare.summary.reserve && bare.transport < stock.transport);
+  assert.equal(bare.transport, bare.footprint);
   assert.equal(bare.carry, bare.mass - bare.p.mBattery);
-  assert.equal(stock.summary.passed, 18);
+  assert.equal(stock.summary.passed, 16);
+  assert.deepEqual(stock.runs.filter(r => r.reason).map(r => r.key), ['code:right', 'axis:right']);
+  assert.equal(stock.summary.whKm, undefined);
   assert.equal(d.summary.passed, 18);
   assert.ok(d.summary.heel < stock.summary.heel && d.summary.drift > 0);
   assert.ok(d.runs.filter(r => r.halfTurn).every(r => Math.abs(r.sweep) >= 180));

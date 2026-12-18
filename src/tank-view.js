@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Viewer } from './viewer.js';
+import { towLength } from './geom.js';
 import { boardGeometry, towView } from './tow-view.js';
 import { elevation, waveFrame } from './handling.js';
 import { lakeView } from './lake-view.js';
@@ -296,7 +297,7 @@ export class TankView {
     v.el.classList.toggle('side', mode === 'side' && !this.onLake && !this.tank.handling?.sea.amplitude);
     const stern = mode === 'stern';
     const tow = this.tank.tow, wide = !stern && tow && this.focus === 'pair', rider = !stern && tow && this.focus === 'rider';
-    const width = wide ? tow.cfg.ropeLen + 3700 : rider ? tow.cfg.boardLength + 700 : p.L + (p.towBar ?? 0) + 100;
+    const width = wide ? tow.cfg.ropeLen + 3700 : rider ? tow.cfg.boardLength + 700 : (p.beater ? p.L : towLength(p)) + 100;
     const target = wide || rider ? new THREE.Vector3(0, 600, 0) : new THREE.Vector3(-80, 40, 0);
     const height = wide || rider ? 3200 : 850;
     const scenic = this.onLake && mode === 'follow';

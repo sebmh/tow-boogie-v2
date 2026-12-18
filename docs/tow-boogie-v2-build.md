@@ -23,13 +23,13 @@ A hand-shaped XPS hull, glassed, with a single Flipsky 65161 pod on an aluminium
 | Steering | DS51150 servo, push rod and tiller inside a sealed, printed PETG servo box (servo mount and upper trunk built in). Ø15 316 stock in two iglidur bushings, FKM lip seal at the top, bore packed with marine grease; printed blade | Stock X 150, blade 110 × 120. Servo box X 35–195, servo 75 mm aft of the stock ([3D](https://sebmh.github.io/tow-boogie-v2/servo-box.html)) |
 | Battery module | NANUK 925: pack, BMS, main fuse, 2 DC sockets, charge port. Lifts out | 475 × 376 × 178 (**measure**), X 515–990, slides 91 aft |
 | VESC box | IP67 aluminium: 75200 Pro V2, BREmote RX, 12 V BEC | ≈180 × 115 × 75, X 150–330, starboard of the servo |
-| Fittings | 2 T-tracks + case brackets, tow strap + eye, 2 handles, potted inserts | Tracks X 395–995 at ±100. Eye 180 aft. Handles: bow across at X 1180, mid lengthwise at X 330 |
+| Fittings | 2 T-tracks + case brackets, recessed stern eyelet with inboard backing, 2 handles, potted inserts | Tracks X 395–995 at ±100. Eye X 0, Y 0, Z 14. Handles: bow across at X 1180, mid lengthwise at X 330 |
 
 Along the hull:
 
 | X | What |
 | --- | --- |
-| −180 | Tow eye, on a strap bolted to the bottom plate (X 20–110) |
+| 0 | Flush centreline tow eyelet. Backing X 0–110 on the bottom plate; no projecting bar |
 | 0–700 | Bottom plate, flush under the hull |
 | 35–195 | Sealed servo box (servo, push rod, tiller); rudder stock at X 150 |
 | 150–330 | VESC box, starboard (Y 67–182) |
@@ -87,7 +87,7 @@ The mast sits in a printed **cassette** that bolts into a lined **mast well** th
 3. **Foam**: cut 4 blanks; cut the channel through sheets 2–4 and the plate pocket under sheet 1 before gluing. Glue the stack, shape to the offsets table.
 4. **Plates and mast well**: bond in the bottom plate and the top ply. Cut the well 106 × 91 through both, and rout the 124 × 109 × 6 flange rebate in the top ply. Wrap a printed dummy cassette in packing tape, then bed a 3 mm epoxy + colloidal silica liner around it so the fit is exact. Pot the 6 M5 flange inserts, plus inserts for the T-tracks, handles, VESC box and servo.
 5. **Glass** the hull (2 × 200 g), fair it, then re-drill the inserts and the rudder trunk.
-6. **Fit**: T-tracks, case brackets, tow strap + eye, handles, rudder trunk, stock and servo. Straight cassette on a 1 mm neoprene gasket (6 × M5), then the mast and pod.
+6. **Fit**: T-tracks, case brackets, backed stern eyelet, handles, rudder trunk, stock and servo. Straight cassette on a 1 mm neoprene gasket (6 × M5), then the mast and pod. The eyelet is a packaging assumption, not a rated load detail. Check anchorage, sealing and line clearance. The simulator's flush-eye hard right exceeds its heel limit on both wings.
 7. **Electrics**: VESC box (thermal pad, glands, RX antenna out), phase leads up the mast duct, DC leads and plugs. Battery module from the builder.
 8. **Test**: leak-test the VESC box and the module (submerge them), bench-run the motor, check the float and trim at rest against the viewer, then slide the case to tune.
 

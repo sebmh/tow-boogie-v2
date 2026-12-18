@@ -1,8 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULTS, topHalf, bottomHalf, bottomZ, deckZ, section, polyArea, hullMesh, buildModel, rudderInfo } from '../src/geom.js';
+import { DEFAULTS, topHalf, bottomHalf, bottomZ, deckZ, section, polyArea, hullMesh, buildModel, rudderInfo, towEye, towLength, towFitIssue } from '../src/geom.js';
+import { buildDims, partsList } from '../src/parts.js';
 
 const p = { ...DEFAULTS };
+
+test('stern eye is flush regardless of backing width; positive extensions retain the original ring and loading', () => {
+  const old = { ...p, towBar: 180 };
+  assert.deepEqual(towEye({ ...p, towW: 55 }), { x: 0, z: 14 });
+  assert.deepEqual(towEye(old), { x: -212, z: 14 });
+  assert.equal(towLength(p), p.L);
+  assert.equal(towLength(old), p.L + 237);
+  const now = buildModel(p), before = buildModel(old);
+  assert.equal(now.mass, before.mass);
+  assert.ok(Math.abs(now.lcg - before.lcg - 90 * p.mTow / now.mass) < 1e-8);
+  assert.equal(towFitIssue(p), undefined);
+  assert.match(towFitIssue({ ...p, towMount: 130 }), /rudder/);
+  assert.match(towFitIssue({ ...p, plateT: 6, towT: 4 }), /eyelet/);
+  assert.match(buildDims(p, now).find(([name]) => name === 'Tow eye')[1], /Flush at X 0, Y 0, Z 14/);
+  for (const [hull, model] of [[p, now], [old, before]]) {
+    const ids = partsList(hull, model).flatMap(s => s.rows.map(row => row.id));
+    assert.equal(ids.includes('stern-eye'), hull === p);
+    assert.equal(ids.includes('shackle'), hull === old);
+  }
+});
 
 test('outline hits the described widths and rocker', () => {
   assert.equal(topHalf(p, 1000) * 2, 580);

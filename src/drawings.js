@@ -124,13 +124,12 @@ export function sideView(p, m, W = 1000) {
   g.rect(X(sb.x0), Z(p.floor), X(sb.x1), Z(p.floor + sb.h), 'servo');
   g.text(X(p.rudderX + 10), Z(p.floor + 110) - 6, 'servo box', 'lbl-rd');
 
-  // tow strap on the plate + eye
-  const tz0 = p.plateT, tz1 = p.plateT + p.towT;
-  g.rect(X(-p.towBar - p.towW / 2), Z(tz1), X(p.towMount), Z(tz0), 'tow-s', 2);
+  const tz0 = p.plateT, tz1 = p.plateT + p.towT, eye = towEye(p);
+  g.rect(X(p.towBar ? -p.towBar - p.towW / 2 : 0), Z(tz1), X(p.towMount), Z(tz0), 'tow-s', 2);
   for (const bx of towBolts(p)) g.line(X(bx), Z(-1), X(bx), Z(tz1 + 9), 'bolt');
-  const ex = -p.towBar - p.towW / 2 - 12;
-  g.rect(X(ex - 25), Z((tz0 + tz1) / 2 + 5), X(ex + 25), Z((tz0 + tz1) / 2 - 5), 'tow-s', 4);
-  g.text(X(-p.towBar / 2), Z(tz0) + 16, 'tow strap, bolted to plate', 'lbl-tow');
+  if (p.towBar) g.rect(X(eye.x - 25), Z(eye.z + 5), X(eye.x + 25), Z(eye.z - 5), 'tow-s', 4);
+  else g.line(X(0), Z(eye.z + 10), X(0), Z(eye.z - 10), 'tow');
+  g.text(X(eye.x), Z(tz0) + 16, `eye X ${eye.x}, Z ${eye.z}`, 'lbl-tow', 'start');
 
   // carry handles: bow handle runs across (seen end-on), mid handle runs along X
   const hb = hd.bar, hs = p.handleGrip / 2 + hb / 2;
@@ -214,9 +213,10 @@ export function planView(p, m, W = 1000) {
   g.circle(X(p.rudderX), Y(0), Math.max(2, (p.stockD / 2) * s), 'rudder');
   g.line(X(p.propX - 12), Y(-p.propD / 2), X(p.propX - 12), Y(p.propD / 2), 'prop', 'stroke-dasharray="4 3"');
   g.rect(X(-p.towBar), Y(-p.towW / 2), X(p.towMount), Y(p.towW / 2), 'tow-s');
-  g.circle(X(-p.towBar), Y(0), (p.towW / 2) * s, 'tow-s');
+  if (p.towBar) g.circle(X(-p.towBar), Y(0), (p.towW / 2) * s, 'tow-s');
   for (const bx of towBolts(p)) g.circle(X(bx), Y(0), Math.max(1.5, 4 * s), 'bolt-h');
-  g.circle(X(-p.towBar - p.towW / 2 - 12), Y(0), 20 * s, 'tow');
+  if (p.towBar) g.circle(X(towEye(p).x), Y(0), 20 * s, 'tow');
+  else g.line(X(0), Y(-10), X(0), Y(10), 'tow');
   const hd = m.handles, hb = hd.bar, hs = p.handleGrip / 2 + hb / 2, pad = hd.span - hs;
   for (const u of [-hs, hs]) {
     g.rect(X(hd.bow.x - 20), Y(u - pad), X(hd.bow.x + 20), Y(u + pad), 'h-pad', 2);
@@ -351,8 +351,10 @@ function craftSide(g, p, m, P, s) {
   g.path(open([P(...pr(-12, p.propD / 2)), P(...pr(-12, -p.propD / 2))]), 'prop');
   g.path(q([[rd.te, rd.zTop], [rd.le, rd.zTop], [rd.le, rd.zBot], [rd.te, rd.zBot]]), 'rudder');
   const ey = towEye(p);
-  g.path(open([P(-p.towBar, p.plateT + p.towT / 2), P(ey.x, ey.z)]), 'tow');
-  g.circle(...P(ey.x, ey.z), Math.max(2.5, 20 * s), 'tow');
+  if (p.towBar) {
+    g.path(open([P(-p.towBar, ey.z), P(ey.x, ey.z)]), 'tow');
+    g.circle(...P(ey.x, ey.z), Math.max(2.5, 20 * s), 'tow');
+  } else g.path(open([P(0, ey.z - 10), P(0, ey.z + 10)]), 'tow');
 }
 
 // Rider, board and foil (earth coords from riderPose) in side view.

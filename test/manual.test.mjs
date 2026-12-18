@@ -27,8 +27,8 @@ test('Sierra probes agree across moving frames, including current and vertical f
   }
 });
 
-test('lake waves move both hull and board, replace the tank wave and repeat after reset', () => {
-  const t = createTank(DEFAULTS, 'manual');
+test('extended-eye lake waves move both hull and board, replace the tank wave and repeat after reset', () => {
+  const t = createTank({ ...DEFAULTS, towBar: 180 }, 'manual');
   function launch(config) {
     resetTank(t, 'manual', { ...TOW, ...config, hardCarve: false });
     drive(t, 6, { throttle: 5 / 8 });
@@ -162,9 +162,10 @@ test('held helm continues through manual release; V1 and scripted tows ignore he
   assert.ok(scripted.tow.released && scripted.forces.helm === 0);
 });
 
-test('progressive bank sustains a loaded sweep around a moving craft, then glides along the release velocity', () => {
+test('extended-eye progressive bank sustains a loaded sweep and glides along the release velocity', () => {
+  const extended = { ...DEFAULTS, towBar: 180 };
   for (const turn of [1, -1]) {
-    const t = createTank(DEFAULTS, 'manual', TOW);
+    const t = createTank(extended, 'manual', TOW);
     drive(t, 5.6, { throttle: 5 / 8 });
     drive(t, 5.4);
     let loaded = 0, braking = 0, angle = 0, previous;
@@ -198,7 +199,7 @@ test('progressive bank sustains a loaded sweep around a moving craft, then glide
     assert.equal(t.forces.helm, 0);
     assert.ok((dx * v.x + dy * v.y) / speed > 9 && Math.abs(dx * v.y - dy * v.x) / speed < 0.5);
     assert.ok(t.tow.loads.flying && Math.hypot(b.speed, b.sway) < speed);
-    const timed = createTank(DEFAULTS, 'handling', wideCarve(turn));
+    const timed = createTank(extended, 'handling', wideCarve(turn));
     drive(timed, 21);
     assert.ok(timed.tow.released && timed.tow.loads.flying && timed.tow.rope.tension === 0);
     assert.ok(-turn * timed.tow.sweep.angle > 5.5);

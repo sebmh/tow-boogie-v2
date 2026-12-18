@@ -347,7 +347,7 @@ const ctxLabels = [];
 const tag = (text, color, pos) => { const d = document.createElement('div'); d.className = 'ctx-lbl'; d.textContent = text; d.style.color = color; const o = new CSS2DObject(d); o.position.set(...pos); ctx.add(o); ctxLabels.push(o); };
 tag('XPS channel floor', '#9cc3ee', [X1 - 70, -cw + 30, -10]);
 tag('Bottom ply', C.ply, [X0 + 40, -p.plateW / 2 + 10, fl - 6]);
-tag('Tow strap', '#c4ccd6', [(X0 + L.tow) / 2, 0, fl + p.plateT + p.towT + 6]);
+tag('Tow backing', '#c4ccd6', [(X0 + L.tow) / 2, 0, fl + p.plateT + p.towT + 6]);
 tag('VESC box', C.vesc, [Math.min(X1, m.vesc.x1 - p.rudderX) - 40, m.vesc.y1 - 20, p.vescH + 10]);
 tag('Mid handle foot', C.handle, [m.handles.mid.x[0] - p.rudderX + 12, 0, 75]);
 tag('Transom', '#9cc3ee', [X0, Math.min(cw - 40, 110), wallH - 20]);

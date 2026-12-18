@@ -92,12 +92,17 @@ test('both wings develop dynamic support, kneel, squat, stand and only then reac
   assert.ok(early.tow.aborted && !early.tow.progress && early.tow.stoodAt == null && !early.tow.rope.tension);
 });
 
-test('Swell balances with either wing at full throttle and Code on a one-second pull on flat water and Sierra', () => {
-  for (const lake of [false, true]) for (const [wing, fast] of [['code', false], ['axis', false], ['code', true]]) {
-    const t = createTank(DEFAULTS, 'manual', { lake, ...FRONT_WINGS[wing].geometry });
-    while (t.state.time < 14) {
-      stepTank(t, fast ? { level: Math.min(1, t.state.time + 1 / HZ) } : { throttle: 1 });
+test('Swell full-power launches retain the extended-bar behavior and expose the stern-eye Code lake limit', () => {
+  for (const towBar of [180, 0]) for (const lake of [false, true]) for (const [wing, fast] of [['code', false], ['axis', false], ['code', true]]) {
+    const t = createTank({ ...DEFAULTS, towBar }, 'manual', { lake, ...FRONT_WINGS[wing].geometry });
+    const accelerate = () => {
+      while (t.state.time < 14) stepTank(t, fast ? { level: Math.min(1, t.state.time + 1 / HZ) } : { throttle: 1 });
+    };
+    if (!towBar && lake && wing === 'code' && !fast) {
+      assert.throws(accelerate, /Standing board deeply submerged/);
+      continue;
     }
+    accelerate();
     const { tow } = t;
     assert.ok(tow.popAt > 0 && tow.stoodAt > tow.popAt && tow.liftOff > tow.stoodAt);
     assert.ok(tow.sustained && !tow.aborted);

@@ -20,7 +20,7 @@ Coordinates: **X 0 = transom → X 1300 = bow tip**, Y = across, **Z 0 = flat bo
 | Motor mast | **30×60 (or 30×30) aluminium extrusion** in a 3D-printed fairing. It slides into a removable printed **cassette** that bolts into a lined **mast well** through the hull (flange on a gasket in a rebate in the **recessed plywood top plate**), and is held by M8 bolts from above. Swap the cassette to change the steering ([steering plan](tow-boogie-v2-build.md#steering-plan)) |
 | Rudder stock | 150 from the stern. Blade 100–120 below the hull, reaching into the upper edge of the prop wash (the wash spreads like a cone, not a laser) |
 | Bottom plate | Routed in flush from the stern forward. 300 wide × 600–800 long × ~10 thick. Ties the motor pod to the tow point |
-| Tow eye | **Connected to the bottom plate**: a stainless strap bolted through the plate, exiting the transom to the eye |
+| Tow eye | **Flush centreline eyelet at the transom**, tied into the bottom plate with inboard backing |
 | Carry handles | **120 wide** grip. **Bow handle** across the deck (perpendicular to travel). **Mid handle** lengthwise in the channel, between the servo box and the battery case |
 | Tow rope | **6 m** (adjustable), rider **70 kg**, 180 cm tall, board 70 thick, mast 80 cm, hands at hip height with straight arms |
 
@@ -39,7 +39,7 @@ Coordinates: **X 0 = transom → X 1300 = bow tip**, Y = across, **Z 0 = flat bo
 | Motor mast | 3060, 60 side fore-aft, at **60 % along the pod** (X 508). NACA 0022 fairing (2 wall + 0.5 gap), 10 mm printed pod adapter, Ø16 cable duct. Top ply 220 × 160 × 12. Design load 40 kgf thrust | The fairing chord (182) must clear the prop; at the old 45 % it would hit it |
 | Rudder blade | 120 deep, 110 chord, Ø15 316 stainless stock | No titanium |
 | Prop wash | Cone from the Ø150 prop disk, **5° half-angle** (slider 0–12°) | Typical spread of a small prop's wash a few diameters back. The real jet necks in slightly just behind the prop, then spreads |
-| Tow strap | 40 × 8 stainless (A4) flat bar on top of the plate, from X 110 to 180 aft of the transom. 3 × M8 through the plate | Keeps the bolts 40 mm clear of the rudder stock bushing at X 150 |
+| Tow backing | 40 × 8 stainless (A4) on top of the plate from X 0 to 110. 3 × M8 through the plate | Centreline at Z 14. Backing ends 40 mm before the rudder stock axis at X 150 |
 | Handles | Ø20 bar on two foot pads, 45 finger clearance. Bow handle at X 1180 on the deck. Mid handle centred at X 330 on the channel floor. 0.15 kg each | The bow deck is 464 wide at X 1180, so the 168 mm footprint fits with margin |
 | Rider & rope | Gear (board + foil + wetsuit) 8 kg. Takeoff: 12 km/h, pull = 35 % of rider + gear weight, hands 100 above water. Foiling: 18 km/h, pull = weight ÷ foil L/D 10 + air drag, wing 200 below the surface, so hands ≈ 600 + 70 + 0.5 × 1800 = **1570 above water** | Typical numbers for a small foil board behind a tow. All sliders |
 | Masses | Battery module (NANUK + pack) 12.5 kg, VESC box + DC leads 1.8 kg, pod 2.5 kg, rudder and servo 1 kg, tow strap + eye 0.5 kg, XPS 33 kg/m³, glass skin 0.8 kg/m² | |
@@ -51,7 +51,7 @@ X:   0        150         330 350    508 515                   990 1000         
      |transom  |rudder      |   |prop  |mast|---- NANUK 925 -------|  |widest 580    |bow
      |<-------- channel 1000, open aft, floor 50 above bottom ------->|
      |<- plate 300 × 700 (under) ->|                                 |<- rocker 150 ->|
-tow eye 180 aft of transom, on a strap bolted to the plate from X 20–110
+tow eyelet flush at X 0, Y 0, Z 14, on backing bolted to the plate inside the hull
 VESC box X 150–330 on the floor, starboard of the servo box (Y 67–182) · DC plugs on the case's aft wall
 mast: well X 449–549 through sheet 1 + bottom plate · top ply X 398–618 recessed in the floor · fairing X 385–566
 handles: mid 246–414 lengthwise on the channel floor · bow across the deck at X 1180
@@ -63,16 +63,16 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 | --- | --- |
 | Volume, gross / with channel removed | 116.7 L / **64.6 L** |
 | Total mass | **24.9 kg**: foam 2.1, skin 1.7, plate 1.4, **battery module 12.5**, pod 2.5, **mast 1.1** (extrusion 0.26, printed fairing + pod adapter 0.32, cassette 0.29, top ply 0.19), **VESC box 1.8**, rudder 1.0, tow strap 0.5, handles 0.3 |
-| Hull without the battery module | **12.4 kg**, CG X 441 |
-| CG | X 597 (46 % of length from the stern), **Z 77** above the bottom |
+| Hull without the battery module | **12.4 kg**, CG X 444 |
+| CG | X 599 (46 % of length from the stern), **Z 77** above the bottom |
 | Carrying by both handles | **7.8 kg on the bow handle, 16.9 kg on the mid handle**. Battery out: 1.6 / 10.6 |
-| Draft at rest | **29 mm at the transom**, 55 at the rocker start, 1.5° bow down |
+| Draft at rest | **29 mm at the transom**, 56 at the rocker start, 1.6° bow down |
 | Channel floor | 21 mm above the waterline at rest: **dry** |
 | Reserve buoyancy | 40 L. Floats 2.6× its own weight, even with the open channel flooded |
 | Case | Sticks up **39 mm** above the deck at its front. The **lid seam is 16 mm below the deck** |
 | Case lift when submerged | 27 L case − 12.5 kg = **14.5 kgf up**. The retention must hold this, plus slamming and capsize loads |
 | Thinnest channel wall | **32 mm at X 1000** (35 next to the case). The NANUK is 23 mm wider than the Storm |
-| Case slide room on the tracks | 5 mm forward, **91 mm aft** (the mid handle is the aft stop). Fully aft moves the CG to X 552, draft 39, 0.4° bow down |
+| Case slide room on the tracks | 5 mm forward, **91 mm aft** (the mid handle is the aft stop). Fully aft moves the CG to X 554, draft 39, 0.4° bow down |
 | VESC box | X 150–330. Phase leads ≈ 450 mm from the pod + slack. 185 mm from the box to the case's DC plugs |
 | Rudder vs prop wash | Blade bottom Z −123. At the stock the 5° wash cone has spread to r ≈ 92, top edge ≈ Z −94, so the **lower 29 mm (24 %) of the blade is in the wash**. Spread 3° → 21 mm, 8° → 39 mm, 0° (laser) → 11 mm |
 | Rudder stock bending | ~21 Nm at the hull → 63 MPa in the Ø15 316 stock. Safety factor 4.8 |
@@ -106,10 +106,10 @@ handles: mid 246–414 lengthwise on the channel floor · bow across the deck at
 - Mount the pod, tow strap and rudder bushing to it. The tow load then goes straight into the motor mount and doesn't peel the foam.
 
 **Tow eye on the plate**
-- **40 × 8 A4 stainless flat bar**, lying on top of the plate in a slot routed into sheet 1, from X 110 out through the transom about 10–18 mm above the bottom. End rounded, with a welded or bolted eye (or a 10 mm hole for a shackle) about 180 aft.
+- The model places the rope at the mouth of a **recessed centreline eyelet**, level with the middle of the backing (10 mm plate + 4 mm). No fitting projects aft. The 40 × 8 × 110 mm backing and eye assembly keep the provisional 0.5 kg allowance, now centred at X 55. The 20 mm face in the viewer is schematic, not a fastening or load specification.
 - **3 × M8 A4 bolts** at X 20 / 57 / 95, straight through the plate, with large washers or a 3 mm stainless backing strip underneath and nyloc nuts on top. Pot the holes in epoxy.
 - The pull is in shear on the bolts and spread along the plate, which already carries the pod. Keep the strap's forward end ≥ 10 mm clear of the rudder bushing (warning in the viewer).
-- Seal where the strap exits the transom with thickened epoxy and glass over it.
+- Verify the actual rated fitting, load path, line sweep, chafe and sealing. The shorter lever increased heel beyond the model limit in hard right turns; see the [matched tank results](../README.md#stern-eyelet-comparison).
 - Consider extending the plate to ~X 1000 (whole channel, +0.6 kg). The T-tracks can then be bolted through the 50 mm floor into it, using potted sleeves. XPS alone won't hold track screws.
   - If you keep it at 700, glass a ply strip under each track forward of X 700.
 
@@ -177,31 +177,31 @@ The viewer now has a **Takeoff / Foiling** switch above the 3D view, a **Tow** v
 | --- | --- | --- |
 | Rope pull | **27 kgf** | **8.6 kgf** |
 | Hands above water | 100 | 1570 |
-| Rope angle to water / to keel | **1.6°** / 6.2° | **15.6°** / 18.1° |
-| Pull back / up | 27.3 / 0.8 kgf | 8.3 / 2.3 kgf |
-| Pitch moment, rope / thrust / prop suction | −40 / +75 / −15 N·m | −26 / +34 / −10 N·m |
-| Running trim (without rider) | **4.6°** (4.2°) | **2.5°** (3.0°) |
-| Wetted length | 869 | 1004 (just reaches the rocker) |
-| Thrust needed (without rider) | **31 kgf** (4.1) | **14 kgf** (5.9) |
+| Rope angle to water / to keel | **1.5°** / 6.7° | **15.5°** / 18.2° |
+| Pull back / up | 27.3 / 0.7 kgf | 8.3 / 2.3 kgf |
+| Pitch moment, rope / thrust / prop suction | −35 / +76 / −14 N·m | −21 / +34 / −9 N·m |
+| Running trim (without rider) | **5.2°** (4.4°) | **2.7°** (3.1°) |
+| Wetted length | 776 | 930 |
+| Thrust needed (without rider) | **31 kgf** (4.2) | **14 kgf** (6.0) |
 | Thrust power / battery (≈50 % efficiency) | ~1.0 / 2.0 kW | ~0.69 / 1.4 kW |
 
 **What it tells you**
-- **Takeoff sets the thrust.** Almost all of the 31 kgf is the rider; the hull alone needs 4.1 kgf (incl. the mast fairing). Takeoff is short, but the pod must deliver ~30 kgf of static-ish thrust.
-- **At takeoff the rope is flat**, so it only pulls back. Its bow-down moment (the eye is low) is beaten by the thrust line 180 below the hull, which pushes the bow up. Net: the bow rises a little (4.2° → 4.6°).
-- **Foiling lifts the rope.** With hands 1.57 m up, the rope comes down at 15.6° on 6 m. That pulls the stern up and the bow down, so trim drops to 2.5° and the wetted bottom (1004) just reaches the rocker start.
+- **Takeoff sets the thrust.** Most of the 31 kgf is the rider; the hull alone needs 4.2 kgf (incl. the mast fairing).
+- **At takeoff the rope is nearly flat.** Its bow-down moment is beaten by the deeper thrust line. Trim rises from 4.4° to 5.2°.
+- **Foiling lifts the rope.** With hands 1.57 m up, the rope comes down at 15.5° on 6 m. That pulls the stern up and the bow down, so trim drops to 2.7°.
 - **Rope length matters most when foiling:**
 
   | Rope | Foiling rope angle | Foiling trim | Wetted length |
   | --- | --- | --- | --- |
-  | 3 m | 32° | 2.0° | 1244 (into the rocker) |
-  | 4 m | 24° | 2.2° | 1116 (into the rocker) |
-  | **6 m** | **15.6°** | **2.5°** | **1004** (at the rocker) |
-  | 9 m | 10° | 2.7° | 940 |
-  | 12 m | 7.7° | 2.8° | 910 |
+  | 3 m | 32° | 2.2° | 1092 (into the rocker) |
+  | 4 m | 24° | 2.5° | 1003 (at the rocker) |
+  | **6 m** | **15.5°** | **2.7°** | **930** |
+  | 9 m | 10° | 2.9° | 887 |
+  | 12 m | 7.7° | 3.0° | 867 |
 
   Keep the rope at **6 m or longer**. Shorter ropes pull the bow down onto the rocker.
-- **Sliding the battery aft helps.** Fully aft (CG X 554) gives 5.3° / 2.7° trim and 718 / 883 wetted, clear of the rocker.
-- **The eye runs 39–72 mm below calm-water level**, but the water behind the transom is lower still (see 6.1), so it stays just above the running surface.
+- **Sliding the battery aft** (CG X 554) gives 5.9° / 2.9° trim and 639 / 827 wetted, clear of the rocker.
+- **The eye runs 30–56 mm below calm-water level**, but the modeled flow separates at the transom below the eye.
 - Heavier rider (90 kg): 34 kgf at takeoff, ~38 kgf thrust.
 
 **Not modelled:** waves and porpoising, yaw from a rope pulling off-centre (turns), wind drag on the craft, spray, and the extra lift of the rocker once it gets wet. Use it to compare variants, not as absolute numbers.
@@ -223,17 +223,17 @@ At speed the water is no longer flat. The viewer now shows the **running water s
 
 | | Takeoff, 12 km/h | Foiling, 18 km/h |
 | --- | --- | --- |
-| Water leaving the transom | −66 mm | −45 mm |
-| Transom hollow | **−76 mm**, 0.2 m aft | **−51 mm**, 0.4 m aft |
-| Back to calm level | 1.0 m aft | 1.5 m aft |
-| Stern wave crest | **+32 mm**, 1.45 m aft | **+19 mm**, 2.2 m aft |
-| Tow eye above running surface | +7 mm | +12 mm |
-| Rope | **in the water 0.5–2.8 m aft** (up to 67 mm deep) | clears by ≥ 12 mm |
+| Water leaving the transom | −66 mm | −43 mm |
+| Transom hollow | **−84 mm**, 0.25 m aft | **−55 mm**, 0.45 m aft |
+| Back to calm level | 1.05 m aft | 1.6 m aft |
+| Stern wave crest | **+39 mm**, 1.5 m aft | **+24 mm**, 2.25 m aft |
+| Tow eye above running surface | +14 mm | +14 mm |
+| Rope | **in the water 0.8–2.1 m aft** (up to 56 mm deep) | clears by ≥ 14 mm |
 
 **What it tells you**
 - **Slower = bigger wake.** Takeoff (Cv 1.4) is the worst case: a deep hollow and a steep stern wave. Foiling is flatter and longer.
-- **The eye sits in the hollow**, just above the water, so the strap runs mostly dry.
-- **At takeoff the near-flat rope runs through the stern wave.** Expect spray and a little drag until you're up. Rope length doesn't fix it (3 m: 0.6–1.7 m wet). Clearing it would need the eye ~80 mm higher (a short pylon). Probably not worth it for a few seconds per start.
+- **The eye is at the transom**, not in the hollow. The modeled clearance is smaller than the wake uncertainty.
+- **At takeoff the near-flat rope runs through the stern wave.** Expect spray and a little drag until you're up. Rope length doesn't fix it (3 m: 1.0–1.65 m wet).
 - **Foiling**: the rope is steep enough to clear the wake at any length from 3 to 12 m.
 
 **Limits**: linear theory (small waves), calm sea, steady speed, no spray sheet or breaking, straight rope (no sag). Expect roughly ±40 mm. Good for comparing variants, not exact heights.
@@ -249,8 +249,8 @@ Sources: Savitsky & Morabito, *Surface wave contours associated with the forebod
 
 **What changed in the model**
 - **Prop suction on the bottom:** actuator-disk (momentum) theory. Outside its jet, the prop acts like a sink drawing in water. The flat bottom acts as a wall, and the pressure is summed over the wetted bottom only.
-  - At default takeoff: **−5 kgf of suction** centred 585 from the transom and **+3.6 kgf of push** centred 170 from the transom.
-  - That makes a **14 N·m bow-down** couple (thrust gives +75).
+  - At default takeoff: **−4.5 kgf of suction** centred 558 from the transom and **+3.7 kgf of push** centred 169 from the transom.
+  - That makes a **14 N·m bow-down** couple (thrust gives +76).
 - **Fin drag split:** pod, mast fairing (at mid-span) and rudder drag each act at their own height and position. Before, they were lumped at 70 % of the shaft depth.
 - **Ventilation check:** the mast fairing's leading edge must sit under the wetted bottom (aft of the spray root). Otherwise it pierces open water and can feed air down to the prop. The viewer also reports the prop top's depth under the running water surface.
 
@@ -258,28 +258,28 @@ Sources: Savitsky & Morabito, *Surface wave contours associated with the forebod
 
 | Prop X | Takeoff trim / wetted | Foiling trim / wetted | Suction moment (takeoff) |
 | --- | --- | --- | --- |
-| 200 | 5.6° / 753 | 2.8° / 898 | −3 N·m |
-| 280 | 5.0° / 818 | 2.6° / 957 | −10 N·m |
-| **350** | **4.6° / 869** | **2.5° / 1004** | **−14 N·m** |
-| 450 | 4.2° / 924 | 2.3° / 1062 | −18 N·m |
-| 550 | 3.9° / 953 | 2.2° / 1109 | −20 N·m |
+| 200 | 6.3° / 671 | 3.0° / 836 | −3 N·m |
+| 280 | 5.6° / 732 | 2.8° / 888 | −9 N·m |
+| **350** | **5.2° / 776** | **2.7° / 930** | **−14 N·m** |
+| 450 | 4.7° / 821 | 2.5° / 981 | −17 N·m |
+| 550 | 4.4° / 830 | 2.4° / 1023 | −18 N·m |
 
-Before: 220 → 650 only moved takeoff trim from 5.2° to 4.9°. Now 200 → 550 moves it from **5.6° to 3.9°** (with the 3060 mast and fairing).
+With the 3060 mast and fairing, 200 → 550 moves takeoff trim from **6.3° to 4.4°**.
 
 **Pod depth (prop X 350)**
 
 | Shaft below hull | Takeoff trim / wetted | Foiling trim / wetted | Mast fairing at takeoff |
 | --- | --- | --- | --- |
-| 130 | 3.7° / 1133 (into the rocker) | 2.4° / 1101 | sealed |
-| **180** | **4.6° / 869** | **2.5° / 1004** | **sealed, 303 mm under** |
-| 250 | 6.1° / 572 | 2.7° / 888 | sealed |
-| 300 | 7.3° / 414 | 2.9° / 818 | **152 mm in open water** |
+| 130 | 4.2° / 1033 (into the rocker) | 2.6° / 1019 | sealed |
+| **180** | **5.2° / 776** | **2.7° / 930** | **sealed, 210 mm under** |
+| 250 | 6.9° / 486 | 2.9° / 824 | **80 mm in open water** |
+| 300 | 8.6° / 333 | 3.1° / 759 | **233 mm in open water** |
 
 **What it tells you**
 - **Prop further aft → more bow-up.** The suction then acts nearer the transom and the overpressure patch behind the prop shrinks. Prop forward pulls the bow down.
 - **Shallower → stronger suction and a shorter thrust lever**, so both effects trim the bow down. At 130 the bottom runs onto the rocker at takeoff.
-- **Deeper → more bow-up at takeoff, but it can unseal the mast.** At 300 the wetted bottom at takeoff is only 414 mm, so the fairing's front runs in open water. That's a ventilation risk just when you need full thrust.
-- **350 / 180 is a sound middle.** If the bow runs low when foiling, first slide the battery aft. Moving the pod aft to ~280 also works (+0.4° takeoff, foiling wetted 957). Keep the rudder in the jet if you do.
+- **Deeper → more bow-up at takeoff, but it can unseal the mast.** At 300 the wetted bottom at takeoff is only 333 mm, so the fairing's front runs in open water. That's a ventilation risk just when you need full thrust.
+- **350 / 180 is the reference.** Moving the pod aft to ~280 gives +0.4° takeoff trim and 888 mm foiling wetted length.
 
 **Limits:** linear theory, and takeoff is heavily loaded (the prop adds ~1.7 m/s to a 3.3 m/s flow). The wall model ignores that the bottom ends at the chines and transom. Treat the suction numbers as **±50 %**: right direction and size, not exact.
 

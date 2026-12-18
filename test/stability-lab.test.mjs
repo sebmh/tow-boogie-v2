@@ -5,7 +5,8 @@ import { BEATER } from '../src/beater.js';
 import { createTank, HZ, stepTank, TESTS } from '../src/tank.js';
 import { compareLab, labRun, labSettings, sampleDesign, scenarios, shortlist, summarizeLab } from '../src/stability-lab.js';
 
-const base = { p: DEFAULTS, drive: TESTS.acceleration, tow: TESTS.tow };
+// Historical 90 kg Stability Lab fixture, including its original tow lever.
+const base = { p: { ...DEFAULTS, towBar: 180 }, drive: TESTS.acceleration, tow: TESTS.tow };
 const task = { count: 1, seed: 647, finalists: 1, riderMass: 90, throttle: 70, distance: 60, yaw: true, wedge: true };
 const [baseline, neutral, port, starboard, wedge, reference] = shortlist(base, task).designs;
 
@@ -17,9 +18,9 @@ test('joint screening repeats, respects fit and preserves the captured hull and 
   assert.deepEqual(snapshot, base);
   assert.ok(plan.feasible > 3 && plan.feasible < batch.count);
   assert.equal(plan.rejected.reduce((n, r) => n + r.count, plan.feasible), batch.count);
-  assert.deepEqual(baseline.p, DEFAULTS);
+  assert.deepEqual(baseline.p, base.p);
   assert.deepEqual(reference.p, BEATER);
-  assert.deepEqual(shortlist({ ...base, p: BEATER }, task).designs[0], baseline);
+  assert.deepEqual(shortlist({ ...base, p: BEATER }, task).designs[0].p, DEFAULTS);
   assert.ok(neutral.moment > baseline.moment && neutral.mass > baseline.mass);
   for (const bounds of [{ L: [1100, 1100] }, { propX: [200, 200] }, { thickness: [150, 150], rockerH: [200, 200] }]) {
     assert.equal(shortlist(base, { ...task, bounds }).feasible, 0);
@@ -53,7 +54,7 @@ test('matched passive variants use neutral helm, centred V2 case and the same wi
 
 test('cruise interpolates battery energy at rider travel, then continues to the full horizon', () => {
   const result = labRun(base, task, baseline, scenarios[0]);
-  const t = createTank(DEFAULTS, 'handling', labSettings(base, task, baseline, scenarios[0]));
+  const t = createTank(baseline.p, 'handling', labSettings(base, task, baseline, scenarios[0]));
   let travel = 0;
   while (travel < task.distance && t.state.time < t.settings.duration) {
     const a = t.state, v = Math.hypot(t.tow.state.speed, t.tow.state.sway);

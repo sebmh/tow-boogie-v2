@@ -14,6 +14,18 @@ function until(t, time) {
   return t;
 }
 
+test('under tension the rope acts at the transom, legacy ring or V1 deck edge in hull coordinates', () => {
+  for (const [p, x, z] of [[DEFAULTS, 0, 14], [{ ...DEFAULTS, towBar: 180 }, -212, 14], [BEATER, 0, BEATER.thickness]]) {
+    const t = until(createTank(p, 'handling'), 5);
+    const { eye, tension } = t.tow.rope;
+    const pos = orientation(t.state)(x / 1000 - t.cgX, -t.handling.cgY, z / 1000 - t.cgZ);
+    assert.ok(tension > 0);
+    close(eye.dx, pos.x);
+    close(eye.dy, pos.y);
+    close(eye.dz, pos.z);
+  }
+});
+
 test('lateral equipment sets the resting list, not a continuing roll bias', () => {
   for (const p of [BEATER, DEFAULTS]) {
     const t = createTank(p, 'handling');
@@ -94,7 +106,7 @@ test('fixed-trim cross curves refloat each angle; optional dry case is counted o
 });
 
 test('high heel may recover without inversion, while outward buoyancy, ventilation and beam ends are separate', () => {
-  const t = until(createTank(DEFAULTS, 'handling', wideCarve(1, 75)), 17);
+  const t = until(createTank({ ...DEFAULTS, towBar: 180 }, 'handling', wideCarve(1, 75)), 17);
   assert.ok(t.state.roll < -35 * Math.PI / 180 && t.forces.moments.hydro > 0);
   const e = t.handling.events;
   assert.ok(e.vent < e.large && e.disk == null && e.righted == null);

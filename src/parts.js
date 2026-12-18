@@ -1,6 +1,6 @@
 // Parts list (BOM) for buying and building, computed from the parameters and the built model.
 // Prices are rough SEK estimates incl. VAT, excl. shipping unless noted (1 EUR ≈ 11 SEK).
-import { towBolts, bottomZ, notched, caseName, WELL_LINER } from './geom.js';
+import { towBolts, towEye, bottomZ, notched, caseName, WELL_LINER } from './geom.js';
 import { servoBoxLayout } from './servobox.js';
 
 export const STATUS = {
@@ -111,9 +111,12 @@ export function partsList(p, m) {
     { title: 'Fittings & hardware', rows: [
       { id: 'tracks', item: 'Aluminium T-track (M6 / M8 slot)', spec: `${p.trackLen} mm each, ${p.trackSpacing} c-c, X ${p.trackFront - p.trackLen}–${p.trackFront} in the channel floor`, qty: '2', sek: [200, 400], status: 'buy' },
       { id: 'box-brackets', item: 'Case brackets to the T-tracks', spec: `${p.bracket} mm under the case, slide fore-aft for trim`, qty: '4', sek: [50, 150], status: 'print' },
-      { id: 'tow-strap', item: `Tow strap, A4 flat bar ${p.towW} × ${p.towT}`, spec: `≈${strapLen} mm: ${p.towMount} on the plate + ${p.towBar} behind the transom + eye`, qty: '1', sek: [100, 250], status: 'buy' },
-      { id: 'tow-bolts', item: 'M8 A4 bolts + nyloc + large washers', spec: `Strap through the bottom plate at X ${towBolts(p).map((x) => Math.round(x)).join(', ')}`, qty: `${nTow}`, sek: [40, 80], status: 'buy', where: 'rostfriskruv.se', url: 'https://rostfriskruv.se' },
-      { id: 'shackle', item: 'A4 shackle / tow ring', spec: 'Rope end to the strap eye', qty: '1', sek: [80, 200], status: 'buy' },
+      { id: 'tow-strap', item: `Tow backing, A4 flat bar ${p.towW} × ${p.towT}`, spec: p.towBar
+        ? `≈${strapLen} mm: ${p.towMount} on the plate + ${p.towBar} behind the transom + eye`
+        : `${p.towMount} mm inboard on the bottom plate, flush at the transom`, qty: '1', sek: [100, 250], status: 'buy' },
+      { id: 'tow-bolts', item: 'M8 A4 bolts + nyloc + large washers', spec: `Backing through the bottom plate at X ${towBolts(p).map((x) => Math.round(x)).join(', ')}`, qty: `${nTow}`, sek: [40, 80], status: 'buy', where: 'rostfriskruv.se', url: 'https://rostfriskruv.se' },
+      p.towBar ? { id: 'shackle', item: 'A4 shackle / tow ring', spec: 'Rope end to the strap eye', qty: '1', sek: [80, 200], status: 'buy' }
+        : { id: 'stern-eye', item: 'Recessed stern eyelet', spec: `Centreline X 0, Z ${towEye(p).z}, tied to backing. Verify tow rating, sealing and line clearance.`, qty: '1', sek: [80, 200], status: 'check' },
       { id: 'handles', item: 'Carry handles, Ø20 bar', spec: `≈${handleBar} mm per handle (grip ${p.handleGrip}, clearance ${p.handleClear}), feet ${Math.round(2 * hd.span)} apart. Bow at X ${p.bowHandleX} across, mid at X ${p.midHandleX} lengthwise.`, qty: '2', sek: [100, 250], status: 'make' },
       { id: 'inserts', item: 'M6 A4 inserts / T-nuts + bolts', spec: 'Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill.', qty: '~20', sek: [150, 350], status: 'buy' },
       { id: 'sealant', item: 'Sikaflex 291i or 3M 4200', spec: 'Bedding the strap, glands, servo box and fittings', qty: '1', sek: [150, 250], status: 'buy' },
@@ -138,7 +141,7 @@ export function buildDims(p, m) {
     ['Battery case', `${caseName(p)} ${p.boxL} × ${p.boxW} × ${p.boxH}, X ${m.box.rear}–${p.boxFront}, on ${p.bracket} mm brackets`],
     ['VESC box', `${p.vescL} × ${p.vescW} × ${p.vescH}, X ${Math.round(m.vesc.x0)}–${Math.round(m.vesc.x1)}, Y ${Math.round(m.vesc.y0)} to ${Math.round(m.vesc.y1)}, ${m.vesc.dcGap.toFixed(0)} mm to the case`],
     ['T-tracks', `2 × ${p.trackLen} at ±${p.trackSpacing / 2}, X ${p.trackFront - p.trackLen}–${p.trackFront}`],
-    ['Tow strap', `${p.towW} × ${p.towT}, to X ${p.towMount}, eye ${p.towBar} behind the transom`],
+    ['Tow eye', `${p.towBar ? 'Extended' : 'Flush'} at X ${towEye(p).x}, Y 0, Z ${towEye(p).z}; backing ${p.towW} × ${p.towT} to X ${p.towMount}`],
     ['Handles', `bow at X ${p.bowHandleX} (across), mid at X ${p.midHandleX} (lengthwise)`],
   ];
 }

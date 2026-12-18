@@ -1,4 +1,4 @@
-import { DEFAULTS, bottomZ, deckZ, topHalf } from './geom.js';
+import { DEFAULTS, bottomZ, deckZ, topHalf, towEye } from './geom.js';
 import { searchFields } from './optimization-space.js';
 import { suite } from './optimization-trials.js';
 import { FRONT_WINGS } from './tow.js';
@@ -110,7 +110,7 @@ function details(d, stock) {
     `widest ${p.widestFromBow} from bow, aft curve ${p.aftShape}, bottom fullness ${p.bottomFull}, rocker ${p.rockerH} over ${p.rockerFromBow}, exponent ${p.rockerShape}. ` +
     `Prop Ø${p.propD}, X ${p.propX}, depth ${p.shaftDepth}, tilt ${p.thrustDeg}°. ` +
     (p.beater ? 'V1 hardware, −15 mm case offset, bent fin. Reference only.' :
-      `Yaw ${c.podYaw ?? 0}°, tow bar ${p.towBar}, case front ${p.boxFront}, Y ${c.v2BoxY ?? 0}, plate ${p.plateLen}, channel ${p.channelLen}, ` +
+      `Yaw ${c.podYaw ?? 0}°, eye X ${towEye(p).x}, Z ${towEye(p).z}, case front ${p.boxFront}, Y ${c.v2BoxY ?? 0}, plate ${p.plateLen}, channel ${p.channelLen}, ` +
       `wall ${num(d.wall)} mm${d.wall < 60 ? ' (below 60 mm target)' : ''}. Floor ${p.floor} + bracket ${p.bracket} + case ${p.boxH} mm. ` +
       `Case top ${signed(p.floor + p.bracket + p.boxH - deckZ(p, p.boxFront))} mm relative to the front deck. ` +
       (c.wedge ? `${wedgeSpec(c)}.` : 'No wedge.') +

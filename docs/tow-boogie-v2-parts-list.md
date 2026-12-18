@@ -19,7 +19,7 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 | Battery case | NANUK 925 475 × 376 × 178, X 515–990, on 5 mm brackets |
 | VESC box | 180 × 115 × 75, X 150–330, Y 68 to 183, 185 mm to the case |
 | T-tracks | 2 × 600 at ±100, X 395–995 |
-| Tow strap | 40 × 8, to X 110, eye 180 behind the transom |
+| Tow eye | Flush at X 0, Y 0, Z 14; backing 40 × 8 to X 110 |
 | Handles | bow at X 1180 (across), mid at X 330 (lengthwise) |
 
 ## Hull & laminate
@@ -104,9 +104,9 @@ Generated from the hull concept viewer. Prices are rough SEK incl. VAT, excl. sh
 |---|---|---|---|---|---|---|
 | [ ] | 2 | Aluminium T-track (M6 / M8 slot) | 600 mm each, 200 c-c, X 395–995 in the channel floor | 200–400 | Buy |  |
 | [ ] | 4 | Case brackets to the T-tracks | 5 mm under the case, slide fore-aft for trim | 50–150 | Print |  |
-| [ ] | 1 | Tow strap, A4 flat bar 40 × 8 | ≈350 mm: 110 on the plate + 180 behind the transom + eye | 100–250 | Buy |  |
-| [ ] | 3 | M8 A4 bolts + nyloc + large washers | Strap through the bottom plate at X 20, 58, 95 | 40–80 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
-| [ ] | 1 | A4 shackle / tow ring | Rope end to the strap eye | 80–200 | Buy |  |
+| [ ] | 1 | Tow backing, A4 flat bar 40 × 8 | 110 mm inboard on the bottom plate, flush at the transom | 100–250 | Buy |  |
+| [ ] | 3 | M8 A4 bolts + nyloc + large washers | Backing through the bottom plate at X 20, 58, 95 | 40–80 | Buy | [rostfriskruv.se](https://rostfriskruv.se) |
+| [ ] | 1 | Recessed stern eyelet | Centreline X 0, Z 14, tied to backing. Verify tow rating, sealing and line clearance. | 80–200 | Check |  |
 | [ ] | 2 | Carry handles, Ø20 bar | ≈300 mm per handle (grip 120, clearance 45), feet 168 apart. Bow at X 1180 across, mid at X 330 lengthwise. | 100–250 | Make |  |
 | [ ] | ~20 | M6 A4 inserts / T-nuts + bolts | Handles, brackets, servo and VESC boxes. Over-drill, fill with epoxy, re-drill. | 150–350 | Buy |  |
 | [ ] | 1 | Sikaflex 291i or 3M 4200 | Bedding the strap, glands, servo box and fittings | 150–250 | Buy |  |

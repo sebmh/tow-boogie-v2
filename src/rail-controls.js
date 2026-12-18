@@ -22,15 +22,15 @@ const finFields = [
   ['lipDeg', 'Tip incidence', -6, 10, 0.5, '°'],
   ['endplate', 'Junction effect', 0, 100, 5, '%'],
 ];
-const flapFields = [
-  ['flapY', 'Centre to starboard', 50, 260, 5, 'mm'],
-  ['flapSpan', 'Flap span', 40, 180, 5, 'mm'],
-  ['flapChord', 'Flap chord', 25, 120, 5, 'mm'],
-  ['flapDeg', 'Flap incidence', -6, 10, 0.5, '°'],
+const wedgeFields = [
+  ['wedgeY', 'Centre to starboard', 100, 300, 5, 'mm'],
+  ['wedgeSpan', 'Wedge span', 20, 90, 5, 'mm'],
+  ['wedgeRun', 'Wedge run', 25, 120, 5, 'mm'],
+  ['wedgeDeg', 'Wedge angle', .5, 10, .5, '°'],
 ];
 const direction = ['podYaw', 'Thrust toward starboard', -5, 5, 0.5, '°'];
-export const railFields = [direction, ['sealedBox', 'Intact battery case'], ['dip', 'Throttle dip'], ...dipFields, ['shaftSign', 'Shaft reaction'], ['fins', 'V1 fins'], ['flap', 'V2 flap'],
-  ...finFields, ...flapFields, ['v1BoxY', 'Box offset'], ['v2BoxY', 'Case offset']];
+export const railFields = [direction, ['sealedBox', 'Intact battery case'], ['dip', 'Throttle dip'], ...dipFields, ['shaftSign', 'Shaft reaction'], ['fins', 'V1 fins'], ['wedge', 'V2 wedge'],
+  ...finFields, ...wedgeFields, ['v1BoxY', 'Box offset'], ['v2BoxY', 'Case offset']];
 
 export function offsetControl(p, config, sliders, reset) {
   const limit = boxLimit(p), key = p.beater ? 'v1BoxY' : 'v2BoxY';
@@ -42,7 +42,7 @@ export function offsetControl(p, config, sliders, reset) {
 }
 
 export function railControls(p, config, sliders, reset) {
-  const surface = p.beater ? 'fins' : 'flap';
+  const surface = p.beater ? 'fins' : 'wedge';
   $('#sealed-box').checked = config.sealedBox;
   $('#sealed-box').onchange = () => { config.sealedBox = $('#sealed-box').checked; reset(); };
   $('#dip').checked = config.dip;
@@ -52,10 +52,10 @@ export function railControls(p, config, sliders, reset) {
   $('#shaft-sign').value = config.shaftSign;
   $('#shaft-sign').onchange = () => { config.shaftSign = Number($('#shaft-sign').value); reset(); };
   sliders($('#pod-direction'), [direction], config, reset);
-  $('#surface-name').textContent = p.beater ? 'Port fin + bent starboard fin' : 'Starboard stern flap';
+  $('#surface-name').textContent = p.beater ? 'Port fin + bent starboard fin' : 'Starboard underside wedge';
   $('#surface-on').checked = config[surface];
   $('#surface-controls').hidden = !config[surface];
-  sliders($('#surface-controls'), p.beater ? finFields : flapFields, config, reset);
+  sliders($('#surface-controls'), p.beater ? finFields : wedgeFields, config, reset);
   $('#surface-on').onchange = () => {
     config[surface] = $('#surface-on').checked;
     $('#surface-controls').hidden = !config[surface];
@@ -98,7 +98,7 @@ export function drawRails({ state: a, forces: f, handling: h, tow, settings }) {
 
 const momentLabels = { hydro: 'Buoyancy', shaft: 'Shaft reaction', thrust: 'Thrust at prop',
   planing: 'Planing support', tow: 'Tow line', lateral: 'Hull, mast, helm & wind',
-  surfaces: 'Fins or flap', damping: 'Damping', net: 'Net roll' };
+  surfaces: 'Fins or wedge', damping: 'Damping', net: 'Net roll' };
 
 export function showMoments(tank) {
   const { forces: f, handling: h, state: a } = tank;
@@ -128,7 +128,7 @@ export function showMoments(tank) {
 export async function compareRails(p, settings, launch, inspect) {
   const dialog = $('#rail-report'), body = $('#rail-report tbody');
   body.replaceChildren();
-  const hardware = p.beater ? 'V1 · fins fitted unless noted' : 'V2 · no flap unless noted';
+  const hardware = p.beater ? 'V1 · fins fitted unless noted' : 'V2 · no wedge unless noted';
   const load = settings.withRider ? `${settings.riderMass} kg rider` : 'Empty craft';
   $('#roll-head').hidden = launch;
   $('#dip-head').hidden = !launch;

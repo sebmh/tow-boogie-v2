@@ -7,6 +7,7 @@ import { rightingPoint } from './rails.js';
 import { fitIssue } from './screening.js';
 import { servoBoxSpan } from './servobox.js';
 import { TOW } from './tow.js';
+import { outboardWedge, wedgeIssue } from './wedge.js';
 
 export const ranges = [
   ['L', 'Length', 1100, 1500, 10],
@@ -17,9 +18,9 @@ export const ranges = [
   ['shaftDepth', 'Shaft depth', 150, 300, 5],
   ['propX', 'Prop X', 200, 600, 5],
   ['podYaw', 'Pod yaw ±°', 0, 5, 0.5],
-  ['flapSpan', 'Flap span', 40, 180, 5],
-  ['flapChord', 'Flap chord', 25, 120, 5],
-  ['flapDeg', 'Flap angle °', -6, 10, 0.5],
+  ['wedgeSpan', 'Wedge span', 20, 90, 5],
+  ['wedgeRun', 'Wedge run', 25, 120, 5],
+  ['wedgeDeg', 'Wedge angle °', .5, 10, .5],
 ];
 export const scenarios = [
   { name: 'Gradual · cruise', cruise: true },
@@ -55,14 +56,13 @@ export function sampleDesign(p, index, bounds) {
         Number.isInteger((high - min) / step))) throw new RangeError(`Invalid ${key} range.`);
     return [key, low + step * Math.floor(fraction(index, bases[i]) * (1 + Math.floor((high - low) / step)))];
   });
-  const { podYaw, flapSpan, flapChord, flapDeg, ...shape } = Object.fromEntries(fields);
+  const { podYaw, wedgeSpan, wedgeRun, wedgeDeg, ...shape } = Object.fromEntries(fields);
   const { L, sternWidth, propX } = shape;
   const channelLen = Math.min(p.channelLen, L - p.rockerFromBow);
   const hull = { ...p, ...shape, widest: Math.max(p.widest, sternWidth),
     channelLen, trackFront: Math.min(p.trackFront, channelLen - 5), bowHandleX: L - (p.L - p.bowHandleX),
     plateLen: Math.max(p.plateLen, propX + 20 + p.podLen) };
-  const flapY = Math.min(260, Math.floor((sternWidth / 2 - flapSpan / 2 - 5) / 5) * 5);
-  return { p: hull, podYaw, flap: { flap: true, flapSpan, flapChord, flapDeg, flapY } };
+  return { p: hull, podYaw, wedge: outboardWedge(hull, wedgeSpan, wedgeRun, wedgeDeg) };
 }
 
 function installation(p, m) {
@@ -117,7 +117,7 @@ export function shortlist(base, task, progress = () => {}) {
   for (let i = 0; i < task.count; i++) {
     const id = task.seed + i;
     const sample = sampleDesign(p, id, task.bounds);
-    const key = JSON.stringify([sample.p, task.yaw && sample.podYaw, task.flap && sample.flap]);
+    const key = JSON.stringify([sample.p, task.yaw && sample.podYaw, task.wedge && sample.wedge]);
     const fit = seen.has(key) ? { issue: 'Duplicate sample' } : screen(sample.p);
     seen.add(key);
     if (fit.issue) {
@@ -134,17 +134,18 @@ export function shortlist(base, task, progress = () => {}) {
     if (light && light !== candidates[0]) candidates.splice(1, 0, ...candidates.splice(candidates.indexOf(light), 1));
   }
   const designs = [baseline];
-  for (const { p, id, mass, moment, wall, podYaw, flap } of candidates.slice(0, task.finalists)) {
+  for (const { p, id, mass, moment, wall, podYaw, wedge } of candidates.slice(0, task.finalists)) {
     const add = (label, correction) => designs.push({ id, p, mass, moment, wall, label: `${id} · ${label}`, correction });
     add('Neutral', {});
     if (task.yaw && podYaw) for (const sign of [-1, 1]) add(`${sign * podYaw}°`, { podYaw: sign * podYaw });
-    if (task.flap) {
-      if (flap.flapY < flap.flapSpan / 2 || flap.flapY > 260) {
-        designs.push({ id, p, label: `${id} · Flap`, issue: 'Flap does not fit starboard half', correction: flap });
+    if (task.wedge) {
+      const issue = wedgeIssue(p, wedge);
+      if (issue) {
+        designs.push({ id, p, label: `${id} · Wedge`, issue, correction: wedge });
       } else {
-        add('Flap', flap);
+        add('Wedge', wedge);
         if (task.combined && task.yaw && podYaw) for (const sign of [-1, 1]) {
-          add(`Flap ${sign * podYaw}°`, { ...flap, podYaw: sign * podYaw });
+          add(`Wedge ${sign * podYaw}°`, { ...wedge, podYaw: sign * podYaw });
         }
       }
     }

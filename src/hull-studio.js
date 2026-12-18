@@ -4,6 +4,7 @@ import { installation, readDesigns, saveDesign } from './hull-library.js';
 import { railFields } from './rail-controls.js';
 import { boxLimit } from './rails.js';
 import { fitIssue } from './screening.js';
+import { wedgeIssue, wedgeSpec } from './wedge.js';
 
 const $ = selector => document.querySelector(selector);
 
@@ -18,7 +19,7 @@ export function setupStudio(current, change, inspect, saved) {
     designs = items;
     const group = $('#saved-hulls');
     group.hidden = !items.length;
-    group.replaceChildren(...items.map(item => new Option(item.name, `saved:${item.name}`)));
+    group.replaceChildren(...items.map(item => new Option(item.name + (item.retiredTab ? ' (legacy tab off)' : ''), `saved:${item.name}`)));
   }
   function notice(text, error = false) {
     message.hidden = !text;
@@ -142,7 +143,6 @@ export function setupStudio(current, change, inspect, saved) {
   editor.firstChild.open = true;
   const trim = group('Installation & trim');
   const note = document.createElement('p');
-  note.textContent = 'Handling and Manual drive only. Positive offsets and thrust point to starboard.';
   trim.append(note);
   control(trim, ['v2BoxY', 'Battery offset', -105, 105, 1, 'mm'], 'handling');
   for (const field of railFields) {
@@ -157,6 +157,8 @@ export function setupStudio(current, change, inspect, saved) {
   }
   function fit(model) {
     const { p, handling } = current();
+    note.textContent = 'Handling and Manual drive only. Positive offsets and thrust point to starboard. ' +
+      (handling.wedge ? wedgeSpec(handling) : 'Fixed wedge runs forward from the transom, flush at its leading edge.');
     const original = selected();
     if (original && (Object.keys(original.p).some(k => p[k] !== original.p[k]) ||
         Object.keys(original.mount).some(k => handling[k] !== original.mount[k]))) notice('Unsaved copy. Save under a new name to keep these edits.');
@@ -164,8 +166,9 @@ export function setupStudio(current, change, inspect, saved) {
     const issue = fitIssue(p, model);
     if (issue) issues.unshift(issue);
     if (Math.abs(handling.v2BoxY) > boxLimit(p)) issues.unshift('Check the lateral battery offset and channel width.');
-    if (handling.flap && (handling.flapY + handling.flapSpan / 2 > p.sternWidth / 2 ||
-        handling.flapY < handling.flapSpan / 2)) issues.unshift('Fit the flap inside the starboard half of the stern.');
+    const wedge = wedgeIssue(p, handling);
+    if (wedge) issues.unshift(wedge);
+    if (original?.retiredTab) issues.unshift('Saved trailing tab is retired and inactive. Configure a new underside wedge separately.');
     const checks = $('#fit-checks');
     checks.hidden = !issues.length;
     checks.querySelector('summary').textContent = `Fit warnings (${issues.length})`;

@@ -326,7 +326,7 @@
             <option value="roll">Net roll</option><option value="hydro">Buoyancy roll</option>
             <option value="shaft">Shaft reaction</option><option value="pod">Thrust roll</option>
             <option value="planing">Planing roll</option><option value="tow">Tow roll</option>
-            <option value="lateral">Lateral roll</option><option value="surfaces">Fins / flap</option><option value="damping">Roll damping</option>
+            <option value="lateral">Lateral roll</option><option value="surfaces">Fins / wedge</option><option value="damping">Roll damping</option>
           </optgroup>
           <optgroup label="Pitch and yaw · N·m">
             <option value="pitch">Net pitch</option><option value="driveMoment">Thrust pitch</option><option value="linePitch">Line pitch</option>
@@ -393,7 +393,7 @@
           <div>Command · thrust / pitch<strong id="command"></strong></div>
           <div>Buoyancy arm / moment<strong id="righting"></strong></div>
           <div>Dry reserve · now / min<strong id="reserve"></strong></div>
-          <div>Tip or flap · wet / roll<strong id="tip-load"></strong></div>
+          <div>Tip or wedge · wet / roll<strong id="tip-load"></strong></div>
           <div>Prop tip depth · now / min<strong id="prop-depth"></strong></div>
         </div>
         <p id="bow-status"></p>
@@ -412,7 +412,7 @@
         <div>Board clearance<strong id="air-gap"></strong></div>
         <div>Rider Y · + starboard<strong id="rider-offset"></strong></div>
         <div>Line yaw · + right<strong id="line-yaw"></strong></div>
-        <div>Mast / fins or flap Y<strong id="side-loads"></strong></div>
+        <div>Mast / fins or wedge Y<strong id="side-loads"></strong></div>
         <div>Bow Δ in turn window<strong id="turn-delta"></strong></div>
       </div>
       <div id="tow-strip" hidden>
@@ -484,9 +484,10 @@
             <option value="hull">Hull + centred battery</option>
             <option value="offset">Hull + lateral battery</option>
             <option value="install">Hull + motor and tow bar</option>
-            <option value="flap">Hull + starboard flap</option>
+            <option value="wedge">Hull + starboard wedge</option>
           </select></label>
           <label>Start from <select name="template"><option value="stock">Stock V2</option><option value="draft">Current V2 draft</option></select></label>
+          <label>Length <select name="size"><option value="compact">Compact · 1200–1300 mm</option><option value="stretch">Stretch only · 1310–1370 mm</option></select></label>
           <details id="opt-config"><summary>Search settings</summary>
             <div class="numbers">
               <label>Seed<input name="seed" type="number" value="647" min="1" max="1000000" required></label>
@@ -495,10 +496,11 @@
               <label>Probe per gen<input name="population" type="number" value="6" min="2" max="24" required></label>
               <label>Confirm up to<input name="finalists" type="number" value="6" min="1" max="20" required></label>
             </div>
-            <p>Minimum and maximum in mm unless marked. Set equal limits to lock a dimension. Taper and rocker curve are exponents.</p>
+            <p>Minimum and maximum in mm unless marked. Set equal limits to lock a dimension. Taper, bottom fullness and rocker curve are exponents. New hulls require 60 mm channel walls and 5 mm ahead of the case.</p>
             <div id="opt-bounds"></div>
           </details>
         </div>
+        <label id="opt-twins"><input name="twins" type="checkbox" checked> Compare the selected hull with a fixed starboard underside wedge and ±2° pod yaw separately</label>
       </fieldset>
       <div class="row">
         <button id="opt-run">Run search</button><button id="opt-stop" type="button" hidden>Cancel</button>
@@ -506,7 +508,7 @@
         <span role="status" id="opt-status"></span>
       </div>
     </form>
-    <p id="opt-help">70 kg rider, 181 cm, 8 kg gear, 28 L Swell. Nine tasks on Code and AXIS, stock drive settings, neutral helm. Controls include your draft and a separate V1 reference. Runs locally. Closing cancels the search.</p>
+    <p id="opt-help">Finless V2 · 600 mm maximum beam · passive rudder. Nine tasks on Code and AXIS, 70 kg rider, 181 cm, 8 kg gear, 28 L Swell. Includes stock V2, your draft and a separate V1 reference with fins. Closing cancels the local search.</p>
     <div id="opt-results" hidden>
       <p id="opt-counts"></p>
       <div class="opt-plots">
@@ -520,19 +522,27 @@
             <select id="opt-wing" aria-label="Wing for manual test"><option value="code">Code 810X</option><option value="axis">AXIS 1150</option></select>
           </div>
           <svg id="opt-shapes" viewBox="0 0 420 162" role="img" aria-label="Stock V2 and selected hull at equal scale, plan and elevation"></svg>
+          <p id="opt-carry"></p>
           <p id="opt-delta"></p>
         </div>
       </div>
-      <div class="row"><h3>Confirmed trials</h3><label>Within each Pareto tier <select id="opt-sort">
+      <div id="opt-wedge" hidden>
+        <svg id="opt-section" viewBox="0 0 350 100" role="img" aria-label="Starboard section: wedge tapers from full depth at the transom to flush under the hull"></svg>
+        <div><h3>Fixed wedge · starboard section</h3><p id="opt-wedge-spec"></p></div>
+      </div>
+      <div class="row"><h3>Confirmed trials</h3><label>Order passes by <select id="opt-sort">
+        <option value="transport">Compact with reserve</option><option value="carry">Lightest to carry</option>
+        <option value="drift">Least sideways travel</option>
         <option value="heel">Least heel</option><option value="starboard">Most starboard clearance</option>
         <option value="whKm">Least energy</option><option value="launch">Earliest flight</option>
         <option value="mass">Lightest</option><option value="turn">Quickest half turn</option>
       </select></label></div>
       <div class="lab-scroll" tabindex="0" role="region" aria-label="Hull trade-offs">
-        <table><thead><tr><th>Design</th><th>Tier / status</th><th>Pass</th><th>Heel °</th><th>Rail mm</th><th>Stbd mm</th><th>Bow mm</th><th>Wh/km</th><th>Flight s</th><th>180° s</th><th>Start °</th><th>kg</th><th>XPS L</th><th>Build</th></tr></thead>
+        <table><thead><tr><th>Design</th><th>Tier / status</th><th>Pass</th><th>L × W × T mm</th><th>Pack m²</th><th>Carry kg</th><th>Heel °</th><th>Rail mm</th><th>Bow mm</th><th>Wh/km</th><th>Drift m</th><th>Total kg</th><th>Stbd mm</th><th>Flight s</th><th>180° s</th><th>Start °</th><th>XPS L</th><th>Build</th></tr></thead>
         <tbody id="opt-rows"></tbody></table>
       </div>
-      <p>Tier 1 shows non-dominated trade-offs. Values are worst cases except mean energy to 60 m on two cruise runs. Start = first 12 s. Build = sheet layers + changed installation operations. Failed rows show observed extrema only.</p>
+      <p>Compact order favours passes with ≤20° heel and ≥35 mm rail and bow clearance, then smaller packed area including tow eye. “Thin” misses this preference. Carry excludes the case and battery. Wedge hardware mass is unknown. Drift is peak lateral deviation over 20 s of unsteered cruise.</p>
+      <p>Tier 1 shows non-dominated trade-offs. Worst cases except mean Wh/km to 60 m on both wings. Start = first 12 s. Build = layers + installation changes. Failed rows show observed extrema only.</p>
       <details id="opt-inspect"><summary id="opt-detail"></summary>
         <p id="opt-spec"></p>
         <div class="lab-scroll" tabindex="0" role="region" aria-label="Individual trial results">
@@ -603,8 +613,8 @@
         <div class="row" id="lab-options">
           <strong>Also compare</strong>
           <label><input name="yaw" type="checkbox" checked> Both pod angles</label>
-          <label><input name="flap" type="checkbox" checked> Starboard flap</label>
-          <label><input name="combined" type="checkbox"> Flap with angled pod</label>
+          <label><input name="wedge" type="checkbox" checked> Starboard wedge</label>
+          <label><input name="combined" type="checkbox"> Wedge with angled pod</label>
         </div>
         <details><summary>Search bounds · mm unless marked</summary>
           <p>Set equal ends to fix a dimension. Prop and case X are measured from the stern. The widest point, plate, channel, tracks and bow handle adapt to fit. Unworkable combinations are excluded.</p>
@@ -628,7 +638,7 @@
         <table><thead><tr><th>Design</th><th>Checks</th><th>Peak heel<br>°</th><th>Min rail<br>mm</th><th>Min bow<br>mm</th><th>Takeoff<br>s</th><th>Cruise<br>Wh</th><th>Δ Wh</th><th>Mass<br>kg</th><th>Build changes</th></tr></thead>
           <tbody id="lab-rows"></tbody></table>
       </div>
-      <p class="lab-note">Select a design to inspect its trials. Front: no other passing V2 improves one stability measure without worsening another. Worst values include stress checks; stopped rows are partial. Takeoff and energy use gradual cruise. Mass excludes unweighed flap hardware.</p>
+      <p class="lab-note">Select a design to inspect its trials. Front: no other passing V2 improves one stability measure without worsening another. Worst values include stress checks; stopped rows are partial. Takeoff and energy use gradual cruise. Mass excludes unweighed wedge hardware.</p>
       <details id="lab-exclusions"><summary></summary><div></div></details>
       <h3 id="lab-selected"></h3><p id="lab-geometry"></p>
       <div class="lab-scroll" role="region" aria-label="Scenario details and tank replay" tabindex="0">

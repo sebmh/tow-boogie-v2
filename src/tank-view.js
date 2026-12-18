@@ -262,7 +262,20 @@ export class TankView {
     pod.rotation.z = (settings.podYaw ?? 0) * Math.PI / 180;
     for (const child of this.surfaces.children) child.geometry.dispose();
     this.surfaces.clear();
-    for (const { x, y, z, angle, chord, span, vertical } of handling?.surfaces ?? []) {
+    for (const { x, y, z, angle, chord, span, vertical, run, drop } of handling?.surfaces ?? []) {
+      if (run) {
+        const face = new THREE.Shape();
+        face.moveTo(0, 0);
+        face.lineTo(run, 0);
+        face.lineTo(0, -drop);
+        face.closePath();
+        const geometry = new THREE.ExtrudeGeometry(face, { depth: span, bevelEnabled: false });
+        geometry.rotateX(Math.PI / 2);
+        const mesh = new THREE.Mesh(geometry, this.surfaceMaterial);
+        mesh.position.set(0, y + span / 2, 0);
+        this.surfaces.add(mesh);
+        continue;
+      }
       const rect = new THREE.BoxGeometry(chord, vertical ? 6 : span, vertical ? span : 5);
       const mesh = new THREE.Mesh(rect, this.surfaceMaterial);
       mesh.position.set(x, y, z);

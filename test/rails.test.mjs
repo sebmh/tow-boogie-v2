@@ -123,20 +123,43 @@ test('imposed fall preserves craft momentum, unlike a continuing glide; bow edge
   assert.ok(!b.buried && b.emergedAt != null && b.reserve > 0);
 });
 
-test('estimated tip and flap need immersion and flow; incidence reverses lift', () => {
+test('bent tip and fixed wedge require local immersion and flow, with distinct pressure models', () => {
   for (const p of [BEATER, DEFAULTS]) {
-    const t = createTank(p, 'handling', { flap: true });
+    const t = createTank(p, 'handling', { wedge: true });
     const loads = () => surfaceLoads(t, null, orientation(t.state));
     close(loads().fz, 0);
     Object.assign(t.state, { speed: 4, z: 0, pitch: 0, roll: 0 });
     const up = loads();
     assert.ok(up.fz > 0 && up.roll > 0 && up.fx < 0 && up.pitch < 0);
-    t.handling.surfaces.at(-1).angle *= -1;
-    close(loads().fz, -up.fz);
+    const surface = t.handling.surfaces.at(-1);
+    if (p.beater) {
+      surface.angle *= -1;
+      close(loads().fz, -up.fz);
+    } else {
+      const { run, drop } = surface;
+      close(drop, run * Math.tan(5 * Math.PI / 180));
+      close(up.pitch, (run / 2000 - t.cgX) * up.fz + (t.cgZ + drop / 2000) * up.fx);
+      assert.ok(up.yaw > 0);
+      t.state.speed = 2;
+      close(loads().fz, up.fz / 4);
+      t.state.z = t.cgZ + drop / 2000;
+      close(loads().tipWet, .5);
+      close(loads().fz, up.fz / 8);
+      t.state.speed = -2;
+      close(loads().fz, 0);
+    }
     t.state.z = 1;
     close(loads().fx, 0);
     close(loads().fz, 0);
   }
+});
+
+test('wedge must bond outboard of the cutout and hardware with room at the rail', () => {
+  const mount = (settings, hull = {}) => createTank({ ...DEFAULTS, ...hull }, 'handling', { wedge: true, ...settings });
+  assert.throws(() => mount({ wedgeY: 210 }), /channel/);
+  assert.throws(() => mount({ wedgeY: 230 }), /starboard edge/);
+  assert.throws(() => mount({}, { plateW: 410 }), /hardware/);
+  assert.throws(() => mount({ wedgeDeg: -2 }), /angle/);
 });
 
 test('on foil, a starboard rider pulls the stern right and turns the bow left despite positive ground Y', () => {

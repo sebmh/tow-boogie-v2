@@ -400,6 +400,11 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
 #opt-fields { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
 #opt-config { border: 0; padding: 0; }
 #opt-config[open] { width: 100%; }
+#opt-twins { display: block; margin-top: 10px; font-size: 13px; }
+#opt-wedge { display: grid; grid-template-columns: minmax(260px, 38%) 1fr; align-items: center; gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+#opt-wedge h3 { margin: 0; }
+#opt-section { width: 100%; height: auto; }
+#opt-section text { stroke: none; fill: currentColor; font: 13px system-ui, sans-serif; }
 #opt-bounds { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(255px,100%),1fr)); gap: 6px 24px; }
 #opt-bounds label { display: grid; align-items: center; grid-template-columns: 1fr 68px 68px; gap: 6px; }
 #opt-run, #opt-test { background: var(--mint); color: #06231f; font-weight: 650; }
@@ -424,7 +429,7 @@ td, th { padding: 8px; border-bottom: 1px solid var(--line); }
 #opt-bars i { position: absolute; height: 4px; bottom: -3px; }
 #opt-bars .caution { grid-column: span 2; text-align: left; }
 @media (max-width: 780px) {
-  .opt-plots { grid-template-columns: 1fr; }
+  .opt-plots, #opt-wedge { grid-template-columns: 1fr; }
   #opt-panel .row select { max-width: 100%; }
   #opt-panel .row label { max-width: 100%; }
   #opt-panel #opt-fields .numbers { grid-template-columns: repeat(2,minmax(0,1fr)); }

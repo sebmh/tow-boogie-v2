@@ -1,11 +1,12 @@
 import { clamp, deckZ, polyArea, section, topHalf } from './geom.js';
 import { verticalFlow } from './lake.js';
+import { wedgeGeometry, wedgeIssue } from './wedge.js';
 
 const rad = Math.PI / 180;
 export const RAILS = {
   shaftSign: -1, podYaw: 0, v1BoxY: -15, v2BoxY: 0,
   fins: true, finX: 150, finY: 120, finDepth: 100, finChord: 85, lipSpan: 65, lipDeg: 3,
-  flap: false, flapY: 170, flapSpan: 100, flapChord: 60, flapDeg: 3,
+  wedge: false, wedgeY: 220, wedgeSpan: 40, wedgeRun: 60, wedgeDeg: 5,
   endplate: 50, sealedBox: false,
 };
 
@@ -212,8 +213,7 @@ export function startRails(tank) {
   h.starboard = { min: Infinity, onset: null };
 }
 
-// Provisional rectangular equivalents, centres and dimensions in mm. The
-// return on the starboard fin extends inboard; the flap trails the transom.
+// V1 uses rectangular equivalents; the starboard fin tip extends inboard.
 function trimSurfaces(p, cfg) {
   if (p.beater && cfg.fins) {
     const { finX: x, finY: y, finDepth: span, finChord: chord, lipSpan } = cfg;
@@ -222,18 +222,58 @@ function trimSurfaces(p, cfg) {
     if (lipSpan) surfaces.push({ x, y: y - lipSpan / 2, z: -span, span: lipSpan, chord, angle: cfg.lipDeg * rad });
     return surfaces;
   }
-  if (!p.beater && cfg.flap) {
-    const { flapSpan: span, flapChord: chord, flapY: y } = cfg, angle = cfg.flapDeg * rad;
-    if (y + span / 2 > p.sternWidth / 2 || y - span / 2 < 0) throw new RangeError('Fit the flap within the starboard half of the transom.');
-    return [{ x: -chord / 2 * Math.cos(angle), y, z: -chord / 2 * Math.sin(angle), span, chord, angle }];
+  if (!p.beater && cfg.wedge) {
+    const issue = wedgeIssue(p, cfg);
+    if (issue) throw new RangeError(issue);
+    return [wedgeGeometry(cfg)];
   }
   return [];
+}
+
+function wedgeLoads(tank, wave, rotate, { run, span, y: centre, angle, drop }, total) {
+  const { handling: h, state: a, cgX, cgZ, p } = tank;
+  const forward = rotate(1, 0, 0), up = rotate(0, 0, 1);
+  const slope = drop / run;
+  const band = Math.max(.001, (Math.abs(forward.z * run + up.z * drop) + Math.abs(rotate(0, 1, 0).z * span)) / 4000);
+  const cp = incidence => clamp(2 * Math.sin(incidence), 0, 1);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const u = (i + .5) / 4;
+    const { x, y, z } = rotate(run * u / 1000 - cgX, (centre + span * ((j + .5) / 4 - .5)) / 1000 - h.cgY,
+      -drop * (1 - u) / 1000 - cgZ);
+    const wet = clamp(.5 + (elevation(wave, x, y) - a.z - z) / band, 0, 1);
+    if (!wet) continue;
+    total.tipWet += wet / 16;
+    const vx = a.speed - a.rate * z - a.yawRate * y;
+    const vy = a.sway + a.yawRate * x - a.rollRate * z;
+    const vz = a.vz + a.rate * x + a.rollRate * y - verticalFlow(wave, x, y);
+    const along = vx * forward.x + vy * forward.y + vz * forward.z;
+    if (along <= 0) continue;
+    const incidence = Math.atan2(-(vx * up.x + vy * up.y + vz * up.z), along);
+    // Increment over the already loaded flat hull. Positive pressure only;
+    // no foil suction, added lifting area or duplicate hull skin friction.
+    const qArea = .5 * p.water * along ** 2 * run * span * wet / 16e6;
+    const lift = qArea * Math.max(0, cp(incidence + angle) - cp(incidence));
+    const drag = slope * (lift + .5 * qArea);
+    const fx = lift * up.x - drag * forward.x, fy = lift * up.y - drag * forward.y, fz = lift * up.z - drag * forward.z;
+    total.fx += fx;
+    total.fy += fy;
+    total.fz += fz;
+    total.roll += y * fz - z * fy;
+    total.yaw += x * fy - y * fx;
+    total.pitch += x * fz - z * fx;
+  }
+  total.tipLift = total.fz;
+  total.tipRoll = total.roll;
 }
 
 export function surfaceLoads(tank, wave, rotate) {
   const { handling: h, state: a, cgX, cgZ, p } = tank;
   const total = { fx: 0, fy: 0, fz: 0, pitch: 0, roll: 0, yaw: 0, tipRoll: 0, tipLift: 0, tipWet: 0 };
   for (const surface of h.surfaces) {
+    if (surface.run) {
+      wedgeLoads(tank, wave, rotate, surface, total);
+      continue;
+    }
     const { vertical, span, chord, angle } = surface;
     const ca = Math.cos(angle), sa = Math.sin(angle);
     const tangent = rotate(ca, 0, sa);

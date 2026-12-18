@@ -18,7 +18,7 @@ export const suite = Object.keys(FRONT_WINGS).flatMap(wing => cases.map(([id, na
 export const probes = suite.filter(c => ['code:cruise', 'code:right', 'axis:full'].includes(c.key));
 
 export function trialSettings(design, scenario) {
-  return { ...design.correction, ...FRONT_WINGS[scenario.wing].geometry, duration: scenario.seconds,
+  return { ...design.correction, fins: !!design.p.beater, ...FRONT_WINGS[scenario.wing].geometry, duration: scenario.seconds,
     ...(scenario.id === 'chop' ? { waveHeight: 70, waveDir: 135, wavePeriod: 2.5, windSpeed: 3, currentSpeed: .5 } : {}) };
 }
 
@@ -35,7 +35,7 @@ export function runTrial(design, scenario) {
   const { id, key, seconds, bank } = scenario;
   let tank, stop, launch, start, speed3, before, dipped, released, energy, halfTurn;
   let knees = false, squat = false, aft = false, forward = false, aborted = false, backflow = false;
-  let distance = 0, glide = 0, launchHeel = 0, maxPower = 0;
+  let distance = 0, glide = 0, launchHeel = 0, maxPower = 0, drift = 0, wedgeResistance = 0;
   try {
     tank = createTank(design.p, 'manual', trialSettings(design, scenario));
     const r = tank.tow, h = tank.handling;
@@ -50,6 +50,8 @@ export function runTrial(design, scenario) {
       stepTank(tank, commands(scenario, s));
       const a = tank.state;
       maxPower = Math.max(maxPower, tank.forces.throttle);
+      if (id === 'cruise') drift = Math.max(drift, Math.abs(a.y));
+      if (id === 'cruise' && tank.settings.wedge) wedgeResistance -= tank.forces.trim.fx;
       if (tank.forces.throttle > 0 && tank.forces.axialFlow < -1e-6) backflow = true;
       if (a.time <= 12) launchHeel = Math.max(launchHeel, Math.abs(a.roll) * 180 / Math.PI);
       if (a.speed >= 3) speed3 ??= a.time;
@@ -98,6 +100,8 @@ export function runTrial(design, scenario) {
   const status = limit ? 'Unresolved' : failure ? 'Failed' : 'Pass';
   return { key, status, reason: limit ?? failure, tick: a.tick, stand: r.stoodAt, launch, speed3,
     heel: h.peakRoll * 180 / Math.PI, launchHeel, rail, starboard: h.starboard.min * 1000, bow: h.bow.min * 1000,
-    sweep, halfTurn, whKm: status === 'Pass' && energy != null ? energy / .06 : undefined,
+    sweep, halfTurn, drift: id === 'cruise' ? drift : undefined,
+    wedgeDrag: id === 'cruise' && tank.settings.wedge && !stop ? wedgeResistance / a.tick : undefined,
+    whKm: status === 'Pass' && energy != null ? energy / .06 : undefined,
     aborted, vent: h.events.vent != null, buried: h.bow.buriedAt != null };
 }

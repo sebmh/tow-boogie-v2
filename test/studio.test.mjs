@@ -30,6 +30,20 @@ test('local V2 snapshots preserve loading and mounts, refuse replacement and nev
   assert.equal(readDesigns(storage).length, 2);
 });
 
+test('a saved trailing tab stays archived, never becoming a wedge when another variant is saved', () => {
+  const original = design('Legacy');
+  original.mount = { v2BoxY: 1, podYaw: 2, sealedBox: false, flap: true, flapChord: 80, flapY: 125, flapSpan: 90, flapDeg: -4 };
+  let raw = JSON.stringify([original]);
+  const storage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+  const next = design('Test');
+  next.mount.wedge = true;
+  saveDesign(next, storage);
+  assert.deepEqual(JSON.parse(raw)[0], original);
+  const [old, saved] = readDesigns(storage);
+  assert.ok(old.retiredTab && !old.mount.wedge && old.mount.podYaw === 2);
+  assert.deepEqual(saved, next);
+});
+
 test('an unchanged trial and custom ghost reproduce a captured drive across edits, cut, release and backward seeks', () => {
   const p = { ...DEFAULTS }, tape = recordDrive(createTank(p, 'manual', { lake: true, currentSpeed: .3 }));
   for (let i = 0; i < 14 * HZ; i++) {

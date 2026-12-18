@@ -4,6 +4,7 @@ import { HZ } from './tank.js';
 import { RAILS } from './rails.js';
 import { assess, candidate, dimensions, pairedHull } from './optimization-space.js';
 import { probes, runTrial, suite } from './optimization-trials.js';
+import { outboardWedge } from './wedge.js';
 
 export function summarize(runs, tasks = suite) {
   const passed = tasks.filter(({ key, seconds, id, bank }) => {
@@ -16,7 +17,10 @@ export function summarize(runs, tasks = suite) {
   const values = k => runs.map(r => r[k]).filter(Number.isFinite);
   const worst = (k, fn = Math.max) => values(k).length ? fn(...values(k)) : undefined;
   const energy = values('whKm');
-  return { eligible, passed, heel: worst('heel'), rail: worst('rail', Math.min), bow: worst('bow', Math.min),
+  const heel = worst('heel'), rail = worst('rail', Math.min), bow = worst('bow', Math.min);
+  // A comparison preference using the static check angle and the chop amplitude, not a safety rating.
+  const reserve = eligible && heel <= 20 && rail >= 35 && bow >= 35;
+  return { eligible, passed, heel, rail, bow, reserve, drift: worst('drift'),
     starboard: worst('starboard', Math.min), launchHeel: worst('launchHeel'), launch: worst('launch'),
     turn: worst('halfTurn'), speed3: worst('speed3'),
     whKm: eligible ? energy.reduce((a, b) => a + b, 0) / energy.length : undefined };
@@ -24,7 +28,7 @@ export function summarize(runs, tasks = suite) {
 
 function objectives(d) {
   const s = d.summary;
-  return [s.heel, -s.rail, -s.bow, s.launchHeel, s.whKm, s.launch, s.turn, d.mass, d.foam, d.build];
+  return [d.transport, d.carry, s.heel, -s.rail, -s.bow, s.launchHeel, s.whKm, s.launch, s.turn, d.mass, d.build];
 }
 
 // Non-dominated layers with normalized crowding within each layer. Never
@@ -69,28 +73,46 @@ function breed(axes, parents, random) {
   }));
 }
 
-// Reserve lanes for compact and light craft, not just the largest static righting arms.
-function screenSelection(pool, count, reference) {
+function alternate(lanes, count) {
   const chosen = new Set();
-  const lanes = [
-    [...pool].sort((a, b) => b.moment - a.moment),
-    pool.filter(d => d.p.L < reference.p.L && d.mass < reference.mass).sort((a, b) => b.moment - a.moment),
-    [...pool].sort((a, b) => a.mass - b.mass),
-    pool.filter(d => d.moment >= reference.moment).sort((a, b) => a.mass - b.mass),
-  ];
-  while (chosen.size < Math.min(count, pool.length)) {
+  while (chosen.size < count) {
+    const before = chosen.size;
     for (const lane of lanes) {
       const d = lane.find(x => !chosen.has(x));
       if (d) chosen.add(d);
       if (chosen.size === count) break;
     }
+    if (chosen.size === before) break;
   }
   return [...chosen];
 }
 
+const compact = (a, b) => a.transport - b.transport || a.carry - b.carry;
+const light = (a, b) => a.carry - b.carry || compact(a, b);
+
+function screenSelection(pool, count, stock, v1) {
+  const upright = pool.filter(d => d.moment >= v1.moment &&
+    d.p.thickness - d.p.deckDrop >= stock.p.thickness - stock.p.deckDrop - 35);
+  return alternate([
+    upright.sort(compact),
+    [...pool].sort(compact),
+    [...upright].sort(light),
+    upright.filter(d => d.moment >= stock.moment).sort(compact),
+    [...pool].sort(light),
+    [...upright].sort((a, b) => b.moment / b.transport - a.moment / a.transport),
+  ], count);
+}
+
+function shortlistProbes(pool, count) {
+  const passing = rank(pool);
+  const reserve = passing.filter(d => d.summary.reserve);
+  return alternate([[...reserve].sort(compact), [...reserve].sort(light), reserve,
+    [...passing].sort(compact), passing], count);
+}
+
 export function optimize(base, task, progress = () => {}) {
   const { family, samples, generations, population, finalists } = task;
-  const axes = dimensions(family, task.bounds);
+  const axes = dimensions(family, task.bounds, task.stretch);
   const draft = { ...base.p, water: DEFAULTS.water };
   const template = task.draft && !base.p.beater ? draft : DEFAULTS;
   let seed = task.seed;
@@ -98,7 +120,7 @@ export function optimize(base, task, progress = () => {}) {
   const counts = { generated: 0, screened: 0, feasible: 0, probed: 0, trials: 0, full: 0 };
   const notify = (phase, done, total) => progress({ phase, done, total, counts: { ...counts } });
   const rejected = new Map(), seen = new Set(), tested = [], generationsLog = [];
-  const control = (label, p, correction = {}) => ({ label, p, correction, ...assess({ p, correction }) });
+  const control = (label, p, correction = {}) => ({ label, p, correction, ...assess({ p, correction }, task.stretch) });
   const stock = control('Stock V2', DEFAULTS);
   const controls = [stock];
   if (!base.p.beater) {
@@ -109,7 +131,8 @@ export function optimize(base, task, progress = () => {}) {
     else controls.push(control('Draft V2', draft, mount));
   }
 
-  controls.push(control('V1 reference', BEATER));
+  const v1 = control('V1 reference', BEATER);
+  controls.push(v1);
   function simulate(d, tasks, phase) {
     d.runs ??= [];
     for (const c of tasks) {
@@ -130,13 +153,13 @@ export function optimize(base, task, progress = () => {}) {
       if (i % 16 === 0) notify(`${phase} · fit + righting`, i, samples);
       const genes = breed(axes, parents, random);
       const d = candidate(template, genes), key = JSON.stringify(genes);
-      d.label = `G${gen}.${i + 1}`;
+      d.label = `${task.stretch ? 'Stretch ' : ''}G${gen}.${i + 1}`;
       counts.generated++;
       if (seen.has(key)) d.issue = 'Duplicate';
       else {
         seen.add(key);
         counts.screened++;
-        Object.assign(d, assess(d));
+        Object.assign(d, assess(d, task.stretch));
       }
       if (d.issue) {
         const group = rejected.get(d.issue) ?? { reason: d.issue, count: 0, label: d.label, genes };
@@ -145,19 +168,16 @@ export function optimize(base, task, progress = () => {}) {
       } else pool.push(d);
     }
     counts.feasible += pool.length;
-    const batch = screenSelection(pool, population, stock);
+    const batch = screenSelection(pool, population, stock, v1);
     for (const d of batch) simulate(d, probes, phase);
     tested.push(...batch);
     const archive = [...parents, ...batch];
-    const passing = rank(archive);
+    const passing = shortlistProbes(archive, population);
     const failed = archive.filter(d => !d.summary.eligible).sort((a, b) => b.summary.passed - a.summary.passed);
     parents = [...passing, ...failed].slice(0, population);
     generationsLog.push({ feasible: pool.length, probed: batch.length, parents: parents.map(d => d.label) });
   }
-  const passing = rank(tested);
-  const selected = passing.slice(0, finalists);
-  const compact = passing.find(d => d.p.L < stock.p.L && d.mass < stock.mass);
-  if (compact && finalists > 1 && !selected.includes(compact)) selected[finalists - 1] = compact;
+  const selected = shortlistProbes(tested, finalists);
   const paired = [];
   if (family !== 'hull' && selected.length) {
     const { p, correction } = pairedHull(template, selected[0]);
@@ -169,6 +189,18 @@ export function optimize(base, task, progress = () => {}) {
     delete d.space;
     if (!d.issue) simulate(d, suite, 'Confirm');
   }
+  if (family === 'hull' && task.twins) {
+    const passing = selected.filter(d => d.summary.eligible).sort(compact);
+    const leader = passing.find(d => d.summary.reserve) ?? passing[0];
+    if (leader) {
+      const wedge = outboardWedge(leader.p, 40, 60, 5);
+      for (const [name, correction] of [['wedge', wedge], ['−2°', { podYaw: -2 }], ['+2°', { podYaw: 2 }]]) {
+        const twin = control(`${leader.label} ${name}`, leader.p, correction);
+        if (!twin.issue) simulate(twin, suite, 'Matched');
+        designs.push(twin);
+      }
+    }
+  }
   const ordered = rank(designs.filter(d => !d.issue));
   const screenedOut = tested.filter(d => !selected.includes(d));
   return { task, counts, generationsLog, rejected: [...rejected.values()], screenedOut,
@@ -177,7 +209,7 @@ export function optimize(base, task, progress = () => {}) {
 
 export function sensitivity(base, task, design, progress = () => {}) {
   const template = task.draft && !base.p.beater ? { ...base.p, water: DEFAULTS.water } : DEFAULTS;
-  const axes = dimensions(task.family, task.bounds).filter(g => g.steps > 0);
+  const axes = dimensions(task.family, task.bounds, task.stretch).filter(g => g.steps > 0);
   const checks = probes.filter(c => c.wing === 'code');
   return axes.map(({ key, name, low, high, step, steps }, i) => {
     progress({ phase: `Checking ${name}`, done: i, total: axes.length });
@@ -185,7 +217,7 @@ export function sensitivity(base, task, design, progress = () => {}) {
     const next = Number((original + (original + amount <= high + 1e-8 ? amount : -amount)).toFixed(2));
     if (next < low || next > high) throw new RangeError(`Invalid perturbation for ${name}`);
     const d = candidate(template, { ...design.genes, [key]: next });
-    const { issue } = assess(d);
+    const { issue } = assess(d, task.stretch);
     const row = { name, delta: Number((next - original).toFixed(2)) };
     if (issue) return { ...row, issue };
     for (const c of checks) {

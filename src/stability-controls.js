@@ -1,6 +1,7 @@
 import { labSettings, ranges, scenarios } from './stability-lab.js';
 import { wingName } from './screening.js';
 import { DEFAULTS } from './geom.js';
+import { wedgeSpec } from './wedge.js';
 
 const $ = selector => document.querySelector(selector);
 const number = (n, decimals = 1) => Number.isFinite(n) ? n.toFixed(decimals) : '—';
@@ -22,7 +23,7 @@ function details(design, inspect) {
   $('#lab-selected').textContent = `${label} · ${number(moment)} N·m weaker side at 20°`;
   $('#lab-geometry').textContent = dimensions(p) + (p.beater ? ' · V1 hardware, −15 mm box Y, bent fin' :
     ` · plate ${p.plateLen}, channel ${p.channelLen}, min wall ${number(wall)} mm · pod ${c.podYaw ?? 0}°` +
-    (c.flap ? ` · flap ${c.flapSpan} × ${c.flapChord} mm at Y ${c.flapY}, ${c.flapDeg}°` : ' · no flap'));
+    (c.wedge ? ` · ${wedgeSpec(c)}` : ' · no wedge'));
   const body = $('#lab-cases');
   body.replaceChildren();
   for (const [i, r] of runs.entries()) {
@@ -85,7 +86,7 @@ function display(plan, task, inspect) {
     for (const v of [s.heel, s.rail, s.bow, s.launch, s.energy, s.delta, d.mass]) row.insertCell().textContent = number(v, 2);
     const base = designs[0].p;
     const build = [d.p.widest > base.widest && 'beam', d.p.plateLen > base.plateLen && 'plate',
-      d.p.channelLen !== base.channelLen && 'channel', d.correction.podYaw && 'angle', d.correction.flap && 'flap'].filter(Boolean);
+      d.p.channelLen !== base.channelLen && 'channel', d.correction.podYaw && 'angle', d.correction.wedge && 'wedge'].filter(Boolean);
     row.insertCell().textContent = d.p.beater ? 'Reference only' : build.join(', ') || 'Standard';
     if (!active || d === passing.find(candidate => candidate.summary.front)) select();
   }
@@ -142,7 +143,7 @@ export function setupLab(snapshot, apply) {
   dialog.addEventListener('close', () => { if (worker) $('#lab-stop').click(); });
   form.oninput = () => {
     clear();
-    field('combined').disabled = !field('yaw').checked || !field('flap').checked;
+    field('combined').disabled = !field('yaw').checked || !field('wedge').checked;
   };
   form.addEventListener('invalid', e => { if (e.target.closest('details')) e.target.closest('details').open = true; }, true);
   form.onsubmit = e => {
@@ -150,7 +151,7 @@ export function setupLab(snapshot, apply) {
     if (worker) return;
     clear();
     const task = Object.fromEntries(['count', 'finalists', 'seed', 'riderMass', 'throttle', 'distance'].map(k => [k, Number(field(k).value)]));
-    for (const k of ['yaw', 'flap', 'combined']) task[k] = field(k).checked;
+    for (const k of ['yaw', 'wedge', 'combined']) task[k] = field(k).checked;
     task.bounds = {};
     for (const [key, name] of ranges) {
       const low = field(key + 'min').valueAsNumber, high = field(key + 'max').valueAsNumber;

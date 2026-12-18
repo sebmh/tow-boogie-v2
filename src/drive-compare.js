@@ -3,6 +3,7 @@ import { GROUPS } from './hull-fields.js';
 import { installation } from './hull-library.js';
 import { HZ } from './tank.js';
 import { wingName } from './screening.js';
+import { wedgeSpec } from './wedge.js';
 
 const $ = selector => document.querySelector(selector);
 const number = (v, digits = 2) => Number.isFinite(v) ? v.toFixed(digits) : '—';
@@ -12,7 +13,7 @@ function differences({ p, settings: s }, tape, design) {
   const specs = [size(p), `stern ${p.sternWidth} mm`, `battery ${p.mBattery} kg at X ${p.beater ? p.boxX : p.boxFront} (${p.beater ? 'centre' : 'front'}), Y ${p.beater ? s.v1BoxY : s.v2BoxY} mm`,
     s.sealedBox ? 'sealed case' : 'case lift off', `pod X ${p.propX}, depth ${p.shaftDepth} mm, tilt ${p.thrustDeg}°, yaw ${s.podYaw}°`];
   if (p.beater) specs.push(s.fins ? 'V1 fins' : 'no fins');
-  else specs.push(s.flap ? `flap ${s.flapSpan} × ${s.flapChord} mm at Y ${s.flapY} mm, ${s.flapDeg}°` : 'no flap');
+  else specs.push(s.wedge ? wedgeSpec(s) : design?.retiredTab ? 'legacy tab inactive, no wedge' : 'no wedge');
   if (design && design.p.propD !== p.propD) specs.push(`saved Ø${design.p.propD} replaced by Ø${p.propD} mm`);
   if (design && !tape.p.beater) {
     for (const group of GROUPS) {

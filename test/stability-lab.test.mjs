@@ -6,8 +6,8 @@ import { createTank, HZ, stepTank, TESTS } from '../src/tank.js';
 import { compareLab, labRun, labSettings, sampleDesign, scenarios, shortlist, summarizeLab } from '../src/stability-lab.js';
 
 const base = { p: DEFAULTS, drive: TESTS.acceleration, tow: TESTS.tow };
-const task = { count: 1, seed: 647, finalists: 1, riderMass: 90, throttle: 70, distance: 60, yaw: true, flap: true };
-const [baseline, neutral, port, starboard, flap, reference] = shortlist(base, task).designs;
+const task = { count: 1, seed: 647, finalists: 1, riderMass: 90, throttle: 70, distance: 60, yaw: true, wedge: true };
+const [baseline, neutral, port, starboard, wedge, reference] = shortlist(base, task).designs;
 
 test('joint screening repeats, respects fit and preserves the captured hull and separate V1 installation', () => {
   const snapshot = structuredClone(base);
@@ -30,15 +30,15 @@ test('joint screening repeats, respects fit and preserves the captured hull and 
 });
 
 test('matched passive variants use neutral helm, centred V2 case and the same wide right input', () => {
-  const stale = { ...base, tow: { ...base.tow, launch: 'crouched', releaseAt: 1, helm: 12, v2BoxY: 3, flap: true } };
+  const stale = { ...base, tow: { ...base.tow, launch: 'crouched', releaseAt: 1, helm: 12, v2BoxY: 3, wedge: true } };
   const right = scenarios.find(s => s.turn === 1);
-  const results = [neutral, port, starboard, flap].map(design => {
+  const results = [neutral, port, starboard, wedge].map(design => {
     assert.deepEqual(design.p, neutral.p);
     const cfg = labSettings(stale, task, design, right);
     assert.equal(cfg.launch, 'prone');
     assert.equal(cfg.v2BoxY, 0);
     assert.equal(cfg.helm, 0);
-    assert.equal(cfg.flap, design === flap);
+    assert.equal(cfg.wedge, design === wedge);
     const r = labRun(stale, task, design, right);
     assert.ok(r.sweep < -180 && r.tick === 24 * HZ && r.status === 'Pass');
     return r;
@@ -48,7 +48,7 @@ test('matched passive variants use neutral helm, centred V2 case and the same wi
   assert.ok(results[3].rail > results[0].rail);
   const v1 = labSettings(stale, task, reference, right);
   assert.equal(v1.packResistance, 17.53);
-  assert.ok(v1.v1BoxY < 0 && !v1.flap);
+  assert.ok(v1.v1BoxY < 0 && !v1.wedge);
 });
 
 test('cruise interpolates battery energy at rider travel, then continues to the full horizon', () => {

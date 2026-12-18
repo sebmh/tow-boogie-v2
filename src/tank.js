@@ -5,6 +5,7 @@ import { buildBeater } from './beater.js';
 import { TOW, startTow, coupleTow, advanceRider } from './tow.js';
 import { HANDLING, advanceManual, advanceMotion, elevation, handlingLoads, startHandling, throttleAt, waveFrame } from './handling.js';
 import { heeledImmersion, orientation } from './rails.js';
+import { verticalFlow } from './lake.js';
 
 const G = 9.81, DEG = 180 / Math.PI;
 export const HZ = 240;
@@ -14,7 +15,7 @@ export const TESTS = {
   acceleration: { duration: 12, ramp: 4, throttle: 80, ...DRIVE },
   tow: { duration: 20, ramp: 6, throttle: 75, ...TOW },
   handling: { duration: 20, ramp: 6, throttle: 75, ...TOW, ...HANDLING },
-  manual: { duration: 180, ...TOW, ...HANDLING },
+  manual: { duration: 180, ...TOW, ...HANDLING, lake: false, lakeStrength: 50 },
 };
 
 function strips(p) {
@@ -80,7 +81,7 @@ function evaluate(tank, state, dt = 0) {
   const rz = (x, z) => (x - cgX) * s + (z - cgZ) * c;
   const pressureArm = rx(cp, rocker(cp));
   const angle = pitch + Math.atan2(rise, length);
-  const heave = state.vz - (sea?.vertical || 0);
+  const heave = state.vz - verticalFlow(sea);
   const normalSpeed = heave + state.rate * pressureArm;
   const incidence = Math.max(0, angle - Math.atan2(normalSpeed, speed));
   // Only the velocity-dependent Savitsky term. The actual immersed volume already

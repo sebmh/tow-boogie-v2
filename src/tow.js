@@ -2,6 +2,7 @@
 // are mm, wing areas cm², angles degrees. All foil polars are estimates.
 import { clamp, DEFAULTS, towEye } from './geom.js';
 import { advanceMotion, elevation, initMotion, riderTurn, waveFrame } from './handling.js';
+import { verticalFlow } from './lake.js';
 
 const g = 9.81, rad = Math.PI / 180;
 export const FRONT_WINGS = {
@@ -218,7 +219,7 @@ export function coupleTow(tank, dt) {
     const at = point(strip.x, 0), contact = clamp(depth / 0.015, 0, 1);
     const staticLift = rho * g * strip.area * depth;
     const qA = 0.5 * rho * strip.area * Math.max(0, at.u) ** 2 * contact;
-    const normal = at.w - (sea?.vertical ?? 0);
+    const normal = at.w - verticalFlow(sea, at.dx, at.dy);
     const alpha = clamp(b.pitch - Math.atan2(normal, Math.max(0, at.u)), 0, 0.35);
     const dynamic = qA * 0.45 * alpha;
     const damping = -1100 * strip.area / tow.area * contact * normal;
@@ -231,7 +232,7 @@ export function coupleTow(tank, dt) {
   const wing = geometry => {
     const at = point(geometry.x, -mast);
     const z = at.z - surface(at);
-    const w = sea ? at.w - sea.vertical * Math.exp(sea.k * Math.min(0, z)) : at.w;
+    const w = at.w - verticalFlow(sea, at.dx, at.dy, Math.max(0, -z));
     const load = wingLoad(geometry, { ...at, z, w }, b.pitch, rho);
     load.point = at;
     load.fz *= Math.cos(b.roll ?? 0);

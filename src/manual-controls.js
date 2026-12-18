@@ -1,6 +1,37 @@
 const $ = selector => document.querySelector(selector);
 const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space'];
 
+export function setupFullscreen(clear) {
+  const panel = $('article'), button = $('#expand');
+  function layout(expanded) {
+    clear();
+    panel.classList.toggle('expanded', expanded);
+    $('header').inert = $('aside').inert = expanded;
+    panel.scrollTop = 0;
+    button.textContent = expanded ? 'Exit fullscreen' : 'Fullscreen';
+    button.setAttribute('aria-pressed', expanded);
+    $('#scene').focus({ preventScroll: true });
+  }
+  document.addEventListener('fullscreenchange', () => layout(document.fullscreenElement === panel));
+  button.onclick = async () => {
+    clear();
+    if (document.fullscreenElement === panel) return document.exitFullscreen();
+    if (panel.classList.contains('expanded')) return layout(false);
+    if (document.fullscreenEnabled && panel.requestFullscreen) {
+      try {
+        await panel.requestFullscreen();
+        return;
+      } catch (error) {
+        console.warn('Native fullscreen unavailable. Expanding within this page.', error);
+      }
+    }
+    layout(true);
+  };
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel.classList.contains('expanded') && !event.repeat) button.click();
+  });
+}
+
 export function manualControls({ active, running, start, pause, cut }) {
   const held = new Map();
   const buttons = [...document.querySelectorAll('[data-drive]')];

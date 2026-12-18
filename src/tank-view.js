@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Viewer } from './viewer.js';
 import { towView } from './tow-view.js';
 import { elevation, waveFrame } from './handling.js';
+import { lakeView } from './lake-view.js';
 
 // Follow and Top translate with the target but retain the launch axes.
 function trackingFrame(tank, focus, fixed) {
@@ -150,8 +151,9 @@ function vector(svg, name, colour, labelBelow = false) {
 }
 
 export class TankView {
-  constructor(el, overlay) {
+  constructor(el, overlay, lakeError) {
     const v = this.viewer = new Viewer(el);
+    this.lakeError = lakeError;
     this.surfaces = new THREE.Group();
     v.root.add(this.surfaces);
     this.surfaceMaterial = new THREE.MeshStandardMaterial({ color: '#63def4' });
@@ -200,7 +202,22 @@ export class TankView {
   }
 
   rig(focus) {
-    const reframe = this.reframe || !!this.rider !== !!this.tank.tow || this.focus !== focus;
+    const lake = !!this.tank.handling?.sea.lake;
+    const reframe = this.reframe || !!this.rider !== !!this.tank.tow || this.focus !== focus || lake !== this.onLake;
+    this.onLake = lake;
+    this.viewer.renderer.debug.onShaderError = lake ? (gl, program, vertex, fragment) => {
+      const log = gl.getProgramInfoLog(program) || gl.getShaderInfoLog(vertex) || gl.getShaderInfoLog(fragment);
+      queueMicrotask(() => this.lakeError(new Error(`Lake shader failed: ${log}`)));
+    } : null;
+    if (lake && !this.lake) {
+      try {
+        this.lake = lakeView();
+        this.viewer.scene.add(this.lake.group);
+      } catch (error) {
+        queueMicrotask(() => this.lakeError(error));
+        return;
+      }
+    }
     this.rider?.dispose();
     this.rider = this.tank.tow ? towView(this.viewer, this.tank.tow) : null;
     const { handling, settings } = this.tank, groups = this.viewer.groups;
@@ -228,12 +245,16 @@ export class TankView {
     if (!this.tank) return;
     this.mode = mode;
     const v = this.viewer, { p } = this.tank;
-    v.el.classList.toggle('side', mode === 'side' && !this.tank.handling?.sea.amplitude);
+    v.el.classList.toggle('side', mode === 'side' && !this.onLake && !this.tank.handling?.sea.amplitude);
     const stern = mode === 'stern';
     const tow = this.tank.tow, wide = !stern && tow && this.focus === 'pair', rider = !stern && tow && this.focus === 'rider';
     const width = wide ? tow.cfg.ropeLen + 3700 : rider ? tow.cfg.boardLength + 700 : p.L + (p.towBar ?? 0) + 100;
     const target = wide || rider ? new THREE.Vector3(0, 600, 0) : new THREE.Vector3(-80, 40, 0);
     const height = wide || rider ? 3200 : 850;
+    const scenic = this.onLake && mode === 'follow';
+    v.persp.far = this.onLake ? 2200000 : 50000;
+    v.persp.fov = scenic ? 38 : 30;
+    v.persp.updateProjectionMatrix();
     v.controls.maxDistance = wide ? 44000 : 10000;
     v.bounds.setFromCenterAndSize(target, new THREE.Vector3(width * 1.1, height, p.widest));
     if (stern) {
@@ -255,7 +276,10 @@ export class TankView {
       v.camera = v.persp;
       v.controls.enabled = !follow;
       v.controls.target.copy(target);
-      if (follow) v.persp.position.set(-1, 0.56, 0);
+      // Look just past the rider's shoulder so the standing body cannot
+      // obscure the tow craft on a straight launch. Azimuth stays fixed.
+      if (scenic) v.persp.position.set(-1, 0.135, 0.15);
+      else if (follow) v.persp.position.set(-1, 0.56, 0);
       else v.persp.position.set(wide ? -0.24 : -0.58, wide ? 0.26 : 0.54, 1);
       v.persp.position.setLength(distance).add(target);
       v.controls.update();
@@ -275,7 +299,7 @@ export class TankView {
     const pair = !stern && tow && this.focus === 'pair';
     const fixed = this.mode === 'top' || this.mode === 'follow';
     const frame = this.frame = trackingFrame(this.tank, stern ? 'craft' : this.focus, fixed);
-    this.drawHeading(pair && fixed);
+    this.drawHeading(pair && fixed && (!this.onLake || this.mode === 'top'));
     if (this.rider) this.rider.group.visible = !stern;
     this.rider?.pose(tow, frame);
     frame.pose(v.root, state, state, cgX, cgZ, handling?.cgY);
@@ -286,7 +310,11 @@ export class TankView {
     uniforms.handling.value = handling ? 1 : 0;
     uniforms.wave.value.set(wave?.along ?? 0, wave?.across ?? 0, wave?.phase ?? 0, wave?.amplitude ?? 0);
     this.wake.update(this.tank, frame, this.track);
-    this.water.visible = !stern;
+    this.water.visible = !stern && !this.onLake;
+    if (this.lake) {
+      this.lake.group.visible = !stern && this.onLake;
+      if (this.lake.group.visible) this.lake.update(frame, state.time, handling.sea);
+    }
     if (stern) this.wake.mesh.visible = false;
     this.drawForces();
     v.request();

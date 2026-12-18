@@ -11,7 +11,7 @@ import { designFields } from './screening.js';
 import { setupScreening } from './screening-controls.js';
 import { handlingControls, handlingFields, handlingRows, handlingTraces, drawHandling, sampleCourse } from './handling-controls.js';
 import { offsetControl, compareRails, showMoments } from './rail-controls.js';
-import { manualControls, drawManual } from './manual-controls.js';
+import { manualControls, drawManual, setupFullscreen } from './manual-controls.js';
 
 const $ = (selector) => document.querySelector(selector);
 const setup = {
@@ -120,7 +120,7 @@ const stump = [
 ];
 const settings = structuredClone(TESTS);
 const rollPreview = location.hash === '#roll';
-let test = location.hash === '#manual' ? 'manual' : rollPreview || location.hash === '#handling' ? 'handling'
+let test = ['#manual', '#lake'].includes(location.hash) ? 'manual' : rollPreview || location.hash === '#handling' ? 'handling'
   : ['#tow', '#designs'].includes(location.hash) ? 'tow' : 'acceleration';
 let p, tank, view, viewerDiameter, running = false, lastTime, remainder;
 const controls = manualControls({
@@ -130,6 +130,13 @@ const controls = manualControls({
   pause: () => playback('Paused'),
   cut: () => { cutThrottle(tank); draw(); },
 });
+setupFullscreen(controls.clear);
+const scene = $('#water-scene');
+scene.value = location.hash === '#lake' ? 'lake' : 'tank';
+scene.onchange = () => {
+  reset();
+  $('#scene').focus({ preventScroll: true });
+};
 
 function sliders(container, fields, values, change) {
   container.replaceChildren();
@@ -209,6 +216,7 @@ function runSettings() {
     const gear = Object.fromEntries(Object.keys(TOW).map(key => [key, settings.tow[key]]));
     const config = { ...settings.acceleration, ...settings.handling, ...gear };
     if (test === 'manual') Object.assign(config, {
+      lake: scene.value === 'lake', lakeStrength: settings.manual.lakeStrength,
       duration: TESTS.manual.duration, releaseAt: 0, dip: false,
       helm: 0, riderTurn: 0, heel: 0, eyeOffset: 0,
     });
@@ -511,6 +519,7 @@ function fault(error, duringRun = false) {
 function reset() {
   $('#checkpoint').hidden = true;
   if (!p) return;
+  document.body.classList.toggle('lake', test === 'manual' && scene.value === 'lake');
   if (test === 'handling' || test === 'manual') {
     const empty = !settings.handling.withRider;
     $('#rider-cases').hidden = $('#carve').hidden = $('#tow-setup').hidden = $('#tow-tools').hidden = empty;
@@ -569,6 +578,7 @@ function experiment(name, rebuild = false) {
   $('[data-camera=top]').hidden = $('[data-camera=stern]').hidden = !handling;
   if ((!handling && ['stern', 'top'].includes(view.mode)) || (!manual && view.mode === 'follow')) $('[data-camera=orbit]').click();
   sliders($('#settings'), setup[name].inputs, settings[name], reset);
+  if (manual) sliders($('#settings'), [['lakeStrength', 'Lake waves', 0, 100, 5, '%']], settings.manual, reset);
   $('#results').hidden = name !== 'resistance';
   const powered = name === 'acceleration' || name === 'tow' || handling;
   $('#handling-setup').hidden = !handling;
@@ -738,7 +748,14 @@ $('#forces').onclick = () => {
   $('#overlay').style.display = show ? '' : 'none';
 };
 try {
-  view = new TankView($('#scene'), $('#overlay'));
+  view = new TankView($('#scene'), $('#overlay'), error => {
+    console.error(error);
+    if (!view.onLake) return;
+    scene.querySelector('[value=lake]').disabled = true;
+    scene.value = 'tank';
+    reset();
+    $('#lake-error').hidden = false;
+  });
   driveControls();
   towControls(settings.tow, sliders, reset);
   experiment(test);

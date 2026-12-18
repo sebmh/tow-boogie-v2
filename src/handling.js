@@ -2,6 +2,7 @@
 // and logged tracks use the ground frame, with +Y to the right of initial X.
 import { clamp } from './geom.js';
 import { RAILS, recordRails, startRails, surfaceLoads } from './rails.js';
+import { lakeSpectrum, lakeFrame } from './lake.js';
 export { elevation } from './rails.js';
 
 const g = 9.81, rad = Math.PI / 180;
@@ -32,13 +33,15 @@ export function seaState(cfg) {
   const omega = 2 * Math.PI / cfg.wavePeriod, k = omega ** 2 / g;
   const cx = cfg.currentSpeed * Math.cos(cfg.currentDir * rad), cy = cfg.currentSpeed * Math.sin(cfg.currentDir * rad);
   const kx = k * Math.cos(cfg.waveDir * rad), ky = k * Math.sin(cfg.waveDir * rad);
-  return { cx, cy, k, kx, ky, omega, frequency: omega + kx * cx + ky * cy, amplitude: cfg.waveHeight / 2000,
+  return { cx, cy, k, kx, ky, omega, frequency: omega + kx * cx + ky * cy, amplitude: cfg.lake ? 0 : cfg.waveHeight / 2000,
+    lake: cfg.lake ? lakeSpectrum(cfg) : null,
     wx: cfg.windSpeed * Math.cos(cfg.windDir * rad), wy: cfg.windSpeed * Math.sin(cfg.windDir * rad) };
 }
 
 // One deep-water component advected with the uniform current. The shader
 // consumes the same amplitude, wave vector and phase at its tracking origin.
 export function waveFrame(sea, x, y, time, heading = 0) {
+  if (sea?.lake) return lakeFrame(sea, x, y, time, heading);
   if (!sea?.amplitude) return null;
   const ramp = Math.min(1, time / 2);
   const amplitude = sea.amplitude * ramp * ramp * (3 - 2 * ramp);

@@ -53,6 +53,40 @@ aside h2 { margin-bottom: 14px; }
 #manual-keys [aria-pressed=true] { color: var(--bg); background: var(--mint); }
 #manual-warning { color: #ffba77; }
 #manual-warning:not(:empty) { margin-top: 6px; }
+#drive-tools { display: none; align-items: center; gap: 8px; font-size: 13px; }
+#drive-tools label { font-size: 11px; color: var(--muted); }
+#drive-tools select { padding: 7px; }
+body:not(.lake) #settings .slider:has(#lakeStrength), body.lake #conditions .slider:has([id^=wave]),
+body:not(.lake) #lake-wave-help, body.lake #tank-wave-help { display: none; }
+#lake-error { color: #ffba77; }
+body.lake .status, body.lake .readout { color: #fff; background: #081a2cd9; padding: 5px 8px; border-radius: 5px; }
+body.lake .readout { right: auto; max-width: 94%; }
+body.lake #direction { background: #071725e6; }
+body.lake #scene { cursor: default; }
+body.manual #drive-tools { display: flex; }
+body:has(article.expanded) { overflow: hidden; }
+article.expanded {
+  position: fixed; inset: 0; z-index: 10; background: var(--bg);
+  width: 100%; height: 100dvh; grid-template-rows: minmax(180px, 1fr) auto auto;
+}
+.expanded #telemetry > :not(#manual-panel) { display: none; }
+.expanded #manual-panel { padding: 0; margin: 0; border: 0; }
+.expanded #transport, .expanded #telemetry { padding: 9px 16px; }
+@media (max-width: 1080px) {
+  body.manual #transport { flex-wrap: wrap; }
+  #drive-tools { flex-basis: 100%; justify-content: space-between; }
+  #drive-tools button { padding: 6px; font-size: 12px; }
+}
+@media (max-height: 550px) {
+  .expanded #telemetry, .expanded #transport { padding: 4px 8px; }
+  .expanded #manual-keys { margin: 3px 0; }
+  .expanded #manual-keys button { padding: 4px; }
+  .expanded #manual-panel p:has(#manual-guide), .expanded #progress, .expanded #rate,
+  .expanded #distance, .expanded #course { display: none; }
+  .expanded #drive-tools { flex-basis: auto; margin-left: auto; }
+  .expanded #drive-tools label { display: none; }
+  .expanded #direction { bottom: 35px; }
+}
 body.manual #release-help, body.manual .slider:has(#releaseAt), body.manual #checkpoints, body.manual #compare-rails,
 body.manual #steer, body.manual #timed, body.manual #calm, body.manual #rider-cases, body.manual #carve,
 body.manual #no-rudder, body.manual div:has(> #turn-delta) { display: none; }

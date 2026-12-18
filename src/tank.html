@@ -93,7 +93,7 @@
         <p>Check stock and prop clearances in the hull viewer.</p>
       </details>
       <details open><summary>Waves, wind &amp; current</summary>
-        <p>Directions point toward travel: 0° ahead, 90° right, 180° opposing. Height is crest to trough.</p>
+        <p>Directions point toward travel: 0° ahead, 90° right, 180° opposing. <span id="tank-wave-help">Height is crest to trough.</span><span id="lake-wave-help">Wind rotates the lake spectrum. Lake waves replace the test wave; 0% leaves only cosmetic ripples.</span></p>
         <div id="conditions"></div>
       </details>
       <button class="link" id="calm">Straight run in calm water</button>
@@ -213,9 +213,15 @@
       <progress id="progress" aria-label="Experiment progress" value="0" max="12"></progress>
       <span id="clock"></span>
       <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      <div id="drive-tools">
+        <label for="water-scene">Scene · resets run</label>
+        <select id="water-scene"><option value="tank">Test tank</option><option value="lake">Sierra lake</option></select>
+        <button id="expand" aria-pressed="false" title="Expand driving view · Esc to exit">Fullscreen</button>
+      </div>
     </div>
     <section id="telemetry">
       <div id="manual-panel" hidden>
+        <p id="lake-error" role="alert" hidden>Lake graphics unavailable. Reset to the test tank. Reload to retry.</p>
         <div id="manual-readings">
           <div>Throttle<strong id="manual-throttle"></strong><progress id="manual-bar" aria-label="Throttle" max="1" value="0"></progress></div>
           <div><span id="manual-mode"></span><strong id="manual-helm"></strong></div>
@@ -434,6 +440,30 @@
 <dialog id="info">
   <form method="dialog"><button aria-label="Close">×</button></form>
   <h2>Model notes</h2>
+  <details><summary>Sierra lake · model and MIT licence</summary>
+    <p>Adapted from <a href="https://patch.gg/rehan/sierra-water" target="_blank" rel="noopener noreferrer">Sierra Water by Rehan</a>. Seven gravity waves replace the tank wave. Height and vertical flow affect the hull, rider and foil. Fine ripples, reflections, wake and the distant landscape are visual only. Not a measured lake or a navigation model.</p>
+    <pre style="white-space:pre-wrap">MIT License
+
+Copyright (c) 2026 Rehan and Sierra Water contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  </details>
   <p>The first four tests run straight on calm water. Handling adds steering, lateral motion and sea conditions, with or without a rider. Check component clearances in the hull viewer.</p>
   <h3>Handling &amp; waves</h3>
   <p>The inset shows ground tracks at equal scale: mint for the craft, amber for the rider. Ground speed and track include current. Water speed and radius exclude it. The comparison uses the distance and net course change during the steady command, excluding its ramps.</p>

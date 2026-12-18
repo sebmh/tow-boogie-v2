@@ -1,4 +1,5 @@
 import { clamp, deckZ, polyArea, section, topHalf } from './geom.js';
+import { verticalFlow } from './lake.js';
 
 const rad = Math.PI / 180;
 export const RAILS = {
@@ -16,7 +17,20 @@ export function boxLimit(p) {
 }
 
 export function elevation(wave, x, y = 0) {
+  if (wave?.waves) {
+    let height = 0;
+    for (const m of wave.waves) height += m.amplitude * Math.sin(m.phase + m.along * x + m.across * y);
+    return height;
+  }
   return wave ? wave.amplitude * Math.sin(wave.phase + wave.along * x + wave.across * y) : 0;
+}
+
+function transverseSlope(wave, x) {
+  if (!wave) return 0;
+  if (!wave.waves) return wave.amplitude * wave.across * Math.cos(wave.phase + wave.along * x);
+  let slope = 0;
+  for (const m of wave.waves) slope += m.amplitude * m.across * Math.cos(m.phase + m.along * x);
+  return slope;
 }
 
 // Heading frame about the actual CG, X forward, Y starboard, Z up.
@@ -39,7 +53,7 @@ export function heeledImmersion(tank, a, wave) {
     // q=0, so closing edges of even disconnected wet regions contribute
     // nothing to the polygon area or first moments.
     const level = (elevation(wave, x * c) - a.z - x * s) / c;
-    const slope = wave ? wave.amplitude * wave.across * Math.cos(wave.phase + wave.along * x * c) / c : 0;
+    const slope = transverseSlope(wave, x * c) / c;
     let y, q, area = 0, my = 0, mq = 0;
     for (let i = 0; i <= polygon.length; i++) {
       const pt = polygon[i === polygon.length ? 0 : i];
@@ -188,7 +202,7 @@ export function surfaceLoads(tank, wave, rotate) {
       if (!wet) continue;
       const vx = a.speed - a.rate * z - a.yawRate * y;
       const vy = a.sway + a.yawRate * x - a.rollRate * z;
-      const vz = a.vz + a.rate * x + a.rollRate * y - (wave?.vertical ?? 0);
+      const vz = a.vz + a.rate * x + a.rollRate * y - verticalFlow(wave, x, y);
       const along = vx * tangent.x + vy * tangent.y + vz * tangent.z;
       const across = vx * normal.x + vy * normal.y + vz * normal.z;
       const cl = clamp(-slope * Math.atan2(across, Math.max(0, along)), -0.9, 0.9);

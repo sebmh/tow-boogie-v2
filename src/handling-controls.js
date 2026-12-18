@@ -98,7 +98,8 @@ export function drawHandling(tank) {
   const rope = tow?.rope;
   $('#turn-point').disabled = a.time >= cfg.turnStart + cfg.turnDuration / 2;
   $('#finish').disabled = a.time >= cfg.duration;
-  $('.context').textContent = `${cfg.waveHeight ? `${cfg.waveHeight} mm waves` : 'Flat water'} · ${tow?.released ? 'Released' : tow ? 'Rider carve' : 'Empty craft'}`;
+  const water = cfg.lake ? `Sierra lake · ${cfg.lakeStrength}%` : cfg.waveHeight ? `${cfg.waveHeight} mm waves` : 'Flat water';
+  $('.context').textContent = `${water} · ${tow?.released ? 'Released' : tow ? 'Rider carve' : 'Empty craft'}`;
   if (!tow) $('#live').textContent = `Peak roll ${deg(h.peakRoll)}° · ${a.energyWh.toFixed(2)} Wh`;
   $('#distance').textContent = `X ${a.x.toFixed(1)} · Y ${a.y.toFixed(1)} m`;
   $('#ground-speed').textContent = `${h.groundSpeed.toFixed(2)} m/s`;
